@@ -327,6 +327,22 @@
     .content { padding: 28px 16px 60px; }
     .ind-card-corpo { grid-template-columns: 1fr; gap: 12px; }
   }
+  .like-bar {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; padding: 32px 0 24px;
+  }
+  .like-btn {
+    display: flex; align-items: center; gap: 7px;
+    background: none; border: 1.5px solid rgba(184,115,51,0.3);
+    border-radius: 24px; padding: 8px 20px; cursor: pointer;
+    font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 600;
+    color: var(--musgo); transition: all 0.2s;
+  }
+  .like-btn:hover { border-color: var(--cobre); background: rgba(184,115,51,0.06); }
+  .like-btn.curtido { border-color: var(--cobre); background: rgba(184,115,51,0.1); color: var(--cobre); }
+  .like-btn svg { transition: transform 0.15s; }
+  .like-btn:active svg { transform: scale(1.3); }
+  @media print { .like-bar { display: none; } }
 </style>
 </head>
 <body>
@@ -929,6 +945,56 @@
   });
 </script>
 <div id="marca-dagua-print" class="marca-dagua-print">Documento de uso exclusivo · K Controllers</div>
+
+<div class="like-bar">
+  <button class="like-btn" id="like-btn" onclick="toggleLike()">
+    <svg id="like-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    <span id="like-count">0</span>
+  </button>
+</div>
+
+<script>
+(function(){
+  const SLUG = 'guia-indicadores';
+  const sb = supabase.createClient(
+    'https://olgkcfwnbhnngpqqkppm.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sZ2tjZnduYmhubmdwcXFrcHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzc5MDUsImV4cCI6MjEwNzc1MzkwNX0.HstBNULsu6PvvJWWF4FG0-lBeJ1OR6QrJoJs-Gyp3-M'
+  );
+  let userId = null;
+  let curtido = false;
+
+  async function initLike() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return;
+    userId = session.user.id;
+
+    const { count } = await sb.from('likes').select('*', { count: 'exact', head: true }).eq('material_slug', SLUG);
+    document.getElementById('like-count').textContent = count || 0;
+
+    const { data } = await sb.from('likes').select('id').eq('member_id', userId).eq('material_slug', SLUG).single();
+    if (data) { curtido = true; document.getElementById('like-btn').classList.add('curtido'); document.getElementById('like-icon').setAttribute('fill','currentColor'); }
+  }
+
+  window.toggleLike = async function() {
+    if (!userId) return;
+    if (curtido) {
+      await sb.from('likes').delete().eq('member_id', userId).eq('material_slug', SLUG);
+      curtido = false;
+      document.getElementById('like-btn').classList.remove('curtido');
+      document.getElementById('like-icon').setAttribute('fill','none');
+      document.getElementById('like-count').textContent = Math.max(0, parseInt(document.getElementById('like-count').textContent) - 1);
+    } else {
+      await sb.from('likes').insert({ member_id: userId, material_slug: SLUG });
+      curtido = true;
+      document.getElementById('like-btn').classList.add('curtido');
+      document.getElementById('like-icon').setAttribute('fill','currentColor');
+      document.getElementById('like-count').textContent = parseInt(document.getElementById('like-count').textContent) + 1;
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', initLike);
+})();
+</script>
 
 </body>
 </html>
