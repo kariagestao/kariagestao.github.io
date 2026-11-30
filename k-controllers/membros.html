@@ -2837,7 +2837,7 @@
   // Avatar autores da aba Artigos
   (async function() {
     try {
-      const { data: autor } = await _sb.from('members').select('avatar_url').eq('email', 'tallulahvierheller@gmail.com').single();
+      const { data: autor } = await sb.from('members').select('avatar_url').eq('email', 'tallulahvierheller@gmail.com').single();
       if (autor && autor.avatar_url) {
         const el = document.getElementById('avatar-bib-tallulah');
         if (el) {
