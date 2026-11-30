@@ -2834,23 +2834,6 @@
     });
   });
 
-  // Avatar autores da aba Artigos
-  (async function() {
-    try {
-      const { data: autor } = await sb.from('public_members').select('avatar_url').eq('name', 'Tállulah Rúbia Vierheller Martins da Roza').single();
-      if (autor && autor.avatar_url) {
-        const el = document.getElementById('avatar-bib-tallulah');
-        if (el) {
-          el.innerHTML = '';
-          const img = document.createElement('img');
-          img.src = autor.avatar_url;
-          img.alt = 'Tállulah Roza';
-          el.appendChild(img);
-        }
-      }
-    } catch(e) { /* mantém iniciais */ }
-  })();
-
   // Caso Real
   function preencherCasoReal() {
     const nome  = document.getElementById('p-nome')?.value  || '';
@@ -3030,6 +3013,21 @@
 
       // Carrega Membros da Comunidade (falha silenciosamente)
       try { carregarMembros(); } catch(e) {}
+
+      // Avatar da Tállulah no card da biblioteca
+      try {
+        const { data: autorBib } = await sb.from('public_members').select('avatar_url').eq('name', 'Tállulah Rúbia Vierheller Martins da Roza').single();
+        if (autorBib && autorBib.avatar_url) {
+          const elBib = document.getElementById('avatar-bib-tallulah');
+          if (elBib) {
+            elBib.innerHTML = '';
+            const imgBib = document.createElement('img');
+            imgBib.src = autorBib.avatar_url;
+            imgBib.alt = 'Tállulah Roza';
+            elBib.appendChild(imgBib);
+          }
+        }
+      } catch(e) {}
 
       // Bio counter
       const bioEl = document.getElementById('p-bio');
