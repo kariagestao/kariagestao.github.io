@@ -603,33 +603,52 @@
   let userId = null;
   let curtido = false;
 
-  async function initLike() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) return;
-    userId = session.user.id;
+  async function carregarEstado() {
     const { count } = await sb.from('likes').select('*', { count: 'exact', head: true }).eq('material_slug', SLUG);
-    document.getElementById('like-count').textContent = count || 0;
+    const elCount = document.getElementById('like-count');
+    if (elCount) elCount.textContent = count || 0;
     const { data } = await sb.from('likes').select('id').eq('member_id', userId).eq('material_slug', SLUG).single();
-    if (data) { curtido = true; document.getElementById('like-btn').classList.add('curtido'); document.getElementById('like-icon').setAttribute('fill','currentColor'); }
+    if (data) {
+      curtido = true;
+      const btn = document.getElementById('like-btn');
+      const icon = document.getElementById('like-icon');
+      if (btn) btn.classList.add('curtido');
+      if (icon) icon.setAttribute('fill', 'currentColor');
+    }
   }
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (session && !userId) {
+      userId = session.user.id;
+      carregarEstado();
+    }
+  });
 
   window.toggleLike = async function() {
     if (!userId) return;
     if (curtido) {
-      await sb.from('likes').delete().eq('member_id', userId).eq('material_slug', SLUG);
-      curtido = false;
-      document.getElementById('like-btn').classList.remove('curtido');
-      document.getElementById('like-icon').setAttribute('fill','none');
-      document.getElementById('like-count').textContent = Math.max(0, parseInt(document.getElementById('like-count').textContent) - 1);
+      const { error } = await sb.from('likes').delete().eq('member_id', userId).eq('material_slug', SLUG);
+      if (!error) {
+        curtido = false;
+        const btn = document.getElementById('like-btn');
+        const icon = document.getElementById('like-icon');
+        const count = document.getElementById('like-count');
+        if (btn) btn.classList.remove('curtido');
+        if (icon) icon.setAttribute('fill', 'none');
+        if (count) count.textContent = Math.max(0, parseInt(count.textContent) - 1);
+      }
     } else {
-      await sb.from('likes').insert({ member_id: userId, material_slug: SLUG });
-      curtido = true;
-      document.getElementById('like-btn').classList.add('curtido');
-      document.getElementById('like-icon').setAttribute('fill','currentColor');
-      document.getElementById('like-count').textContent = parseInt(document.getElementById('like-count').textContent) + 1;
+      const { error } = await sb.from('likes').insert({ member_id: userId, material_slug: SLUG });
+      if (!error) {
+        curtido = true;
+        const btn = document.getElementById('like-btn');
+        const icon = document.getElementById('like-icon');
+        const count = document.getElementById('like-count');
+        if (btn) btn.classList.add('curtido');
+        if (icon) icon.setAttribute('fill', 'currentColor');
+        if (count) count.textContent = parseInt(count.textContent) + 1;
+      }
     }
   };
-
-  initLike();
 })();
 </script>
