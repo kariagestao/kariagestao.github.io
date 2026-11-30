@@ -2837,7 +2837,7 @@
   // Avatar autores da aba Artigos
   (async function() {
     try {
-      const { data: autor } = await sb.from('public_members').select('avatar_url').ilike('name', '%Tállulah%').single();
+      const { data: autor } = await sb.from('public_members').select('avatar_url').eq('name', 'Tállulah Rúbia Vierheller Martins da Roza').single();
       if (autor && autor.avatar_url) {
         const el = document.getElementById('avatar-bib-tallulah');
         if (el) {
