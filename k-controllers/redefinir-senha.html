@@ -237,15 +237,11 @@
     btn.disabled = true;
     spin.classList.add('ativo');
 
-    // Verifica se o email existe na tabela members com status active
+    // Verifica se o email pertence a um membro ativo (RPC devolve apenas o status)
     const { data: membro, error: erroMembro } = await sb
-      .from('members')
-      .select('email, status')
-      .eq('email', email)
-      .eq('status', 'active')
-      .maybeSingle();
+      .rpc('verificar_ativacao', { p_email: email });
 
-    if (erroMembro || !membro) {
+    if (erroMembro || !membro || membro.status !== 'active') {
       btn.disabled = false;
       spin.classList.remove('ativo');
       // Mensagem genérica para não revelar se o email existe ou não

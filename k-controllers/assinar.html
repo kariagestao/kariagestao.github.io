@@ -1187,10 +1187,7 @@
         }
         try {
           const { data: membro } = await sb
-            .from('members')
-            .select('status')
-            .eq('email', emailUsuario)
-            .single();
+            .rpc('verificar_ativacao', { p_email: emailUsuario });
           if (membro && membro.status === 'active') {
             clearInterval(intervalo);
             document.getElementById('telaPix').classList.remove('ativa');
