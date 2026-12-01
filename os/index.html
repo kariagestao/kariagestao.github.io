@@ -3371,7 +3371,7 @@ function pipRender(){
             return `<div class="kanban-card ${ETAPA_CLASS[r.etapa]||''}${isMin?' card-min':''}">
               <div class="card-min-header">
                 <div onclick="pipOpenModal('${r.id}')" style="flex:1;min-width:0">
-                  <div style="font-size:10px;color:#aaa;margin-bottom:1px">${r.numero||''}</div>
+                  <div style="font-size:10px;color:#aaa;margin-bottom:1px">${r.numero||''}${r.numero_proposta?' · '+r.numero_proposta:''}</div>
                   <div class="card__firm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div>
                 </div>
                 <button class="card-min-btn" onclick="pipToggleCard('${r.id}',event)" title="${isMin?'Expandir':'Minimizar'}">
@@ -3393,7 +3393,7 @@ function pipRender(){
     const respNome=(id)=>{ const u=pipUsuarios.find(u=>u.user_id_vinculado===id); return u?u.nome:'—'; };
     document.getElementById('pip-tbody').innerHTML=rows.map(r=>`
       <tr onclick="pipOpenModal('${r.id}')">
-        <td style="color:#888;font-size:11px">${r.numero||'—'}</td>
+        <td style="color:#888;font-size:11px">${r.numero||'—'}${r.numero_proposta?'<br><span style="color:var(--cobre)">'+r.numero_proposta+'</span>':''}</td>
         <td><strong>${r.contato?.empresa||r.contato?.nome||'—'}</strong></td>
         <td>${r.contato?.nome||'—'}${r.contato?.whatsapp?` <a href="${waLink(r.contato.whatsapp)}" target="_blank" style="color:var(--cobre)">📱</a>`:''}</td>
         <td style="font-size:12px">${respNome(r.responsavel_id)}</td>
