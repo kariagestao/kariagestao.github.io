@@ -1810,6 +1810,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
     <div class="form-actions">
       <button class="btn btn-ghost" onclick="pipCloseModal()">Cancelar</button>
       <button class="btn btn-danger btn-sm" id="pip-del-btn" onclick="pipDelete()" style="display:none">Excluir</button>
+      <button class="btn btn-outline" id="pip-rot-btn" onclick="rtOpen(_pipEditing)" style="display:none;background:#FFF7ED;color:#9A5B1B;border-color:#F2D3A8">🎯 Roteiro da reunião</button>
       <button class="btn btn-outline" id="pip-conv-btn" onclick="pipConverterCliente()" style="display:none;background:#EFF6FF;color:#1E40AF;border-color:#BFDBFE">↗ Converter em Cliente</button>
       <button class="btn btn-primary" onclick="pipSave()">Salvar</button>
     </div>
@@ -3115,8 +3116,8 @@ function cntRender(){
   const tbody=document.getElementById('cnt-tbody');
   if(tbody) tbody.innerHTML=rows.length?rows.map(r=>`
     <tr onclick="cntOpenModal('${r.id}')">
-      <td><strong>${r.nome||'—'}</strong>${r.is_usuario?` <span style="font-size:10px;background:#EFF6FF;color:#1E40AF;border-radius:4px;padding:1px 5px">usuário</span>`:''}</td>
-      <td>${r.empresa||'—'}</td>
+      <td><strong>${escH(r.nome)||'—'}</strong>${r.is_usuario?` <span style="font-size:10px;background:#EFF6FF;color:#1E40AF;border-radius:4px;padding:1px 5px">usuário</span>`:''}</td>
+      <td>${escH(r.empresa)||'—'}</td>
       <td><span class="badge">${r.categoria||'—'}</span></td>
       <td>${r.whatsapp?`<a href="${waLink(r.whatsapp)}" target="_blank" style="color:var(--cobre)">📱 ${r.whatsapp}</a>`:'—'}</td>
       <td>${r.email||'—'}</td>
@@ -3278,6 +3279,10 @@ async function cntDelete(){
 }
 
 /* --- PIPELINE (karia_pipeline) --- */
+// Escape de HTML para dados que vêm de fora (nome/empresa de leads entram por Cal.com e WhatsApp)
+function escH(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+// string para dentro de aspas simples de um handler inline (barra e aspas escapadas, depois HTML-escape do atributo)
+function jsq(s){return escH(String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}
 let pipData=[], _pipEditing=null, _pipContatoId=null;
 
 let pipUsuarios=[]; // lista de usuários para o select de responsável
@@ -3305,7 +3310,7 @@ async function pipCarregarUsuarios(){
   const sel=document.getElementById('pip-responsavel');
   if(!sel) return;
   sel.innerHTML='<option value="">— Selecione —</option>'+
-    pipUsuarios.map(u=>`<option value="${u.user_id_vinculado}">${u.nome}</option>`).join('');
+    pipUsuarios.map(u=>`<option value="${escH(u.user_id_vinculado)}">${escH(u.nome)}</option>`).join('');
 }
 function pipFiltered(){
   const q=(document.getElementById('pip-search')?.value||'').toLowerCase();
@@ -3367,7 +3372,7 @@ function pipRender(){
         <div class="kanban-cards">
           ${cards.map(r=>{
             const isMin=_pipMinCards.includes(r.id);
-            const nome=r.contato?.empresa||r.contato?.nome||'Sem nome';
+            const nome=escH(r.contato?.empresa||r.contato?.nome||'Sem nome');
             return `<div class="kanban-card ${ETAPA_CLASS[r.etapa]||''}${isMin?' card-min':''}">
               <div class="card-min-header">
                 <div onclick="pipOpenModal('${r.id}')" style="flex:1;min-width:0">
@@ -3378,7 +3383,7 @@ function pipRender(){
                   ${isMin?'▾':'▴'}
                 </button>
               </div>
-              <div class="card__person" onclick="pipOpenModal('${r.id}')">${r.contato?.nome||''}</div>
+              <div class="card__person" onclick="pipOpenModal('${r.id}')">${escH(r.contato?.nome||'')}</div>
               <div class="card__tags" onclick="pipOpenModal('${r.id}')">
                 ${r.produto?`<span class="card__tag prod">${r.produto}</span>`:''}
                 ${r.followup?`<span class="card__tag fu${isAlertFollowup(r.followup)?' alert':''}">${isAlertFollowup(r.followup)?'🔔 ':''} ${fmtDate(r.followup)}</span>`:''}
@@ -3394,8 +3399,8 @@ function pipRender(){
     document.getElementById('pip-tbody').innerHTML=rows.map(r=>`
       <tr onclick="pipOpenModal('${r.id}')">
         <td style="color:#888;font-size:11px">${r.numero||'—'}${r.numero_proposta?'<br><span style="color:var(--cobre)">'+r.numero_proposta+'</span>':''}</td>
-        <td><strong>${r.contato?.empresa||r.contato?.nome||'—'}</strong></td>
-        <td>${r.contato?.nome||'—'}${r.contato?.whatsapp?` <a href="${waLink(r.contato.whatsapp)}" target="_blank" style="color:var(--cobre)">📱</a>`:''}</td>
+        <td><strong>${escH(r.contato?.empresa||r.contato?.nome||'—')}</strong></td>
+        <td>${escH(r.contato?.nome||'—')}${r.contato?.whatsapp?` <a href="${waLink(r.contato.whatsapp)}" target="_blank" style="color:var(--cobre)">📱</a>`:''}</td>
         <td style="font-size:12px">${respNome(r.responsavel_id)}</td>
         <td><span class="td-status-badge ${ETAPA_STATUS[r.etapa]||''}">${r.etapa||''}</span></td>
         <td>${r.produto||'—'}</td>
@@ -3414,7 +3419,7 @@ function pipBuscarContato(){
   const matches=cntData.filter(c=>normalize(c.nome).includes(q)||normalize(c.empresa).includes(q)||normalize(c.cpf).includes(q)||normalize(c.cnpj).includes(q)).slice(0,8);
   if(!matches.length){ sug.style.display='none'; return; }
   sug.style.display='block';
-  sug.innerHTML=matches.map(c=>`<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmousedown="pipSelecionarContato('${c.id}','${(c.nome||'').replace(/'/g,"\\'")}','${(c.empresa||'').replace(/'/g,"\\'")}')"><strong>${c.nome||''}</strong>${c.empresa?' · <span style="color:#888">'+c.empresa+'</span>':''}</div>`).join('');
+  sug.innerHTML=matches.map(c=>`<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmousedown="pipSelecionarContato('${c.id}','${jsq(c.nome||'')}','${jsq(c.empresa||'')}')"><strong>${escH(c.nome||'')}</strong>${c.empresa?' · <span style="color:#888">'+escH(c.empresa)+'</span>':''}</div>`).join('');
 }
 function pipSelecionarContato(id, nome, empresa){
   _pipContatoId=id;
@@ -3487,6 +3492,7 @@ function pipOpenModal(id){
   });
   pipCarregarDossie(_pipContatoId);
   document.getElementById('pip-del-btn').style.display=r?'inline-block':'none';
+  const rb=document.getElementById('pip-rot-btn'); if(rb) rb.style.display=r?'inline-block':'none';
   const cb=document.getElementById('pip-conv-btn');
   if(cb) cb.style.display=(r&&r.etapa==='Fechado')?'inline-block':'none';
   document.getElementById('pip-modal').classList.add('open');
@@ -3575,7 +3581,7 @@ function cliRender(){
   const cards=document.getElementById('cli-cards');
   if(tbody) tbody.innerHTML=rows.length?rows.map(r=>`
     <tr onclick="cliOpenModal('${r.id}')">
-      <td><strong>${r.contato?.empresa||r.contato?.nome||'—'}</strong><br><small style="color:#888">${r.contato?.nome||''}</small></td>
+      <td><strong>${escH(r.contato?.empresa||r.contato?.nome||'—')}</strong><br><small style="color:#888">${escH(r.contato?.nome||'')}</small></td>
       <td>${r.numero_contrato||'—'}</td>
       <td>${r.servico_contratado||'—'}</td>
       <td>${r.valor_mensal?fmtBRL(r.valor_mensal):'—'}</td>
@@ -3587,11 +3593,11 @@ function cliRender(){
   :'<tr><td colspan="8" style="text-align:center;color:#888;padding:32px">Nenhum cliente encontrado.</td></tr>';
   if(cards) cards.innerHTML=rows.map(r=>`
     <div class="tx-card" onclick="cliOpenModal('${r.id}')">
-      <div class="tx-card-top"><strong>${r.contato?.empresa||r.contato?.nome||'—'}</strong>
+      <div class="tx-card-top"><strong>${escH(r.contato?.empresa||r.contato?.nome||'—')}</strong>
         <span class="badge ${r.data_fim_contrato?'badge-red':r.status==='Ativo'?'badge-green':r.status==='Pausado'?'badge-yellow':'badge-red'}">${r.data_fim_contrato?'Ex-cliente':r.status||'Ativo'}</span>
       </div>
       <div>${r.servico_contratado||''} · ${r.valor_mensal?fmtBRL(r.valor_mensal):''}</div>
-      <div style="color:#888;font-size:12px">${r.contato?.nome||''}</div>
+      <div style="color:#888;font-size:12px">${escH(r.contato?.nome||'')}</div>
     </div>`).join('');
 }
 
@@ -3603,7 +3609,7 @@ function cliBuscarContato(){
   const matches=cntData.filter(c=>normalize(c.nome).includes(q)||normalize(c.empresa).includes(q)||normalize(c.cpf).includes(q)||normalize(c.cnpj).includes(q)).slice(0,8);
   if(!matches.length){ sug.style.display='none'; return; }
   sug.style.display='block';
-  sug.innerHTML=matches.map(c=>`<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmousedown="cliSelecionarContato('${c.id}','${(c.nome||'').replace(/'/g,"\\'")}','${(c.empresa||'').replace(/'/g,"\\'")}')"><strong>${c.nome||''}</strong>${c.empresa?' · <span style="color:#888">'+c.empresa+'</span>':''}</div>`).join('');
+  sug.innerHTML=matches.map(c=>`<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmousedown="cliSelecionarContato('${c.id}','${jsq(c.nome||'')}','${jsq(c.empresa||'')}')"><strong>${escH(c.nome||'')}</strong>${c.empresa?' · <span style="color:#888">'+escH(c.empresa)+'</span>':''}</div>`).join('');
 }
 function cliSelecionarContato(id, nome, empresa){
   _cliContatoId=id;
@@ -7350,5 +7356,6 @@ async function kariaEnviar(){
   }
 }
 </script>
+<script src="roteiro.js"></script>
 </body>
 </html>
