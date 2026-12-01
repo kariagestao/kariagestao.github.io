@@ -80,7 +80,7 @@
       blocos: [
         { t: 'cards', itens: [
           { h: 'OFEREÇA COMO PONTE QUANDO', cls: 'ok', lis: ['É elegível', 'Sem Controller ou com Controller saindo', 'Há urgência'] },
-          { h: 'NÃO OFEREÇA QUANDO', cls: 'alerta', lis: ['Não é cível', 'Sem sistema jurídico ou sem captura automática de publicações', 'Acima de 45 publicações por dia', 'Já tem Controller (perfil ideal é Acompanhamento)'] }] },
+          { h: 'NÃO OFEREÇA QUANDO', cls: 'alerta', lis: ['Não é contencioso cível (consultivo, administrativo, família, tributário, trabalhista, previdenciário, criminal, ambiental e RJ ficam fora; empresarial só se for contencioso)', 'Sem sistema jurídico ou sem captura automática de publicações', 'Acima de 45 publicações por dia', 'Já tem Controller (perfil ideal é Acompanhamento)'] }] },
         { t: 'chips', campo: 'sistema', rot: 'Tem sistema jurídico?', ops: [['sim', 'Sim'], ['nao', 'Não']] },
         { t: 'texto', campo: 'software', rot: 'Qual sistema?', ph: 'Ex.: Projuris, Astrea, Legal One…' },
         { t: 'chips', campo: 'captura', rot: 'O sistema captura as publicações automaticamente?', ops: [['sim', 'Sim'], ['nao', 'Não']] },
