@@ -1752,7 +1752,10 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       </div>
       <div id="pip-cnt-sugestoes" style="border:1px solid #ddd;border-radius:6px;max-height:140px;overflow-y:auto;display:none;background:#fff;position:relative;z-index:10"></div>
       <div id="pip-cnt-selecionado" style="display:none;padding:6px 10px;background:#f0fdf4;border-radius:6px;font-size:13px;margin-top:4px;display:flex;justify-content:space-between;align-items:center">
-        <span id="pip-cnt-nome-sel"></span>
+        <span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <span id="pip-cnt-nome-sel"></span>
+          <a href="#" id="pip-cnt-abrir" onclick="pipAbrirCadastroContato();return false" title="Abre o cadastro completo do contato sem sair do Pipeline" style="font-size:11px;color:var(--cobre);text-decoration:none;white-space:nowrap">Editar ou visualizar cadastro ↗</a>
+        </span>
         <button class="btn btn-ghost btn-sm" onclick="pipCntLimpar()">×</button>
       </div>
     </div>
@@ -3163,7 +3166,17 @@ function cntOpenModal(id){
   cntAjustarCampos();
   document.getElementById('cnt-modal').classList.add('open');
 }
-function cntCloseModal(){ document.getElementById('cnt-modal').classList.remove('open'); }
+function cntCloseModal(){
+  const m=document.getElementById('cnt-modal');
+  m.classList.remove('open'); m.style.zIndex='';
+  // se o cadastro foi aberto de dentro de um card do Pipeline, atualiza nome e dossiê exibidos no card
+  const pm=document.getElementById('pip-modal');
+  if(pm && pm.classList.contains('open') && _pipContatoId){
+    const c=(typeof cntData!=='undefined')?cntData.find(x=>x.id===_pipContatoId):null;
+    if(c){ const l=document.getElementById('pip-cnt-nome-sel'); if(l) l.textContent=(c.nome||'')+(c.empresa?' · '+c.empresa:''); }
+    pipCarregarDossie(_pipContatoId);
+  }
+}
 async function cntSave(){
   const nome=document.getElementById('cnt-nome').value.trim();
   if(!nome){ showToast('Nome é obrigatório','err'); return; }
@@ -3419,6 +3432,17 @@ function pipCntLimpar(){
   document.getElementById('pip-cnt-selecionado').style.display='none';
   const w=document.getElementById('pip-dossie-wrap'); if(w) w.style.display='none';
 }
+// Abre o cadastro do contato vinculado (modal de Pessoas) por cima do card, sem sair do Pipeline
+async function pipAbrirCadastroContato(){
+  const cid=_pipContatoId;
+  if(!cid){ showToast('Selecione um contato primeiro','err'); return; }
+  try{
+    if(!cntData.find(x=>x.id===cid)) await cntLoad(); // garante a lista de pessoas carregada
+    if(!cntData.find(x=>x.id===cid)){ showToast('Cadastro do contato não encontrado','err'); return; }
+    cntOpenModal(cid);
+    document.getElementById('cnt-modal').style.zIndex='260'; // acima do modal do card (z-index 200)
+  }catch(e){ showToast('Erro ao abrir o cadastro: '+e.message,'err'); }
+}
 // Dossiê do contato vinculado (karia_contatos.obs), somente leitura, lido na hora (não é copiado para o card)
 async function pipCarregarDossie(contatoId){
   const wrap=document.getElementById('pip-dossie-wrap'), box=document.getElementById('pip-dossie');
@@ -3426,9 +3450,11 @@ async function pipCarregarDossie(contatoId){
   if(!contatoId){ wrap.style.display='none'; return; }
   box.textContent='Carregando…'; wrap.style.display='';
   try{
-    const {data,error}=await SB.from('karia_contatos').select('obs').eq('id',contatoId).single();
+    const {data,error}=await SB.from('karia_contatos').select('obs,nome,empresa').eq('id',contatoId).single();
     if(error) throw error;
     if(_pipContatoId!==contatoId) return; // o usuário trocou de contato enquanto carregava
+    const lbl=document.getElementById('pip-cnt-nome-sel');
+    if(lbl && data?.nome) lbl.textContent=data.nome+(data.empresa?' · '+data.empresa:''); // reflete edições feitas no cadastro
     const txt=(data?.obs||'').trim();
     box.textContent=txt||'Nenhum registro no dossiê deste contato ainda.';
     box.scrollTop=box.scrollHeight; // mostra o mais recente
