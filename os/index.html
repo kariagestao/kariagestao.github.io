@@ -4886,8 +4886,10 @@ async function tratCarregar(){
 
   el.innerHTML='<tr><td colspan="10" style="padding:12px;color:#888;text-align:center">Carregando...</td></tr>';
 
-  // Buscar todos os Publicação Tratada — filtrar por data no cliente para evitar problema de formato
-  const {data}=await SB.from('tramitacoes').select('*').eq('setor','Publicação Tratada').order('ultima_data',{ascending:false}).limit(500);
+  // Busca só a data escolhida no servidor. A coluna ultima_data é TEXTO em dd/mm/aaaa: ordenar por ela e cortar em 500 linhas
+  // fazia as publicações de dias com dia menor (ex.: 01/12) ficarem de fora da tela mesmo salvas no banco.
+  const [yy0,mm0,dd0]=datEl.value.split('-');
+  const {data}=await SB.from('tramitacoes').select('*').eq('setor','Publicação Tratada').in('ultima_data',[`${dd0}/${mm0}/${yy0}`,datEl.value]).order('updated_at',{ascending:false}).limit(1000);
 
   if(!data||!data.length){
     el.innerHTML='<tr><td colspan="10" style="padding:12px;color:#888;text-align:center">Nenhuma publicação tratada ainda.</td></tr>';
