@@ -1695,7 +1695,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <div class="form-group" style="margin-top:8px">
       <label class="form-label">Observações</label>
-      <textarea class="form-control" id="cnt-obs" rows="2" placeholder="Notas livres..."></textarea>
+      <textarea class="form-control" id="cnt-obs" rows="6" placeholder="Dossiê da pessoa: a KA registra aqui fichas de qualificação, reuniões e lembretes. Notas livres também..."></textarea>
     </div>
     <div id="cnt-bloco-sistema" style="border-top:1px solid #f0f0f0;margin-top:4px;padding-top:10px;display:none;flex-direction:column;gap:10px">
       <div style="display:flex;align-items:center;gap:10px">
@@ -1796,9 +1796,13 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         </select>
       </div>
     </div>
+    <div class="form-group" id="pip-dossie-wrap" style="display:none">
+      <label class="form-label">Dossiê do Contato <span style="font-weight:400;color:#aaa;text-transform:none">· somente leitura (editável em Pessoas)</span></label>
+      <div id="pip-dossie" style="max-height:220px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.5;background:#faf9f7;border:1px solid #e8e4dd;border-radius:6px;padding:10px 12px;color:#333"></div>
+    </div>
     <div class="form-group">
-      <label class="form-label">Observações</label>
-      <textarea class="form-control" id="pip-obs" rows="2" placeholder="Contexto, próximos passos..."></textarea>
+      <label class="form-label">Observações da negociação</label>
+      <textarea class="form-control" id="pip-obs" rows="2" placeholder="Suas anotações desta negociação/proposta, próximos passos..."></textarea>
     </div>
     <div class="form-actions">
       <button class="btn btn-ghost" onclick="pipCloseModal()">Cancelar</button>
@@ -3078,7 +3082,7 @@ function cntAjustarCampos(){
 }
 
 /* --- CONTATOS (karia_contatos) --- */
-let cntData=[], _cntEditing=null;
+let cntData=[], _cntEditing=null, _cntObsOriginal='';
 
 async function cntLoad(){
   if(!SB) return;
@@ -3129,6 +3133,7 @@ function cntOpenModal(id){
   document.getElementById('cnt-email').value=r?.email||'';
   document.getElementById('cnt-origem').value=r?.origem||'';
   document.getElementById('cnt-obs').value=r?.obs||'';
+  _cntObsOriginal=r?.obs||'';
   document.getElementById('cnt-is-usuario').checked=r?.is_usuario||false;
   document.getElementById('cnt-pode-responsavel').checked=r?.pode_ser_responsavel||false;
   document.getElementById('cnt-is-admin').checked=r?.is_admin||false;
@@ -3221,6 +3226,19 @@ async function cntSave(){
     site: isForn?document.getElementById('cnt-site').value:null,
     user_id:currentUser.id
   };
+  // O dossiê (obs) também é escrito automaticamente pela KA/lembretes. Se mudou no banco desde que a
+  // janela foi aberta, não sobrescreve sem avisar.
+  if(_cntEditing){
+    const {data:atual}=await SB.from('karia_contatos').select('obs').eq('id',_cntEditing).single();
+    const noBanco=atual?.obs||'';
+    if(noBanco!==(_cntObsOriginal||'')){
+      if(payload.obs===(_cntObsOriginal||'')){
+        delete payload.obs; // você não mexeu no dossiê: preserva o que a automação gravou
+      }else if(!confirm('O dossiê deste contato foi atualizado automaticamente (KA, reuniões ou lembretes) enquanto você editava.\n\nOK = sobrescrever com o seu texto.\nCancelar = voltar e revisar.')){
+        return;
+      }
+    }
+  }
   try{
     if(_cntEditing){
       const {error}=await SB.from('karia_contatos').update(payload).eq('id',_cntEditing);
@@ -3392,12 +3410,29 @@ function pipSelecionarContato(id, nome, empresa){
   document.getElementById('pip-cnt-nome-sel').textContent=nome+(empresa?' · '+empresa:'');
   document.getElementById('pip-cnt-selecionado').style.display='flex';
   document.getElementById('pip-cnt-busca-wrap').querySelector('input').style.display='none';
+  pipCarregarDossie(id);
 }
 function pipCntLimpar(){
   _pipContatoId=null;
   document.getElementById('pip-cnt-busca').value='';
   document.getElementById('pip-cnt-busca').style.display='';
   document.getElementById('pip-cnt-selecionado').style.display='none';
+  const w=document.getElementById('pip-dossie-wrap'); if(w) w.style.display='none';
+}
+// Dossiê do contato vinculado (karia_contatos.obs), somente leitura, lido na hora (não é copiado para o card)
+async function pipCarregarDossie(contatoId){
+  const wrap=document.getElementById('pip-dossie-wrap'), box=document.getElementById('pip-dossie');
+  if(!wrap||!box) return;
+  if(!contatoId){ wrap.style.display='none'; return; }
+  box.textContent='Carregando…'; wrap.style.display='';
+  try{
+    const {data,error}=await SB.from('karia_contatos').select('obs').eq('id',contatoId).single();
+    if(error) throw error;
+    if(_pipContatoId!==contatoId) return; // o usuário trocou de contato enquanto carregava
+    const txt=(data?.obs||'').trim();
+    box.textContent=txt||'Nenhum registro no dossiê deste contato ainda.';
+    box.scrollTop=box.scrollHeight; // mostra o mais recente
+  }catch(e){ box.textContent='Não foi possível carregar o dossiê.'; }
 }
 function pipCntNovo(){
   pipCloseModal();
@@ -3424,6 +3459,7 @@ function pipOpenModal(id){
     const sel=document.getElementById('pip-responsavel');
     if(sel) sel.value=r?.responsavel_id||currentUser.id||'';
   });
+  pipCarregarDossie(_pipContatoId);
   document.getElementById('pip-del-btn').style.display=r?'inline-block':'none';
   const cb=document.getElementById('pip-conv-btn');
   if(cb) cb.style.display=(r&&r.etapa==='Fechado')?'inline-block':'none';
@@ -7025,15 +7061,25 @@ function kariaContextoMudar(){
   refSel.style.display = '';
   refSel.innerHTML = '<option value="">Selecione...</option>';
 
-  // leads do pipeline
-  if(typeof pipData !== 'undefined') pipData.forEach(r => {
-    const nome = r.contato?.nome || r.contato?.empresa || r.numero || '—';
-    refSel.innerHTML += `<option value="cnt-${r.contato_id}" data-nome="${nome}">[Lead] ${r.numero||''} ${nome}</option>`;
-  });
-  // clientes ativos
+  // somente por contato: uma entrada por pessoa (leads do pipeline + clientes), sem repetir por card
+  const porContato = new Map();
+  const clienteIds = new Set();
   if(typeof cliData !== 'undefined') cliData.forEach(r => {
-    const nome = r.contato?.nome || r.contato?.empresa || r.numero_contrato || '—';
-    refSel.innerHTML += `<option value="cnt-${r.contato_id}" data-nome="${nome}">[Cliente] ${r.numero_contrato||''} ${nome}</option>`;
+    if(!r.contato_id) return;
+    clienteIds.add(r.contato_id);
+    if(!porContato.has(r.contato_id)) porContato.set(r.contato_id, r.contato || null);
+  });
+  if(typeof pipData !== 'undefined') pipData.forEach(r => {
+    if(!r.contato_id) return;
+    if(!porContato.has(r.contato_id) || !porContato.get(r.contato_id)) porContato.set(r.contato_id, r.contato || null);
+  });
+  const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  const itens = [...porContato.entries()].map(([cid, c]) => {
+    const base = (typeof cntData !== 'undefined' ? cntData.find(x => x.id === cid) : null) || c || {};
+    return { cid, nome: base.nome || base.empresa || '—', empresa: base.empresa || '', tag: clienteIds.has(cid) ? 'Cliente' : 'Lead' };
+  }).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  itens.forEach(i => {
+    refSel.innerHTML += `<option value="cnt-${i.cid}" data-nome="${esc(i.nome)}">[${i.tag}] ${esc(i.nome)}${i.empresa && i.empresa !== i.nome ? ' · ' + esc(i.empresa) : ''}</option>`;
   });
 }
 
@@ -7168,21 +7214,31 @@ ${histStr || 'Sem histórico registrado.'}`;
   // contexto dinâmico do contato
   const ctx = document.getElementById('karia-contexto').value;
   if(ctx === 'contato' && kariaContatoId){
-    // busca dados do contato base (CNPJ, telefone, endereço etc)
-    const {data: cnt} = await SB.from('karia_contatos').select('*').eq('id', kariaContatoId).single();
+    // contexto completo lido direto do banco: contato (com o dossiê), TODOS os cards do pipeline e os registros de cliente
+    const [cntRes, pipRes, cliRes] = await Promise.all([
+      SB.from('karia_contatos').select('*').eq('id', kariaContatoId).single(),
+      SB.from('karia_pipeline').select('*').eq('contato_id', kariaContatoId).order('created_at', {ascending:false}),
+      SB.from('karia_clientes').select('*').eq('contato_id', kariaContatoId).order('created_at', {ascending:false})
+    ]);
+    const cnt = cntRes.data;
+    const fmtData = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR') : '—';
     if(cnt){
-      sistema += `\n\n## DADOS DO CONTATO\nNome: ${cnt.nome||'—'}\nEmpresa: ${cnt.empresa||'—'}\nCargo: ${cnt.cargo||'—'}\nCPF: ${cnt.cpf||'—'}\nCNPJ: ${cnt.cnpj||'—'}\nRazão Social: ${cnt.razao_social||'—'}\nWhatsApp: ${cnt.whatsapp||'—'}\nE-mail: ${cnt.email||'—'}\nEndereço: ${[cnt.logradouro, cnt.numero_end, cnt.complemento, cnt.cep].filter(Boolean).join(', ')||'—'}`;
+      sistema += `\n\n## DADOS DO CONTATO\nNome: ${cnt.nome||'—'}\nEmpresa: ${cnt.empresa||'—'}\nCargo: ${cnt.cargo||'—'}\nCategoria: ${cnt.categoria||'—'}\nOrigem: ${cnt.origem||'—'}\nCPF: ${cnt.cpf||'—'}\nCNPJ: ${cnt.cnpj||'—'}\nRazão Social: ${cnt.razao_social||'—'}\nWhatsApp: ${cnt.whatsapp||'—'}\nE-mail: ${cnt.email||'—'}\nEndereço: ${[cnt.logradouro, cnt.numero_end, cnt.complemento, cnt.cep].filter(Boolean).join(', ')||'—'}`;
+      let dossie = (cnt.obs || '').trim();
+      if(dossie.length > 12000) dossie = '[…início omitido…]\n' + dossie.slice(-12000);
+      sistema += `\n\n## DOSSIÊ DO CONTATO (histórico permanente: fichas de qualificação da KA, reuniões, lembretes e notas)\n${dossie || 'Sem registros.'}`;
     }
-    // busca dados do pipeline
-    const pipItem = (typeof pipData !== 'undefined') ? pipData.find(r => r.contato_id === kariaContatoId) : null;
-    if(pipItem){
-      sistema += `\n\n## CONTEXTO DO LEAD NO PIPELINE\nEtapa: ${pipItem.etapa||'—'}\nProduto de interesse: ${pipItem.produto||'—'}\nValor estimado: ${pipItem.valor ? 'R$ '+pipItem.valor : '—'}\nFollow-up: ${pipItem.followup ? new Date(pipItem.followup).toLocaleDateString('pt-BR') : '—'}\nObservações: ${pipItem.obs||'—'}`;
+    const cards = pipRes.data || [];
+    if(cards.length){
+      sistema += `\n\n## NEGOCIAÇÕES DO CONTATO NO PIPELINE (${cards.length}, da mais recente para a mais antiga)`;
+      cards.forEach(c => {
+        sistema += `\n\n### ${c.numero||'Card'}\nEtapa: ${c.etapa||'—'}\nProduto de interesse: ${c.produto||'—'}\nValor estimado: ${c.valor ? 'R$ '+c.valor : '—'}\nFollow-up: ${fmtData(c.followup)}\nCriado em: ${fmtData(c.created_at)}\nAnotações da negociação: ${(c.obs||'').trim() || '—'}`;
+      });
     }
-    // busca dados de cliente ativo
-    const cliItem = (typeof cliData !== 'undefined') ? cliData.find(r => r.contato_id === kariaContatoId) : null;
-    if(cliItem){
-      sistema += `\n\n## CONTEXTO DO CLIENTE ATIVO\nServiço contratado: ${cliItem.servico_contratado||'—'}\nValor mensal: ${cliItem.valor_mensal ? 'R$ '+cliItem.valor_mensal : '—'}\nContrato nº: ${cliItem.numero_contrato||'—'}\nInício: ${cliItem.data_inicio ? new Date(cliItem.data_inicio).toLocaleDateString('pt-BR') : '—'}\nStatus: ${cliItem.status||'—'}\nObservações: ${cliItem.obs||'—'}`;
-    }
+    const clientes = cliRes.data || [];
+    clientes.forEach(cl => {
+      sistema += `\n\n## REGISTRO DE CLIENTE\nRazão social: ${cl.razao_social||'—'}${cl.nome_fantasia ? ' ('+cl.nome_fantasia+')' : ''}\nServiço contratado: ${cl.servico_contratado||'—'}\nValor mensal: ${cl.valor_mensal ? 'R$ '+cl.valor_mensal : '—'}\nContrato nº: ${cl.numero_contrato||'—'}\nInício: ${fmtData(cl.data_inicio)}\nFim do contrato: ${fmtData(cl.data_fim_contrato)}\nRenovação: ${fmtData(cl.data_renovacao)}\nStatus: ${cl.status||'—'}\nObservações: ${(cl.observacoes||'').trim() || '—'}`;
+    });
   }
 
   return sistema;
