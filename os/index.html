@@ -7032,7 +7032,6 @@ async function devDelete(){
 /* ===== karIA PAINEL ===== */
 let kariaPanelOpen = false;
 let kariaHistorico = [];
-let kariaApiKey = null;
 let kariaContatoId = null;
 let kariaContatoNome = null;
 
@@ -7060,13 +7059,6 @@ function kariaTogglePanel(){
     if(saudEl && nome) saudEl.textContent = `Olá, ${nome}! 👋`;
     if(subEl) subEl.textContent = 'O que podemos conversar hoje?';
   }
-}
-
-async function kariaCarregarKey(){
-  if(kariaApiKey) return kariaApiKey;
-  const {data} = await SB.from('karia_config').select('valor').eq('chave','anthropic_api_key').single();
-  kariaApiKey = data?.valor || null;
-  return kariaApiKey;
 }
 
 function kariaContextoMudar(){
@@ -7299,9 +7291,6 @@ async function kariaEnviar(){
   const texto = input.value.trim();
   if(!texto) return;
 
-  const key = await kariaCarregarKey();
-  if(!key){ showToast('Chave da API não configurada','err'); return; }
-
   input.value = '';
   document.getElementById('karia-send-btn').disabled = true;
 
@@ -7316,17 +7305,18 @@ async function kariaEnviar(){
 
   try{
     const sistema = await kariaMontarContexto();
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    // a chamada à IA passa pela Edge Function karia-os-chat (a chave da Anthropic fica só no servidor)
+    const {data: sessaoData} = await SB.auth.getSession();
+    const sessao = sessaoData && sessaoData.session;
+    if(!sessao) throw new Error('Sessão expirada. Entre novamente no OS.');
+    const resp = await fetch(SB_URL + '/functions/v1/karia-os-chat', {
       method:'POST',
       headers:{
         'Content-Type':'application/json',
-        'x-api-key': key,
-        'anthropic-version':'2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
+        'Authorization': 'Bearer ' + sessao.access_token,
+        'apikey': SB_KEY
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
         system: sistema,
         messages: kariaHistorico
       })
