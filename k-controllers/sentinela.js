@@ -10,12 +10,24 @@
   // Sem aviso vigente, o botão nem aparece. Aprovados do robô primeiro, mais recentes no topo.
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const MANUAIS = [
-    { id: 'tupancireta', ate: '2026-12-18', titulo: 'RS: prazos suspensos para Tupanciretã', resumo: '2º grau do TJRS, até 18/12 (é preciso pedir nos autos)' },
-    { id: 'tjsp', ate: '2026-12-18', titulo: 'SP: suspensões por migração ao eproc', resumo: 'Não conferido no TJSP (notícia da OAB/SP)' },
+    { id: 'tupancireta', tribunal: 'TJRS', ate: '2026-12-18', titulo: 'RS: prazos suspensos para Tupanciretã', resumo: '2º grau do TJRS, até 18/12 (é preciso pedir nos autos)' },
+    { id: 'tjsp', tribunal: 'TJSP', ate: '2026-12-18', titulo: 'SP: suspensões por migração ao eproc', resumo: 'Não conferido no TJSP (notícia da OAB/SP)' },
     { id: 'recesso', ate: '2027-01-20', titulo: 'Recesso forense 2026/2027', resumo: 'Prazos suspensos de 20/12 a 20/01' }
   ].filter(a => hoje <= a.ate);
   let doRobo = [];
   const lista = () => doRobo.concat(MANUAIS);
+
+  // Filtro por tribunal na primeira camada. Aviso sem tribunal (recesso) aparece sempre.
+  // A escolha fica guardada no navegador.
+  let filtro = '';
+  try { filtro = localStorage.getItem('ks-tribunal') || ''; } catch (e) { /* navegador sem armazenamento */ }
+  const tribunais = () => [...new Set(lista().map(a => a.tribunal).filter(Boolean))].sort();
+  const escolhido = () => tribunais().includes(filtro) ? filtro : '';
+  const filtrados = () => lista().filter(a => !escolhido() || !a.tribunal || a.tribunal === escolhido());
+  const chips = () => tribunais().length < 2 || lista().length < 4 ? '' : `
+      <div class="ks-chips ks-filtro" role="group" aria-label="Filtrar por tribunal">${['', ...tribunais()].map(s => `
+        <button type="button" class="ks-chip" data-filtro="${s}" aria-pressed="${s === escolhido()}">${s || 'Todos'}</button>`).join('')}
+      </div>`;
 
   const CONFERIDO_EM = '02/12/2026';
   const CPC = 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105compilada.htm';
@@ -71,7 +83,7 @@
 
   // Cada camada devolve [título, conteúdo]
   const camadas = {
-    avisos: () => ['Avisos para você', lista().map(a => `
+    avisos: () => ['Avisos para você', chips() + filtrados().map(a => `
       <button type="button" class="ks-item" data-ir="${a.id}">
         <span><strong>${a.titulo}</strong><small>${a.resumo}</small></span><b aria-hidden="true">›</b>
       </button>`).join('') + `
@@ -159,6 +171,9 @@
     .ks-chip { background: var(--claro); border: 1px solid var(--borda); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 700; color: var(--musgo); }
     .ks-chip small { font-weight: 600; color: var(--texto-suave); }
     .ks-item:hover, .ks-chip:hover { border-color: var(--cobre); }
+    .ks-filtro { margin-bottom: 14px; }
+    .ks-filtro .ks-chip { padding: 6px 13px; font-size: 11px; }
+    .ks-chip[aria-pressed="true"] { background: var(--musgo); border-color: var(--musgo); color: var(--branco); }
     .ks-corpo .ks-aviso { margin: 16px 0 0; font-size: 11.5px; color: var(--texto-suave); }
   `;
   document.head.appendChild(estilo);
@@ -202,6 +217,13 @@
     // Clique no fundo ou no × fecha
     if (e.target === janela || e.target.closest('[data-fechar]')) return janela.close();
     if (e.target.closest('[data-voltar]')) { caminho.pop(); return desenhar(); }
+    const chip = e.target.closest('[data-filtro]');
+    if (chip) {
+      filtro = chip.dataset.filtro;
+      try { localStorage.setItem('ks-tribunal', filtro); } catch (err) { /* só não lembra */ }
+      desenhar();
+      return janela.querySelector(`[data-filtro="${filtro}"]`)?.focus();
+    }
     const ir = e.target.closest('[data-ir]');
     if (ir) { caminho.push(ir.dataset.ir); desenhar(); }
   });
@@ -232,7 +254,7 @@
       ${a.alterado_em ? `<p class="ks-alerta"><strong>Alterado na fonte em ${br(a.alterado_em)}.</strong> Confira a versão atual.</p>` : ''}
       <p>${/^https:\/\//.test(a.url) ? link(escapar(a.url), 'Abrir a fonte oficial ↗') : ''}</p>
       <p class="ks-aviso">${a.resumo ? 'Resumo feito por inteligência artificial. ' : ''}Informativo, não calcula prazos e não substitui o ato oficial.</p>`];
-    return { id, titulo: `${escapar(tribunal)}: ${escapar(a.titulo_claro || a.titulo)}`, resumo: quando };
+    return { id, tribunal: escapar(tribunal), titulo: `${escapar(tribunal)}: ${escapar(a.titulo_claro || a.titulo)}`, resumo: quando };
   };
 
   window.kaSentinela = {
