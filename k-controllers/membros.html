@@ -1187,7 +1187,7 @@
 
   @media (max-width: 700px) {
     .perfil-layout { grid-template-columns: 1fr; }
-    .perfil-avatar-bloco { flex-direction: row; align-items: center; gap: 20px; }
+    .perfil-avatar-bloco { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 20px; }
     .perfil-grid { grid-template-columns: 1fr; }
     .perfil-grid .form-group.full { grid-column: 1; }
   }
@@ -2185,6 +2185,10 @@
           </label>
           <input type="file" id="input-foto" accept="image/*" style="display:none">
           <p class="avatar-hint">JPG ou PNG · máx. 2MB</p>
+          <div id="tempo-de-casa" style="display:none; text-align:center; font-size:12px; line-height:1.5; color:var(--texto-suave); border-top:1px solid var(--borda); padding-top:12px; width:100%;">
+            <div>K Controller há <strong id="tempo-de-casa-valor" style="color:var(--texto);"></strong></div>
+            <div id="tempo-de-casa-desde" style="font-size:11px;"></div>
+          </div>
         </div>
 
         <!-- Coluna direita: selo + formulário -->
@@ -2204,12 +2208,6 @@
         </div>
 
         <!-- Formulário -->
-        <div id="tempo-de-casa" style="display:none; border:1px solid var(--cobre); border-radius:10px; padding:14px 18px; margin-bottom:24px;">
-          <div style="font-size:13px; color:var(--texto-suave);">Você é K Controller há</div>
-          <div id="tempo-de-casa-valor" style="font-size:22px; font-weight:700; margin:2px 0;"></div>
-          <div id="tempo-de-casa-desde" style="font-size:13px; color:var(--texto-suave);"></div>
-        </div>
-
         <form class="perfil-form" id="form-perfil">
           <div class="perfil-secao">
             <div class="perfil-secao-titulo">Dados pessoais</div>
