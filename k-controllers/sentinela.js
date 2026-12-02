@@ -73,7 +73,7 @@
       <button type="button" class="ks-item" data-ir="${a.id}">
         <span><strong>${a.titulo}</strong><small>${a.resumo}</small></span><b aria-hidden="true">›</b>
       </button>`).join('') + `
-      <p class="ks-alerta"><strong>A KA é uma facilitadora.</strong> Ela não calcula prazos e não substitui o ato oficial: consulte sempre as fontes oficiais antes de contar um prazo.</p>`],
+      <p class="ks-alerta"><strong>A KA é uma facilitadora.</strong> Ela não calcula prazos e não substitui o ato oficial. Cada aviso traz o link de onde a informação foi captada: consulte sempre as fontes oficiais antes de contar um prazo.</p>`],
     tupancireta: () => ['Tupanciretã (RS)', `
       <p><strong>TJRS, 2º grau: suspensão prorrogada até 18/12/2026</strong>, com efeitos desde 30/11.</p>
       <ul>
