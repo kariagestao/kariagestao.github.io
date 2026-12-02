@@ -3953,6 +3953,8 @@ function loadFile(e, origem){
     document.getElementById('card-'+origem).classList.add('loaded');
     const rows=parseRows(ev.target.result,origem,isExcel);
     document.getElementById('cc-'+origem).textContent=rows.length+' linha(s)';
+    // Guarda no banco para a Conferência com Tribunal (continua em outro computador).
+    if(window.confGuardarAgenda) confGuardarAgenda(origem,rows,file.name);
     const n=Object.keys(loaded).length;
     const msg=document.getElementById('loadMsg');
     msg.textContent='✓ '+n+' arquivo(s) carregado(s).';
@@ -7389,6 +7391,6 @@ async function kariaEnviar(){
 }
 </script>
 <script src="roteiro.js"></script>
-<script src="conferencia.js?v=2"></script>
+<script src="conferencia.js?v=3"></script>
 </body>
 </html>
