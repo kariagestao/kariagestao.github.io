@@ -2204,6 +2204,12 @@
         </div>
 
         <!-- Formulário -->
+        <div id="tempo-de-casa" style="display:none; border:1px solid var(--cobre); border-radius:10px; padding:14px 18px; margin-bottom:24px;">
+          <div style="font-size:13px; color:var(--texto-suave);">Você é K Controller há</div>
+          <div id="tempo-de-casa-valor" style="font-size:22px; font-weight:700; margin:2px 0;"></div>
+          <div id="tempo-de-casa-desde" style="font-size:13px; color:var(--texto-suave);"></div>
+        </div>
+
         <form class="perfil-form" id="form-perfil">
           <div class="perfil-secao">
             <div class="perfil-secao-titulo">Dados pessoais</div>
@@ -2544,17 +2550,44 @@
     document.getElementById('p-aniv-dia').add(new Option(d, d));
   }
 
+  // Perfil: tempo de casa em anos, meses e dias (datas 'AAAA-MM-DD', sem fuso)
+  function tempoDeCasa(desde, hoje = new Date()) {
+    const [a, m, d] = desde.split('-').map(Number);
+    const fim = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    // Data de entrada somada de n meses, limitada ao último dia do mês
+    const marco = (n) => Date.UTC(a, m - 1 + n, Math.min(d, new Date(Date.UTC(a, m + n, 0)).getUTCDate()));
+    let meses = (hoje.getFullYear() - a) * 12 + (hoje.getMonth() - (m - 1));
+    if (marco(meses) > fim) meses--;
+    if (meses < 0) return null;
+    const dias = Math.round((fim - marco(meses)) / 86400000);
+    const partes = [
+      [Math.floor(meses / 12), 'ano', 'anos'],
+      [meses % 12, 'mês', 'meses'],
+      [dias, 'dia', 'dias']
+    ].filter(p => p[0] > 0).map(p => p[0] + ' ' + (p[0] === 1 ? p[1] : p[2]));
+    if (!partes.length) return null;
+    const ultima = partes.pop();
+    return partes.length ? partes.join(', ') + ' e ' + ultima : ultima;
+  }
+
   // Perfil: carregar dados
   async function carregarPerfil(session) {
     const { data: member } = await sb
       .from('members')
-      .select('name, phone, avatar_url, cep, rua, numero, complemento, bairro, cidade, estado, role, bio, linkedin, instagram, aniversario_dia, aniversario_mes')
+      .select('name, phone, avatar_url, cep, rua, numero, complemento, bairro, cidade, estado, role, bio, linkedin, instagram, aniversario_dia, aniversario_mes, assinante_desde')
       .eq('email', session.user.email)
       .single();
 
     document.getElementById('p-email').value = session.user.email;
 
     if (!member) return;
+
+    const tempo = member.assinante_desde && tempoDeCasa(member.assinante_desde);
+    if (tempo) {
+      document.getElementById('tempo-de-casa-valor').textContent = tempo;
+      document.getElementById('tempo-de-casa-desde').textContent = 'desde ' + member.assinante_desde.split('-').reverse().join('/');
+      document.getElementById('tempo-de-casa').style.display = '';
+    }
 
     // Exibe selo conforme role
     if (member.role === 'admin') {
