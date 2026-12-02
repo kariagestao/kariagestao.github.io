@@ -218,18 +218,24 @@ const el = id => document.getElementById(id);
 const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 function montar(){
-  el('linz-tab-conferencia').innerHTML = `
-    <div class="info-box">Confronta a <b>agenda completa</b> do cliente com a lista <b>"Com prazo (abertos)"</b> do eproc. Copie cada página (Ctrl+A, Ctrl+C) e cole uma abaixo da outra. Antes de fechar o dia, clique em <b>Salvar conferência</b>.</div>
+  el('sub-conferencia').innerHTML = `
+    <div class="info-box">Confronta a <b>agenda completa</b> do cliente com a lista <b>"Com prazo (abertos)"</b> do eproc. Antes de fechar o dia, clique em <b>Salvar conferência</b>.</div>
     <div class="sec-title">1. Agenda completa (todos os prazos em aberto)</div>
     <button class="btn btn-ghost btn-sm" onclick="document.getElementById('conf-file').click()">Escolher CSV ou Excel</button>
     <span id="conf-file-info" style="font-size:11px;color:#555;margin-left:8px"></span>
     <input type="file" id="conf-file" accept=".csv,.xlsx,.xls">
     <div id="conf-tipos" style="margin-top:8px"></div>
-    <div class="sec-title">2. Lista do eproc</div>
-    <textarea id="conf-eproc" placeholder="Cole aqui as páginas do eproc, uma abaixo da outra" style="width:100%;height:130px;box-sizing:border-box;border:.5px solid #ccc;border-radius:5px;padding:8px;font-size:11px;font-family:inherit"></textarea>
+    <div class="sec-title">2. Tela de prazos do eproc (copiar e colar, sem arquivo)</div>
+    <ol style="font-size:11px;color:#555;margin:0 0 8px;padding-left:18px;line-height:1.7">
+      <li>No eproc, abra a lista de processos <b>Com prazo (Abertos)</b>.</li>
+      <li>Nessa tela, aperte <b>Ctrl+A</b> (seleciona tudo) e depois <b>Ctrl+C</b> (copia).</li>
+      <li>Volte aqui, clique no quadro abaixo e aperte <b>Ctrl+V</b> (cola).</li>
+      <li>No eproc, clique em <b>Próxima Página</b> e repita. Cole sempre no <b>final</b> do mesmo quadro, sem apagar o que já está lá.</li>
+    </ol>
+    <textarea id="conf-eproc" placeholder="Clique aqui e aperte Ctrl+V. Para a próxima página, cole logo abaixo." style="width:100%;height:130px;box-sizing:border-box;border:.5px solid #ccc;border-radius:5px;padding:8px;font-size:11px;font-family:inherit"></textarea>
     <div id="conf-eproc-info" style="font-size:11px;color:#555;margin-top:4px"></div>
     <div class="btn-row">
-      <button class="btn btn-primary" id="conf-btn" disabled>Conferir →</button>
+      <button class="btn btn-primary" id="conf-btn" disabled title="Escolha primeiro o arquivo da agenda (passo 1)">Conferir →</button>
       <button class="btn btn-copper" id="conf-salvar" style="display:none">Salvar conferência</button>
       <span id="conf-status" style="font-size:11px;color:#555"></span>
     </div>
