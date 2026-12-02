@@ -467,6 +467,9 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 .dev-badge-backlog{ background:#e8f0fe;color:#1a73e8; }
 .dev-badge-em-andamento{ background:#fff3cd;color:#b45309; }
 .dev-badge-finalizado{ background:#d4edda;color:#155724; }
+/* Colunas dev mais largas */
+#dev-kanban .kanban-col{ min-width:300px;max-width:380px; }
+#dev-kanban .card-min-header{ align-items:flex-start; }
 .dev-venc-atrasado{ color:#dc3545 !important;font-weight:700; }
 .dev-venc-hoje{ color:#fd7e14 !important;font-weight:700; }
 
@@ -6920,7 +6923,7 @@ function devRender(){
         <div class="card-min-header" onclick="devOpenById('${item.id}')">
           <div style="flex:1;min-width:0;overflow:hidden">
             <div style="font-size:10px;font-weight:700;color:var(--cobre);letter-spacing:0.08em;margin-bottom:3px">${escH(item.numero||'')}</div>
-            <div style="font-size:13px;font-weight:600;color:var(--musgo);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(item.titulo||'')}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--musgo);line-height:1.3">${escH(item.titulo||'')}</div>
           </div>
           <span class="${badgeCls}" style="font-size:9px;padding:2px 7px;border-radius:8px;white-space:nowrap;flex-shrink:0;margin-left:6px">${escH(item.status||'')}</span>
           <button class="card-min-btn" onclick="devToggleCard('${item.id}',event)" title="${isMin?'Expandir card':'Minimizar card'}">${isMin?'▾':'▴'}</button>
