@@ -1002,6 +1002,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <button class="nav-tab" onclick="linzSwitchNav('publicacoes')">Publicações</button>
           <button class="nav-tab" onclick="linzSwitchNav('base')">Base</button>
           <button class="nav-tab" onclick="linzSwitchNav('faturamento')">Faturamento</button>
+          <button class="nav-tab" onclick="linzSwitchNav('conferencia')">Conferência com Tribunal</button>
         </nav>
   <!-- ===== ABA GERAR ===== -->
   <div class="tab-panel active" id="linz-tab-gerar">
@@ -1554,6 +1555,9 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
   <div class="tab-panel" id="linz-tab-historico" style="display:none">
   </div>
+
+  <!-- Conferência com Tribunal: conteúdo montado por conferencia.js -->
+  <div class="tab-panel" id="linz-tab-conferencia"></div>
 
       </div><!-- /.app -->
     </div><!-- /#mod-linzmeyer -->
@@ -3699,10 +3703,21 @@ function fmtBRL(v){ return new Intl.NumberFormat('pt-BR',{style:'currency',curre
 function fmtK(v){ return v>=1000?(v/1000).toFixed(1)+'k':String(v); }
 function fmtDate(d){ if(!d) return '—'; const [y,m,dd]=(d||'').split('-'); return dd?`${dd}/${m}/${y}`:d; }
 
+// O Supabase devolve no máximo 1000 linhas por consulta: busca em páginas até acabar.
+async function selectTudo(montarConsulta){
+  const tudo=[];
+  for(let de=0;;de+=1000){
+    const {data,error}=await montarConsulta().range(de,de+999);
+    if(error) return {data:null,error};
+    tudo.push(...(data||[]));
+    if(!data||data.length<1000) return {data:tudo,error:null};
+  }
+}
+
 async function carregarTramDB(){
   if(!SB) return;
   try{
-    const {data,error}=await SB.from('tramitacoes').select('*');
+    const {data,error}=await selectTudo(()=>SB.from('tramitacoes').select('*').order('id').order('fatal'));
     if(error) throw error;
     tramDB={};
     (data||[]).forEach(r=>{
@@ -3912,7 +3927,7 @@ function parseRows(text, origem, isExcel){
       } else { _nova=true; }
     }
     const linha={tramId,processo:numExibir,tipoAcao,parte,parteAdv,grupo,setor,responsavel,
-      d2:d2Exib,dataTarefa:d2col,fatal,status,obs:obsBase,sit,origem,_v:[],_mudou,_nova};
+      d2:d2Exib,dataTarefa:d2col,fatal,status,obs:obsBase,desc,sit,origem,_v:[],_mudou,_nova};
     if(!numExibir) linha._v.push('processo');
     if(!parteAdv)  linha._v.push('parteAdv');
     if(!responsavel) linha._v.push('responsavel');
@@ -5385,7 +5400,7 @@ async function pubProcessar(){
   // Carregar publicações tratadas do banco — últimos 3 dias para cobrir o cruzamento
   let tratDB={};
   if(SB){
-    const {data}=await SB.from('tramitacoes').select('*').eq('setor','Publicação Tratada');
+    const {data}=await selectTudo(()=>SB.from('tramitacoes').select('*').eq('setor','Publicação Tratada').order('id').order('fatal'));
     (data||[]).forEach(r=>{
       const id=String(r.id);
       if(!tratDB[id]) tratDB[id]=[];
@@ -5872,11 +5887,12 @@ let fatProc=null; // processo atual carregado
 // Atualizar switchNav para incluir faturamento
 const _linzSwitchNavOrig=linzSwitchNav;
 linzSwitchNav=function(tab){
-  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['gerar','publicacoes','base','faturamento'][i]===tab));
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['gerar','publicacoes','base','faturamento','conferencia'][i]===tab));
   document.querySelectorAll('.tab-panel').forEach(el=>el.classList.remove('active'));
   document.getElementById('linz-tab-'+tab).classList.add('active');
   if(tab==='faturamento') fatCarregarLista();
   if(tab==='base') baseCarregar();
+  if(tab==='conferencia') confAbrir();
 };
 
 
@@ -7359,5 +7375,6 @@ async function kariaEnviar(){
 }
 </script>
 <script src="roteiro.js"></script>
+<script src="conferencia.js"></script>
 </body>
 </html>
