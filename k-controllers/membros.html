@@ -2220,6 +2220,21 @@
                 <label>Telefone / WhatsApp</label>
                 <input type="tel" id="p-telefone" placeholder="(51) 99999-9999">
               </div>
+              <div class="form-group">
+                <label>Aniversário (dia e mês)</label>
+                <div style="display:flex; gap:8px;">
+                  <select id="p-aniv-dia" aria-label="Dia do aniversário" style="flex:1; min-width:0;">
+                    <option value="">Dia</option>
+                  </select>
+                  <select id="p-aniv-mes" aria-label="Mês do aniversário" style="flex:2; min-width:0;">
+                    <option value="">Mês</option>
+                    <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+                    <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+                    <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+                    <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2524,11 +2539,16 @@
     }
   }
 
+  // Perfil: opções de dia do aniversário (1 a 31)
+  for (let d = 1; d <= 31; d++) {
+    document.getElementById('p-aniv-dia').add(new Option(d, d));
+  }
+
   // Perfil: carregar dados
   async function carregarPerfil(session) {
     const { data: member } = await sb
       .from('members')
-      .select('name, phone, avatar_url, cep, rua, numero, complemento, bairro, cidade, estado, role, bio, linkedin, instagram')
+      .select('name, phone, avatar_url, cep, rua, numero, complemento, bairro, cidade, estado, role, bio, linkedin, instagram, aniversario_dia, aniversario_mes')
       .eq('email', session.user.email)
       .single();
 
@@ -2550,6 +2570,8 @@
     const set = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
     set('p-nome', member.name);
     set('p-telefone', member.phone);
+    set('p-aniv-dia', member.aniversario_dia);
+    set('p-aniv-mes', member.aniversario_mes);
     set('p-cep', member.cep);
     set('p-rua', member.rua);
     set('p-numero', member.numero);
@@ -2579,6 +2601,19 @@
     const msg  = document.getElementById('msg-perfil');
 
     msg.className = 'msg-perfil';
+
+    // Aniversário: dia e mês juntos (ou nenhum), e data que exista
+    const anivDia = Number(document.getElementById('p-aniv-dia').value) || null;
+    const anivMes = Number(document.getElementById('p-aniv-mes').value) || null;
+    const diasNoMes = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (!anivDia !== !anivMes || (anivDia && anivDia > diasNoMes[anivMes - 1])) {
+      msg.className = 'msg-perfil erro';
+      msg.textContent = (anivDia && anivMes)
+        ? 'Essa data de aniversário não existe. Confira o dia e o mês.'
+        : 'Para salvar o aniversário, escolha o dia e o mês.';
+      return;
+    }
+
     btn.disabled = true;
     spin.style.display = 'inline-block';
 
@@ -2588,6 +2623,8 @@
       email: session.user.email,
       name: document.getElementById('p-nome').value.trim() || null,
       phone: document.getElementById('p-telefone').value.trim() || null,
+      aniversario_dia: anivDia,
+      aniversario_mes: anivMes,
       cep: document.getElementById('p-cep').value.trim() || null,
       rua: document.getElementById('p-rua').value.trim() || null,
       numero: document.getElementById('p-numero').value.trim() || null,
