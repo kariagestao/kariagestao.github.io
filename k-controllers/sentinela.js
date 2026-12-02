@@ -159,7 +159,7 @@
   alvo.innerHTML = `
     <button type="button" class="ks-botao" aria-haspopup="dialog">
       <span class="ks-icone" aria-hidden="true"><img src="ka-sentinela.jpg" alt="" width="52" height="52"><i></i></span>
-      <span><strong>KA Sentinela</strong>Confira os avisos que ela tem para você</span>
+      <span><strong>KA Sentinela</strong>Confira os avisos que ela tem sobre os tribunais</span>
     </button>`;
 
   const janela = document.createElement('dialog');
