@@ -1089,6 +1089,8 @@
       if (!res.ok) {
         mostrarErro(data.error || 'Erro ao processar. Tente novamente.');
         setLoading(false);
+        // Quem já foi membro renova dentro da própria conta
+        if (data.code === 'must_login') setTimeout(() => { location.href = '/k-controllers/login'; }, 4000);
         return;
       }
 
