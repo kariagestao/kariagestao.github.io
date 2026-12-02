@@ -225,13 +225,14 @@
     const tribunal = TRIBUNAL_DA_FONTE[a.fonte_id] || String(a.fonte_id).toUpperCase();
     const quando = a.expira_em ? `Vale até ${br(a.expira_em)}` : a.publicado_em ? `Publicado em ${br(a.publicado_em)}` : '';
     camadas[id] = () => [`${escapar(tribunal)} · aviso`, `
-      <p><strong>${escapar(a.titulo)}</strong></p>
+      <p><strong>${escapar(a.titulo_claro || a.titulo)}</strong></p>
+      ${a.titulo_claro ? `<p><small>Título na fonte: ${escapar(a.titulo)}</small></p>` : ''}
       ${a.resumo ? `<p>${escapar(a.resumo)}</p>` : ''}
       <dl>${a.publicado_em ? `<dt>Publicado em</dt><dd>${br(a.publicado_em)}</dd>` : ''}${a.expira_em ? `<dt>Vale até</dt><dd>${br(a.expira_em)}</dd>` : ''}</dl>
       ${a.alterado_em ? `<p class="ks-alerta"><strong>Alterado na fonte em ${br(a.alterado_em)}.</strong> Confira a versão atual.</p>` : ''}
       <p>${/^https:\/\//.test(a.url) ? link(escapar(a.url), 'Abrir a fonte oficial ↗') : ''}</p>
       <p class="ks-aviso">${a.resumo ? 'Resumo feito por inteligência artificial. ' : ''}Informativo, não calcula prazos e não substitui o ato oficial.</p>`];
-    return { id, titulo: `${escapar(tribunal)}: ${escapar(a.titulo)}`, resumo: quando };
+    return { id, titulo: `${escapar(tribunal)}: ${escapar(a.titulo_claro || a.titulo)}`, resumo: quando };
   };
 
   window.kaSentinela = {
@@ -239,7 +240,7 @@
     async carregar(sb) {
       try {
         const { data, error } = await sb.from('sentinela_avisos')
-          .select('id, fonte_id, url, titulo, resumo, tipo, publicado_em, expira_em, aprovado_em, alterado_em')
+          .select('id, fonte_id, url, titulo, titulo_claro, resumo, tipo, publicado_em, expira_em, aprovado_em, alterado_em')
           .eq('status', 'aprovado')
           .order('aprovado_em', { ascending: false })
           .limit(50);
