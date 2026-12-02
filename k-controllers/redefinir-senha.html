@@ -241,7 +241,7 @@
     const { data: membro, error: erroMembro } = await sb
       .rpc('verificar_ativacao', { p_email: email });
 
-    if (erroMembro || !membro || membro.status !== 'active') {
+    if (erroMembro || !membro || !['active', 'overdue'].includes(membro.status)) {
       btn.disabled = false;
       spin.classList.remove('ativo');
       // Mensagem genérica para não revelar se o email existe ou não

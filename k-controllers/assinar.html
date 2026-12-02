@@ -895,15 +895,6 @@
 
   let cupomAplicado = null; // { code, discount_type, discount_value, final_price }
   const VALOR_NORMAL = 49.90;
-  const VALOR_VIP = 29.90;
-
-  // Detectar se veio da lista VIP (via param ?vip=1 ou hash)
-  const isVip = new URLSearchParams(location.search).get('vip') === '1'
-    || location.hash === '#vip';
-
-  if (isVip) {
-    document.getElementById('valorExibido').innerHTML = 'R 29,90 <span>/mês</span>';
-  }
 
   let metodoPagamento = null;
 
@@ -989,7 +980,7 @@
   };
 
   function atualizarPreco(desconto) {
-    const valorBase = isVip ? VALOR_VIP : VALOR_NORMAL;
+    const valorBase = VALOR_NORMAL;
     const exibido = document.getElementById('valorExibido');
     const original = document.getElementById('valorOriginal');
     const descontoEl = document.getElementById('descontoAplicado');
@@ -1083,8 +1074,7 @@
       telefone,
       cpf,
       metodo_pagamento: metodoPagamento,
-      cupom: cupomAplicado ? cupomAplicado.code : undefined,
-      is_vip: isVip
+      cupom: cupomAplicado ? cupomAplicado.code : undefined
     };
 
     try {

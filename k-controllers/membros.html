@@ -1532,6 +1532,14 @@
       </div>
     </div>
 
+    <!-- Banner: pagamento pendente (carência) -->
+    <div class="banner-acesso-cancelado" id="banner-pendente" style="display:none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p>Não identificamos o seu último pagamento. Regularize até <strong id="data-prazo-pagamento"></strong> para manter o acesso.
+        <button type="button" id="btn-regularizar" class="btn-cancelar-assinatura" style="margin-left:8px">Regularizar agora</button>
+        <span id="msg-regularizar"></span></p>
+    </div>
+
     <!-- Banner: acesso cancelado mas ainda vigente -->
     <div class="banner-acesso-cancelado" id="banner-cancelado" style="display:none">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -2823,6 +2831,29 @@
 
   const WORKER_URL = 'https://k-controllers-webhook.kariagestao25.workers.dev';
 
+  // ── Pagamento pendente ───────────────────────────────────────────────────────
+
+  document.getElementById('btn-regularizar')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btn-regularizar');
+    const msg = document.getElementById('msg-regularizar');
+    btn.disabled = true;
+    msg.textContent = '';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw new Error('Sessão expirada. Faça login novamente.');
+      const res = await fetch(`${WORKER_URL}/alterar-pagamento`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.redirect_url) throw new Error('Não encontramos a cobrança. Fale com a gente pelo WhatsApp.');
+      location.href = data.redirect_url;
+    } catch (err) {
+      msg.textContent = ' ' + err.message;
+      btn.disabled = false;
+    }
+  });
+
   // ── Cancelamento ─────────────────────────────────────────────────────────────
 
   document.getElementById('btn-cancelar-assinatura')?.addEventListener('click', () => {
@@ -2989,7 +3020,7 @@
       // Busca membro: aceita active OU cancelled ainda dentro do período
       const { data: membro, error: erroMembro } = await sb
         .from('members')
-        .select('name, status, plan_end_date, consent_at')
+        .select('name, status, plan_end_date, grace_period_end, consent_at')
         .eq('email', session.user.email)
         .maybeSingle();
 
@@ -3008,7 +3039,7 @@
       }
 
       const agora = new Date();
-      const statusOk = membro.status === 'active' ||
+      const statusOk = membro.status === 'active' || membro.status === 'overdue' ||
         (membro.status === 'cancelled' && membro.plan_end_date && new Date(membro.plan_end_date) > agora);
 
       if (!statusOk) {
@@ -3031,8 +3062,14 @@
         document.getElementById('banner-cancelado').style.display = 'flex';
       }
 
-      // Zona de cancelamento só para quem ainda está ativo
-      if (membro.status === 'active') {
+      if (membro.status === 'overdue' && membro.grace_period_end) {
+        const [a, m, d] = membro.grace_period_end.slice(0, 10).split('-');
+        document.getElementById('data-prazo-pagamento').textContent = `${d}/${m}/${a}`;
+        document.getElementById('banner-pendente').style.display = 'flex';
+      }
+
+      // Zona de cancelamento só para quem ainda tem assinatura em andamento
+      if (membro.status === 'active' || membro.status === 'overdue') {
         document.getElementById('zona-cancelamento').style.display = 'block';
       }
 
