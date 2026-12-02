@@ -72,7 +72,8 @@
     avisos: () => ['Avisos para você', AVISOS.map(a => `
       <button type="button" class="ks-item" data-ir="${a.id}">
         <span><strong>${a.titulo}</strong><small>${a.resumo}</small></span><b aria-hidden="true">›</b>
-      </button>`).join('')],
+      </button>`).join('') + `
+      <p class="ks-alerta"><strong>A KA é uma facilitadora.</strong> Ela não calcula prazos e não substitui o ato oficial: consulte sempre as fontes oficiais antes de contar um prazo.</p>`],
     tupancireta: () => ['Tupanciretã (RS)', `
       <p><strong>TJRS, 2º grau: suspensão prorrogada até 18/12/2026</strong>, com efeitos desde 30/11.</p>
       <ul>
@@ -147,6 +148,8 @@
     .ks-item { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; background: var(--claro); border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; cursor: pointer; font-family: 'Poppins', sans-serif; color: var(--texto); }
     .ks-item small { display: block; font-size: 12px; color: var(--texto-suave); }
     .ks-item + .ks-item { margin-top: 10px; }
+    .ks-corpo .ks-alerta { margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid var(--cobre); background: var(--claro); font-size: 12px; color: var(--texto-suave); }
+    .ks-alerta strong { color: var(--musgo); }
     .ks-item b { color: var(--cobre); font-size: 22px; }
     .ks-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .ks-chip { background: var(--claro); border: 1px solid var(--borda); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 700; color: var(--musgo); }
