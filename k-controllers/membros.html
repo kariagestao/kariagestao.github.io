@@ -2439,7 +2439,7 @@
 </div>
 
 <script src="assinatura.js"></script>
-<script src="sentinela.js?v=4"></script>
+<script src="sentinela.js?v=5"></script>
 <script>
 
   const SUPABASE_URL = 'https://olgkcfwnbhnngpqqkppm.supabase.co';
@@ -3081,6 +3081,9 @@
         KCAssinatura.mostrar();
         return;
       }
+
+      // Avisos aprovados da KA Sentinela (sem await: não atrasa a página)
+      window.kaSentinela?.carregar(sb);
 
       // Carrega dados do perfil (falha silenciosamente — não bloqueia o app)
       try { await carregarPerfil(session); preencherCasoReal(); } catch(e) { console.warn('Perfil não carregado:', e); }

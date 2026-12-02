@@ -5,15 +5,17 @@
   const alvo = document.getElementById('ka-sentinela');
   if (!alvo) return;
 
+  // Duas origens: os avisos escritos aqui e os aprovados pelo robô (tabela sentinela_avisos).
   // Cada aviso sai sozinho depois da data "ate" (horário de Brasília).
-  // Sem aviso vigente, o botão nem aparece. Urgentes primeiro.
+  // Sem aviso vigente, o botão nem aparece. Aprovados do robô primeiro, mais recentes no topo.
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const AVISOS = [
+  const MANUAIS = [
     { id: 'tupancireta', ate: '2026-12-18', titulo: 'RS: prazos suspensos para Tupanciretã', resumo: '2º grau do TJRS, até 18/12 (é preciso pedir nos autos)' },
     { id: 'tjsp', ate: '2026-12-18', titulo: 'SP: suspensões por migração ao eproc', resumo: 'Não conferido no TJSP (notícia da OAB/SP)' },
     { id: 'recesso', ate: '2027-01-20', titulo: 'Recesso forense 2026/2027', resumo: 'Prazos suspensos de 20/12 a 20/01' }
   ].filter(a => hoje <= a.ate);
-  if (!AVISOS.length) return;
+  let doRobo = [];
+  const lista = () => doRobo.concat(MANUAIS);
 
   const CONFERIDO_EM = '02/12/2026';
   const CPC = 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105compilada.htm';
@@ -69,7 +71,7 @@
 
   // Cada camada devolve [título, conteúdo]
   const camadas = {
-    avisos: () => ['Avisos para você', AVISOS.map(a => `
+    avisos: () => ['Avisos para você', lista().map(a => `
       <button type="button" class="ks-item" data-ir="${a.id}">
         <span><strong>${a.titulo}</strong><small>${a.resumo}</small></span><b aria-hidden="true">›</b>
       </button>`).join('') + `
@@ -125,6 +127,8 @@
     @media (max-width: 759px) { #ka-sentinela { margin-top: 16px; } }
     .ks-botao { display: flex; align-items: center; gap: 12px; max-width: 100%; text-align: left; background: var(--branco); border: 1px solid var(--borda); border-radius: 999px; padding: 9px 20px 9px 10px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 12px; line-height: 1.45; color: var(--texto-suave); transition: border-color .2s; }
     .ks-botao:hover { border-color: var(--cobre); }
+    .ks-botao[hidden] { display: none; }
+    .ks-corpo dl:empty { display: none; }
     .ks-botao strong { display: block; font-family: 'Montserrat', sans-serif; color: var(--musgo); }
     .ks-icone { position: relative; flex-shrink: 0; width: 52px; height: 52px; }
     .ks-icone img { display: block; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--cobre); }
@@ -164,6 +168,8 @@
       <span class="ks-icone" aria-hidden="true"><img src="ka-sentinela.jpg" alt="" width="52" height="52"><i></i></span>
       <span><strong>KA Sentinela</strong>Confira os avisos que ela tem sobre os tribunais</span>
     </button>`;
+  const botao = alvo.querySelector('.ks-botao');
+  botao.hidden = !MANUAIS.length;
 
   const janela = document.createElement('dialog');
   janela.className = 'ks-janela';
@@ -187,7 +193,7 @@
     janela.scrollTop = 0;
   };
 
-  alvo.querySelector('.ks-botao').addEventListener('click', () => {
+  botao.addEventListener('click', () => {
     caminho = ['avisos'];
     desenhar();
     janela.showModal();
@@ -199,4 +205,51 @@
     const ir = e.target.closest('[data-ir]');
     if (ir) { caminho.push(ir.dataset.ir); desenhar(); }
   });
+
+  // ---- Avisos aprovados do robô ----
+  // Título e resumo vêm de sites externos: tudo é escapado antes de ir para a página.
+  const escapar = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const br = iso => String(iso).slice(0, 10).split('-').reverse().join('/');
+  const somarDias = (iso, n) => new Date(Date.parse(iso.slice(0, 10) + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const TRIBUNAL_DA_FONTE = { trf4: 'TRF4', tjsp: 'TJSP', tjpr: 'TJPR', stj: 'STJ', cnj: 'CNJ' };
+
+  // Com data final: sai depois dela (indisponibilidade fica mais 3 dias, porque é
+  // publicada depois de ocorrer). Sem data final: fica 30 dias a partir da aprovação.
+  const vigente = a => {
+    if (a.expira_em) return hoje <= somarDias(a.expira_em, a.tipo === 'indisponibilidade' ? 3 : 0);
+    return hoje <= somarDias(a.aprovado_em || a.publicado_em || hoje, 30);
+  };
+
+  const doBanco = a => {
+    const id = 'robo-' + a.id;
+    const tribunal = TRIBUNAL_DA_FONTE[a.fonte_id] || String(a.fonte_id).toUpperCase();
+    const quando = a.expira_em ? `Vale até ${br(a.expira_em)}` : a.publicado_em ? `Publicado em ${br(a.publicado_em)}` : '';
+    camadas[id] = () => [`${escapar(tribunal)} · aviso`, `
+      <p><strong>${escapar(a.titulo)}</strong></p>
+      ${a.resumo ? `<p>${escapar(a.resumo)}</p>` : ''}
+      <dl>${a.publicado_em ? `<dt>Publicado em</dt><dd>${br(a.publicado_em)}</dd>` : ''}${a.expira_em ? `<dt>Vale até</dt><dd>${br(a.expira_em)}</dd>` : ''}</dl>
+      ${a.alterado_em ? `<p class="ks-alerta"><strong>Alterado na fonte em ${br(a.alterado_em)}.</strong> Confira a versão atual.</p>` : ''}
+      <p>${/^https:\/\//.test(a.url) ? link(escapar(a.url), 'Abrir a fonte oficial ↗') : ''}</p>
+      <p class="ks-aviso">${a.resumo ? 'Resumo feito por inteligência artificial. ' : ''}Informativo, não calcula prazos e não substitui o ato oficial.</p>`];
+    return { id, titulo: `${escapar(tribunal)}: ${escapar(a.titulo)}`, resumo: quando };
+  };
+
+  window.kaSentinela = {
+    // Chamado por membros.html depois de conferir a assinatura; o banco só entrega aprovados.
+    async carregar(sb) {
+      try {
+        const { data, error } = await sb.from('sentinela_avisos')
+          .select('id, fonte_id, url, titulo, resumo, tipo, publicado_em, expira_em, aprovado_em, alterado_em')
+          .eq('status', 'aprovado')
+          .order('aprovado_em', { ascending: false })
+          .limit(50);
+        if (error) throw error;
+        doRobo = (data || []).filter(vigente).map(doBanco);
+        botao.hidden = !lista().length;
+        if (janela.open && caminho.length === 1) desenhar();
+      } catch (e) {
+        console.warn('KA Sentinela: avisos do robô não carregados', e);
+      }
+    }
+  };
 })();
