@@ -1509,6 +1509,8 @@
     <div class="boas-vindas">
       <h1 id="titulo-boas-vindas">Olá! 👋</h1>
       <p>Bem-vindo(a) ao K Controllers. Este é o seu espaço.</p>
+      <!-- Botão e janela da KA Sentinela (sentinela.js) -->
+      <div id="ka-sentinela"></div>
     </div>
 
     <!-- Vídeo de Boas-Vindas — fixo abaixo da saudação -->
@@ -2437,6 +2439,7 @@
 </div>
 
 <script src="assinatura.js"></script>
+<script src="sentinela.js"></script>
 <script>
 
   const SUPABASE_URL = 'https://olgkcfwnbhnngpqqkppm.supabase.co';
@@ -3067,6 +3070,7 @@
         // Tela própria de assinatura encerrada: sem menu e sem conteúdo de membro
         document.querySelector('.aula-bv').style.display = 'none';
         document.querySelector('.tabs').style.display = 'none';
+        document.getElementById('ka-sentinela').style.display = 'none';
         document.getElementById('titulo-boas-vindas').textContent = 'Sua assinatura foi encerrada';
         const fim = membro.plan_end_date ? membro.plan_end_date.slice(0, 10).split('-').reverse().join('/') : null;
         document.querySelector('.boas-vindas p').textContent =
