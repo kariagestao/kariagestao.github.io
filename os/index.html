@@ -330,6 +330,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 #mod-linzmeyer .btn{padding:7px 16px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:opacity .15s}
 #mod-linzmeyer .btn-primary{background:#0D1F2D;color:#F8F6F3}
 #mod-linzmeyer .btn-primary:hover{opacity:.85}
+#mod-linzmeyer .btn:disabled{opacity:.4;cursor:default}
 #mod-linzmeyer .btn-copper{background:#B87333;color:#fff}
 #mod-linzmeyer .btn-copper:hover{opacity:.85}
 #mod-linzmeyer .btn-ghost{background:transparent;color:#555;border:0.5px solid #ccc}
@@ -1002,10 +1003,14 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <button class="nav-tab" onclick="linzSwitchNav('publicacoes')">Publicações</button>
           <button class="nav-tab" onclick="linzSwitchNav('base')">Base</button>
           <button class="nav-tab" onclick="linzSwitchNav('faturamento')">Faturamento</button>
-          <button class="nav-tab" onclick="linzSwitchNav('conferencia')">Conferência com Tribunal</button>
         </nav>
   <!-- ===== ABA GERAR ===== -->
   <div class="tab-panel active" id="linz-tab-gerar">
+    <div style="display:flex;gap:6px;margin-bottom:1rem">
+      <button class="btn btn-sm btn-primary" id="subbtn-agenda" onclick="linzSubPrazos('agenda')">Agendas e e-mails</button>
+      <button class="btn btn-sm btn-ghost" id="subbtn-conferencia" onclick="linzSubPrazos('conferencia')">Conferência com Tribunal</button>
+    </div>
+    <div id="sub-agenda">
     <div class="step-bar">
       <div class="step active" id="s1">① Importar agendas</div>
       <div class="step" id="s2">② Revisar e anotar</div>
@@ -1113,6 +1118,10 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div id="prev-sicredi" style="border:.5px solid #ccc;border-radius:0 8px 8px 8px;overflow:hidden"></div>
       <div id="prev-outros"  style="border:.5px solid #ccc;border-radius:0 8px 8px 8px;overflow:hidden;display:none"></div>
     </div>
+    </div><!-- /#sub-agenda -->
+
+    <!-- Conferência com Tribunal: conteúdo montado por conferencia.js -->
+    <div id="sub-conferencia" style="display:none"></div>
   </div>
 
   <!-- ===== ABA PUBLICAÇÕES ===== -->
@@ -1555,9 +1564,6 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
   <div class="tab-panel" id="linz-tab-historico" style="display:none">
   </div>
-
-  <!-- Conferência com Tribunal: conteúdo montado por conferencia.js -->
-  <div class="tab-panel" id="linz-tab-conferencia"></div>
 
       </div><!-- /.app -->
     </div><!-- /#mod-linzmeyer -->
@@ -4059,6 +4065,15 @@ function linzSwitchNav(tab){
   if(tab==='historico') renderHistorico();
 }
 
+// Subabas de Controle de Prazos
+function linzSubPrazos(sub){
+  ['agenda','conferencia'].forEach(k=>{
+    document.getElementById('sub-'+k).style.display=k===sub?'':'none';
+    document.getElementById('subbtn-'+k).className='btn btn-sm '+(k===sub?'btn-primary':'btn-ghost');
+  });
+  if(sub==='conferencia') confAbrir();
+}
+
 function goStep(n){
   [1,2,3].forEach(i=>{
     document.getElementById('p'+i).classList.toggle('active',i===n);
@@ -5887,12 +5902,11 @@ let fatProc=null; // processo atual carregado
 // Atualizar switchNav para incluir faturamento
 const _linzSwitchNavOrig=linzSwitchNav;
 linzSwitchNav=function(tab){
-  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['gerar','publicacoes','base','faturamento','conferencia'][i]===tab));
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['gerar','publicacoes','base','faturamento'][i]===tab));
   document.querySelectorAll('.tab-panel').forEach(el=>el.classList.remove('active'));
   document.getElementById('linz-tab-'+tab).classList.add('active');
   if(tab==='faturamento') fatCarregarLista();
   if(tab==='base') baseCarregar();
-  if(tab==='conferencia') confAbrir();
 };
 
 
