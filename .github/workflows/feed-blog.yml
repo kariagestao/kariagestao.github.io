@@ -1,0 +1,39 @@
+name: Atualizar feed do blog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - blog/index.html
+      - .github/scripts/gerar-feed.mjs
+      - .github/workflows/feed-blog.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: feed-blog
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node .github/scripts/gerar-feed.mjs
+      - name: Publicar se o feed mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add blog/feed.xml
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "blog: atualiza feed RSS"
+          git push
+          # push feito pelo token do Actions não dispara o Pages sozinho
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
