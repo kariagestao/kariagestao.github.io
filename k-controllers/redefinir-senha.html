@@ -237,11 +237,11 @@
     btn.disabled = true;
     spin.classList.add('ativo');
 
-    // Verifica se o email pertence a um membro ativo (RPC devolve apenas o status)
+    // Verifica se o email pertence a um membro (cancelado também entra, para poder voltar) (RPC devolve apenas o status)
     const { data: membro, error: erroMembro } = await sb
       .rpc('verificar_ativacao', { p_email: email });
 
-    if (erroMembro || !membro || !['active', 'overdue'].includes(membro.status)) {
+    if (erroMembro || !membro || !['active', 'overdue', 'cancelled'].includes(membro.status)) {
       btn.disabled = false;
       spin.classList.remove('ativo');
       // Mensagem genérica para não revelar se o email existe ou não
