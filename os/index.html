@@ -276,6 +276,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 .kanban-card{background:var(--white);border-radius:7px;padding:8px 10px;margin-bottom:5px;cursor:pointer;box-shadow:0 1px 3px rgba(13,31,45,.07);border-left:3px solid var(--gray-light);transition:all .15s}
 .kanban-card:hover{box-shadow:0 2px 8px rgba(13,31,45,.11);transform:translateY(-1px)}
 .kanban-card.card-min .card__person,.kanban-card.card-min .card__tags{display:none}
+.kanban-card.card-min .card__detail{display:none}
 .kanban-card.card-min{padding:5px 10px}
 .card-min-header{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .card-min-btn{background:none;border:none;cursor:pointer;font-size:10px;color:#ccc;padding:0;line-height:1;flex-shrink:0;transition:color .15s}
@@ -822,32 +823,12 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           </select>
           <input type="date" class="filtro-select" id="dev-fil-venc-de" onchange="devRender()" title="Vencimento a partir de" style="width:140px;font-size:12px">
           <input type="date" class="filtro-select" id="dev-fil-venc-ate" onchange="devRender()" title="Vencimento até" style="width:140px;font-size:12px">
+          <button class="btn btn-ghost btn-sm" onclick="devCollapseAll()" title="Minimizar todas as colunas">⊟ Minimizar tudo</button>
+          <button class="btn btn-ghost btn-sm" onclick="devExpandAll()" title="Expandir todas as colunas">⊞ Expandir tudo</button>
           <button class="btn btn-primary btn-sm" onclick="devOpenModal(null)">+ Nova Atividade</button>
         </div>
       </div>
-      <div class="kanban-board" id="dev-kanban">
-        <div class="kanban-col" id="dev-col-backlog">
-          <div class="kanban-col-header">
-            <span>Backlog</span>
-            <span class="kanban-col-count" id="dev-cnt-backlog">0</span>
-          </div>
-          <div class="kanban-cards" id="dev-cards-backlog"></div>
-        </div>
-        <div class="kanban-col" id="dev-col-em-andamento">
-          <div class="kanban-col-header">
-            <span>Em Andamento</span>
-            <span class="kanban-col-count" id="dev-cnt-em-andamento">0</span>
-          </div>
-          <div class="kanban-cards" id="dev-cards-em-andamento"></div>
-        </div>
-        <div class="kanban-col" id="dev-col-finalizado">
-          <div class="kanban-col-header">
-            <span>Finalizado</span>
-            <span class="kanban-col-count" id="dev-cnt-finalizado">0</span>
-          </div>
-          <div class="kanban-cards" id="dev-cards-finalizado"></div>
-        </div>
-      </div>
+      <div class="kanban-board" id="dev-kanban"></div>
     </div><!-- /mod-dev -->
 
     <!-- Modal Desenvolvimento -->
@@ -6866,6 +6847,44 @@ async function devCarregarUsuarios(){
   devUsuarios = data || [];
 }
 
+const DEV_STATUS = ['Backlog', 'Em Andamento', 'Finalizado'];
+const DEV_STATUS_BADGE = {
+  'Backlog': 'dev-badge-backlog',
+  'Em Andamento': 'dev-badge-em-andamento',
+  'Finalizado': 'dev-badge-finalizado'
+};
+
+function devToggleCol(col){
+  let collapsed = JSON.parse(localStorage.getItem('devCollapsed')||'[]');
+  if(collapsed.includes(col)) collapsed = collapsed.filter(e=>e!==col);
+  else collapsed.push(col);
+  localStorage.setItem('devCollapsed', JSON.stringify(collapsed));
+  devRender();
+}
+
+function devCollapseAll(){
+  localStorage.setItem('devCollapsed', JSON.stringify(DEV_STATUS));
+  devRender();
+}
+
+function devExpandAll(){
+  localStorage.setItem('devCollapsed', '[]');
+  devRender();
+}
+
+function devToggleCard(id, e){
+  e.stopPropagation();
+  let minCards = JSON.parse(localStorage.getItem('devMinCards')||'[]');
+  if(minCards.includes(id)) minCards = minCards.filter(x=>x!==id);
+  else minCards.push(id);
+  localStorage.setItem('devMinCards', JSON.stringify(minCards));
+  devRender();
+}
+
+function devOpenById(id){
+  devOpenModal(devData.find(d=>d.id===id)||null);
+}
+
 function devRender(){
   const q = (document.getElementById('dev-search')?.value || '').toLowerCase();
   const fs = document.getElementById('dev-fil-status')?.value || '';
@@ -6880,50 +6899,53 @@ function devRender(){
     return matchQ && matchS && matchDe && matchAte;
   });
 
-  const cols = {
-    'Backlog': {cards:'dev-cards-backlog', cnt:'dev-cnt-backlog'},
-    'Em Andamento': {cards:'dev-cards-em-andamento', cnt:'dev-cnt-em-andamento'},
-    'Finalizado': {cards:'dev-cards-finalizado', cnt:'dev-cnt-finalizado'}
-  };
+  const _devCollapsed = JSON.parse(localStorage.getItem('devCollapsed')||'[]');
+  const _devMinCards = JSON.parse(localStorage.getItem('devMinCards')||'[]');
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
 
-  Object.values(cols).forEach(c => {
-    const el = document.getElementById(c.cards);
-    if(el) el.innerHTML = '';
-  });
+  document.getElementById('dev-kanban').innerHTML = DEV_STATUS.map(status => {
+    const cards = filtered.filter(d => d.status === status);
+    const isCollapsed = _devCollapsed.includes(status);
 
-  const counts = {'Backlog':0,'Em Andamento':0,'Finalizado':0};
+    const cardsHtml = cards.map(item => {
+      const isMin = _devMinCards.includes(item.id);
+      const resp = devUsuarios.find(u => u.user_id_vinculado === item.responsavel_id);
+      const respNome = resp ? escH(resp.nome) : '';
+      const venc = item.vencimento ? new Date(item.vencimento + 'T00:00:00') : null;
+      const vencStr = venc ? venc.toLocaleDateString('pt-BR') : '';
+      const vencClass = venc ? (venc < hoje && item.status !== 'Finalizado' ? 'dev-venc-atrasado' : venc.getTime() === hoje.getTime() ? 'dev-venc-hoje' : '') : '';
+      const badgeCls = DEV_STATUS_BADGE[item.status]||'';
 
-  filtered.forEach(item => {
-    const col = cols[item.status];
-    if(!col) return;
-    counts[item.status]++;
-
-    const resp = devUsuarios.find(u => u.user_id_vinculado === item.responsavel_id);
-    const respNome = resp ? resp.nome : '';
-    const venc = item.vencimento ? new Date(item.vencimento + 'T00:00:00') : null;
-    const hoje = new Date(); hoje.setHours(0,0,0,0);
-    const vencStr = venc ? venc.toLocaleDateString('pt-BR') : '';
-    const vencClass = venc ? (venc < hoje && item.status !== 'Finalizado' ? 'dev-venc-atrasado' : venc.getTime() === hoje.getTime() ? 'dev-venc-hoje' : '') : '';
-
-    const card = document.createElement('div');
-    card.className = 'kanban-card';
-    card.style.cursor = 'pointer';
-    card.innerHTML = `
-      <div style="font-size:10px;font-weight:700;color:var(--cobre);letter-spacing:0.08em;margin-bottom:4px">${item.numero||''}</div>
-      <div style="font-size:13px;font-weight:600;color:var(--musgo);line-height:1.4;margin-bottom:8px">${item.titulo||''}</div>
-      ${item.observacoes ? `<div style="font-size:11px;color:#777;margin-bottom:8px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${item.observacoes}</div>` : ''}
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
-        ${vencStr ? `<span class="${vencClass}" style="font-size:10px;color:#666">📅 ${vencStr}</span>` : '<span></span>'}
-        ${respNome ? `<span style="font-size:10px;color:#888;background:#f0f0f0;padding:2px 7px;border-radius:10px">${respNome}</span>` : ''}
+      return `<div class="kanban-card${isMin?' card-min':''}">
+        <div class="card-min-header" onclick="devOpenById('${item.id}')">
+          <div style="flex:1;min-width:0;overflow:hidden">
+            <div style="font-size:10px;font-weight:700;color:var(--cobre);letter-spacing:0.08em;margin-bottom:3px">${escH(item.numero||'')}</div>
+            <div style="font-size:13px;font-weight:600;color:var(--musgo);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(item.titulo||'')}</div>
+          </div>
+          <span class="${badgeCls}" style="font-size:9px;padding:2px 7px;border-radius:8px;white-space:nowrap;flex-shrink:0;margin-left:6px">${escH(item.status||'')}</span>
+          <button class="card-min-btn" onclick="devToggleCard('${item.id}',event)" title="${isMin?'Expandir card':'Minimizar card'}">${isMin?'▾':'▴'}</button>
+        </div>
+        <div class="card__detail">
+          ${item.observacoes ? `<div style="font-size:11px;color:#777;margin-top:6px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${escH(item.observacoes)}</div>` : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+            ${vencStr ? `<span class="${vencClass}" style="font-size:10px;color:#666">📅 ${vencStr}</span>` : '<span></span>'}
+            ${respNome ? `<span style="font-size:10px;color:#888;background:#f0f0f0;padding:2px 7px;border-radius:10px">${respNome}</span>` : ''}
+          </div>
+        </div>
       </div>`;
-    card.onclick = () => devOpenModal(item);
-    document.getElementById(col.cards).appendChild(card);
-  });
+    }).join('');
 
-  Object.entries(counts).forEach(([status, cnt]) => {
-    const c = cols[status];
-    if(c) { const el = document.getElementById(c.cnt); if(el) el.textContent = cnt; }
-  });
+    return `<div class="kanban-col${isCollapsed?' collapsed':''}">
+      <div class="kanban-col-header" onclick="devToggleCol('${status.replace(/'/g,"\\'")}')">
+        <span>${status}</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          <span class="kanban-col-count">${cards.length}</span>
+          <span class="col-toggle">‹</span>
+        </span>
+      </div>
+      <div class="kanban-cards">${cardsHtml}</div>
+    </div>`;
+  }).join('');
 }
 
 async function devOpenModal(item){
