@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>K Controllers - Preferências de e-mail</title>
+<link rel="icon" type="image/png" href="../images/favicon-karia.png">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Poppins:wght@300;400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #F8F6F3; color: #1a2e3f; font-family: 'Poppins', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+  .card { background: #fff; border-radius: 16px; padding: 40px 32px; width: 100%; max-width: 460px; box-shadow: 0 4px 32px rgba(13,31,45,0.10); }
+  .logo { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B87333; margin-bottom: 16px; }
+  h1 { font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 800; color: #0D1F2D; margin-bottom: 8px; }
+  .sub { font-size: 14px; color: #4a6070; line-height: 1.6; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo">K Controllers · KARIA Gestão</div>
+  <h1 id="titulo">O que você quer receber por e-mail?</h1>
+  <p class="sub" id="sub">Carregando...</p>
+  <div id="preferencias"></div>
+</main>
+
+<script src="preferencias.js?v=1"></script>
+<script>
+  // O código do link vem depois do "#": não vai para o servidor nem para estatísticas.
+  const token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
+  const API = 'https://olgkcfwnbhnngpqqkppm.supabase.co/rest/v1/rpc/';
+  const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sZ2tjZnduYmhubmdwcXFrcHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzc5MDUsImV4cCI6MjEwNzc1MzkwNX0.HstBNULsu6PvvJWWF4FG0-lBeJ1OR6QrJoJs-Gyp3-M';
+
+  async function rpc(nome, corpo) {
+    const res = await fetch(API + nome, {
+      method: 'POST',
+      headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON, 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+    if (!res.ok) throw new Error('falha ' + res.status);
+    return res.status === 204 ? null : res.json();
+  }
+
+  (async () => {
+    const sub = document.getElementById('sub');
+    let nome = '';
+    const ok = /^[0-9a-f-]{36}$/i.test(token) && await KCPreferencias.montar(document.getElementById('preferencias'), {
+      ler: async () => { const d = await rpc('kc_preferencias_ler', { p_token: token }); nome = d && d.nome; return d; },
+      salvar: async (materiais, novidades) => { await rpc('kc_preferencias_salvar_link', { p_token: token, p_materiais: materiais, p_novidades: novidades }); return null; },
+    });
+    if (ok) {
+      sub.textContent = (nome ? 'Olá, ' + nome + '! ' : '') + 'Marque o que quiser e clique em salvar.';
+    } else {
+      document.getElementById('titulo').textContent = 'Não conseguimos abrir este link';
+      sub.textContent = 'Você também pode escolher em Meu Perfil, na área de membros, ou escrever para contato@kariagestao.com.';
+    }
+  })();
+</script>
+</body>
+</html>
