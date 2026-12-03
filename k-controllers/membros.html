@@ -2357,6 +2357,7 @@
           <p class="perfil-secao-desc">Escolha o que quer receber. Dá para mudar quando quiser.</p>
           <div id="preferencias"></div>
         </div>
+        <div class="perfil-secao" id="secao-envio" style="display:none"></div>
         </div><!-- fim .perfil-direita -->
       </div>
     </div>
@@ -2454,6 +2455,7 @@
 <script src="assinatura.js"></script>
 <script src="avaliacoes.js?v=1"></script>
 <script src="preferencias.js?v=1"></script>
+<script src="envio.js?v=1"></script>
 <script src="sentinela.js?v=8"></script>
 <script>
 
@@ -2654,6 +2656,9 @@
     }
     set('p-linkedin', member.linkedin);
     set('p-instagram', member.instagram);
+
+    // só a dona da comunidade (o servidor confere de novo)
+    if (member.role === 'admin') window.KCEnvio?.montar(document.getElementById('secao-envio'), { sb, workerUrl: WORKER_URL });
 
     if (member.avatar_url) {
       document.getElementById('avatar-img').src = member.avatar_url;
