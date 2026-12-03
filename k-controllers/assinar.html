@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <style>
   :root {
@@ -828,6 +829,9 @@
       <label for="chkTermos">Li e aceito os <button type="button" class="link-modal" onclick="document.getElementById('modal-termos').classList.add('aberto')">Termos de Uso</button> e a <button type="button" class="link-modal" onclick="document.getElementById('modal-privacidade').classList.add('aberto')">Política de Privacidade</button></label>
     </div>
 
+    <!-- Verificação contra robôs (Cloudflare Turnstile): só aparece se precisar de um clique -->
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAGeHyNsMGWIz72XS" data-appearance="interaction-only" data-size="flexible" data-theme="light" data-language="pt-br"></div>
+
     <div class="msg-global" id="msgGlobal"></div>
 
     <button class="btn-assinar" id="btnAssinar" onclick="iniciarCheckout()">
@@ -1075,11 +1079,11 @@
       telefone,
       cpf,
       metodo_pagamento: metodoPagamento,
-      cupom: cupomAplicado ? cupomAplicado.code : undefined
+      cupom: cupomAplicado ? cupomAplicado.code : undefined,
+      turnstile_token: window.turnstile ? window.turnstile.getResponse() : undefined
     };
 
     try {
-      console.log('[checkout] payload:', JSON.stringify(payload));
       const res = await fetch(WORKER_URL + '/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1090,6 +1094,8 @@
       if (!res.ok) {
         mostrarErro(data.error || 'Erro ao processar. Tente novamente.');
         setLoading(false);
+        // Cada verificação vale para um envio só
+        if (window.turnstile) window.turnstile.reset();
         // Quem já foi membro renova dentro da própria conta
         if (data.code === 'must_login') setTimeout(() => { location.href = '/k-controllers/login'; }, 4000);
         return;
@@ -1121,6 +1127,7 @@
     } catch (err) {
       mostrarErro('Erro de conexao. Verifique sua internet e tente novamente.');
       setLoading(false);
+      if (window.turnstile) window.turnstile.reset();
     }
   };
 
