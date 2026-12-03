@@ -2400,7 +2400,8 @@
       <div><strong>Acesso pessoal e intransferível</strong>Sua conta é de uso exclusivamente pessoal. É vedado compartilhar credenciais de acesso ou permitir que terceiros utilizem sua conta.</div>
       <div><strong>Propriedade intelectual</strong>Todo o conteúdo disponível na K Controllers, incluindo guias, checklists, modelos, roteiros, e-books e demais materiais, é de propriedade exclusiva da NATHALYA DA SILVA PEREIRA LTDA. É proibido reproduzir, distribuir, compartilhar ou utilizar comercialmente qualquer material da plataforma sem autorização prévia e por escrito.</div>
       <div><strong>Conduta na comunidade</strong>Esperamos que todos os membros contribuam para um ambiente respeitoso e profissional. São vedados comportamentos que prejudiquem, exponham ou constranjam outros membros, bem como divulgação de spam ou conteúdo publicitário não autorizado dentro dos espaços da comunidade.</div>
-      <div><strong>Perfil e visibilidade dentro da comunidade</strong>Ao preencher seu perfil na área de membros, você autoriza que as informações inseridas voluntariamente, como nome, foto, bio, estado (UF) e links de redes sociais, sejam exibidas para os demais membros ativos da K Controllers dentro da plataforma. Nenhum dado de perfil é exibido publicamente fora da área de membros. O preenchimento do perfil é opcional, e você pode deixar qualquer campo em branco se preferir não compartilhá-lo com a comunidade.</div>
+      <div><strong>Perfil e visibilidade dentro da comunidade</strong>Ao preencher seu perfil na área de membros, você autoriza que as informações inseridas voluntariamente, como nome, foto, bio, estado (UF) e links de redes sociais, sejam exibidas para os demais membros ativos da K Controllers dentro da plataforma. Fora da área de membros, só são exibidos: o nome, a foto, a bio e o estado dos Experts, na página pública da comunidade; e o nome, a foto e o selo (com o estado, no caso de Expert) de quem autorizar a divulgação identificada da própria avaliação. O preenchimento do perfil é opcional, e você pode deixar qualquer campo em branco se preferir não compartilhá-lo com a comunidade.</div>
+      <div><strong>Avaliações e depoimentos</strong>Avaliar a comunidade é opcional. Sua avaliação só é divulgada publicamente se você autorizar, na forma escolhida (com identificação ou sem ela), e após revisão da nossa equipe. A divulgação pode ocorrer no site kariagestao.com e nas redes sociais (Instagram e LinkedIn) da KARIA Gestão e da K Controllers. A autorização é gratuita e pode ser retirada a qualquer momento. Para alterar ou remover sua avaliação, escreva para contato@kariagestao.com: removemos do site de imediato e das redes sociais em até 5 dias úteis. Cancelar a assinatura não retira a autorização.</div>
       <div><strong>Suspensão e encerramento</strong>O descumprimento destes termos pode resultar na suspensão ou cancelamento do acesso, a critério da K Controllers, sem direito a reembolso do período não utilizado.</div>
       <div><strong>Dúvidas</strong>contato@kariagestao.com</div>
     </div>
@@ -2416,9 +2417,9 @@
     <div class="modal-body">
       <div><strong>Quais dados coletamos</strong>Nome completo, e-mail, endereço e telefone, fornecidos no momento do cadastro ou na área de membros. Dados de pagamento são processados diretamente pelo Asaas e não ficam armazenados em nossos servidores.</div>
       <div><strong>Para que usamos</strong>Para criar e gerenciar seu acesso à área de membros da K Controllers e para enviar comunicações relacionadas à sua assinatura, como confirmações e avisos importantes.</div>
-      <div><strong>Com quem compartilhamos</strong>Seus dados são compartilhados apenas com os serviços necessários para o funcionamento da plataforma: Asaas (pagamentos), Supabase (banco de dados de membros) e Resend (e-mails transacionais). Não vendemos nem cedemos seus dados a terceiros.</div>
+      <div><strong>Com quem compartilhamos</strong>Seus dados são compartilhados apenas com os serviços necessários para o funcionamento da plataforma: Asaas (pagamentos), Supabase (banco de dados de membros), Resend (e-mails transacionais) e Cloudflare (processamento dos pedidos de assinatura e verificação contra robôs). Não vendemos nem cedemos seus dados a terceiros.</div>
       <div><strong>Seus direitos (LGPD)</strong>Você pode solicitar acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail contato@kariagestao.com.</div>
-      <div><strong>Dados de perfil dos membros</strong>Ao preencher o perfil na área de membros, você poderá inserir voluntariamente informações como nome, foto, bio, estado (UF) e links de redes sociais. Essas informações são exibidas exclusivamente para outros membros ativos da K Controllers dentro da plataforma fechada, e não são compartilhadas publicamente ou com terceiros. O preenchimento de qualquer campo do perfil é opcional. Você pode atualizar ou remover essas informações a qualquer momento acessando sua área de perfil.</div>
+      <div><strong>Dados de perfil dos membros</strong>Ao preencher o perfil na área de membros, você poderá inserir voluntariamente informações como nome, foto, bio, estado (UF) e links de redes sociais. Essas informações são exibidas apenas para outros membros ativos da K Controllers, dentro da plataforma fechada, com duas exceções: o nome, a foto, a bio e o estado dos Experts aparecem na página pública da comunidade; e o nome, a foto e o selo (com o estado, no caso de Expert) de quem autorizar a divulgação identificada da própria avaliação. O preenchimento de qualquer campo do perfil é opcional. Você pode atualizar ou remover essas informações a qualquer momento acessando sua área de perfil.</div>
       <div><strong>Nossas redes</strong>Instagram: @kariagestao e @ck.controllers</div>
       <div><strong>Atualizações</strong>Esta política pode ser atualizada. Mudanças relevantes serão comunicadas por e-mail.</div>
     </div>
@@ -2440,6 +2441,7 @@
 </div>
 
 <script src="assinatura.js"></script>
+<script src="avaliacoes.js?v=1"></script>
 <script src="sentinela.js?v=8"></script>
 <script>
 
@@ -3118,6 +3120,7 @@
           document.getElementById('app').style.display = 'block';
           try { carregarExperts(); } catch(e) {}
           try { carregarMembros(); } catch(e) {}
+          window.KCAvaliacao?.iniciar({ sb, onde: document.getElementById('app') });
         });
         return;
       }
@@ -3131,6 +3134,9 @@
 
       // Carrega Membros da Comunidade (falha silenciosamente)
       try { carregarMembros(); } catch(e) {}
+
+      // Avaliação da comunidade (sem await: não atrasa a página)
+      window.KCAvaliacao?.iniciar({ sb, onde: document.getElementById('app') });
 
       // Avatar da Tállulah no card da biblioteca
       try {
