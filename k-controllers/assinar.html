@@ -1098,7 +1098,7 @@
       // Sucesso
       if (data.qr_code) {
         // PIX com QR Code embutido — exibe inline sem sair da pagina
-        exibirQrCode(data.qr_code, email);
+        exibirQrCode(data.qr_code, data.pagamento_id);
       } else if (data.checkout_url) {
         // Fallback: redirecionar para pagamento Asaas
         document.getElementById('sucessoTitulo').textContent = 'Quase lá!';
@@ -1140,7 +1140,7 @@
     texto.textContent = on ? 'Processando...' : 'Assinar agora';
   }
 
-  function exibirQrCode(qr, emailUsuario) {
+  function exibirQrCode(qr, pagamentoId) {
     document.getElementById('cardPlano').style.display = 'none';
     document.getElementById('descontoAplicado').style.display = 'none';
     document.getElementById('cardForm').style.display = 'none';
@@ -1164,12 +1164,8 @@
     document.getElementById('telaPix').classList.add('ativa');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // Polling: verifica a cada 5s se o pagamento foi confirmado (membro ativo no Supabase)
-    if (emailUsuario) {
-      const sb = supabase.createClient(
-        'https://olgkcfwnbhnngpqqkppm.supabase.co',
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sZ2tjZnduYmhubmdwcXFrcHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzc5MDUsImV4cCI6MjEwNzc1MzkwNX0.HstBNULsu6PvvJWWF4FG0-lBeJ1OR6QrJoJs-Gyp3-M'
-      );
+    // Polling: pergunta ao Worker, a cada 5s, se esta cobrança foi paga
+    if (pagamentoId) {
       let tentativas = 0;
       const maxTentativas = 36; // 3 minutos (36 x 5s)
       const intervalo = setInterval(async () => {
@@ -1179,14 +1175,17 @@
           return;
         }
         try {
-          const { data: membro } = await sb
-            .rpc('verificar_ativacao', { p_email: emailUsuario });
-          if (membro && membro.status === 'active') {
+          const res = await fetch(WORKER_URL + '/status-pagamento', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pagamento_id: pagamentoId }),
+          });
+          if (res.ok && (await res.json()).pago) {
             clearInterval(intervalo);
             document.getElementById('telaPix').classList.remove('ativa');
             document.getElementById('sucessoTitulo').textContent = 'Pagamento confirmado!';
             document.getElementById('sucessoTexto').textContent =
-              'Seu acesso foi ativado! Verifique seu e-mail para definir a senha e acessar a comunidade.';
+              'Em instantes você recebe um e-mail para definir a senha e acessar a comunidade.';
             document.getElementById('btnAcessar').style.display = 'none';
             exibirSucesso();
           }

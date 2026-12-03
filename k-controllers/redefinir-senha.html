@@ -238,19 +238,8 @@
     btn.disabled = true;
     spin.classList.add('ativo');
 
-    // Verifica se o email pertence a um membro (cancelado também entra, para poder voltar) (RPC devolve apenas o status)
-    const { data: membro, error: erroMembro } = await sb
-      .rpc('verificar_ativacao', { p_email: email });
-
-    if (erroMembro || !membro || !['active', 'overdue', 'cancelled'].includes(membro.status)) {
-      btn.disabled = false;
-      spin.classList.remove('ativo');
-      // Mensagem genérica para não revelar se o email existe ou não
-      msg.className = 'msg ok';
-      msg.textContent = 'Se este e-mail estiver cadastrado, você receberá um link em instantes.';
-      return;
-    }
-
+    // O Auth só envia para quem tem conta e responde igual nos dois casos (não revela quem é assinante).
+    // Quem pode ver o quê é decidido depois, na área de membros.
     const { error } = await sb.auth.resetPasswordForEmail(email, {
       redirectTo: 'https://kariagestao.com/k-controllers/redefinir-senha',
     });
