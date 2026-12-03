@@ -234,10 +234,10 @@
   const escapar = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const br = iso => String(iso).slice(0, 10).split('-').reverse().join('/');
   const somarDias = (iso, n) => new Date(Date.parse(iso.slice(0, 10) + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-  const TRIBUNAL_DA_FONTE = { trf4: 'TRF4', tjsp: 'TJSP', tjpr: 'TJPR', stj: 'STJ', cnj: 'CNJ' };
+  const TRIBUNAL_DA_FONTE = { trf4: 'TRF4', tjsp: 'TJSP', tjpr: 'TJPR', stj: 'STJ', cnj: 'CNJ', tjamnotas: 'TJAM' };
 
   // Fontes que não são o tribunal: o aviso sai marcado.
-  const SECUNDARIAS = { oabrs: 'OAB/RS' };
+  const SECUNDARIAS = { oabrs: 'OAB/RS', oabpa: 'OAB/PA', oabpi: 'OAB/PI', oabma: 'OAB/MA' };
 
   // Com data final: sai depois dela (indisponibilidade fica mais 3 dias, porque é
   // publicada depois de ocorrer). Sem data final: fica 30 dias a partir da aprovação.
