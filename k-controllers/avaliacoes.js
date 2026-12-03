@@ -209,18 +209,23 @@
         el('strong', { textContent: a.nome || 'Sem nome' }), ` · ${papel}`,
         el('div', { className: 'av-estrelinhas', textContent: estrelas(a.nota) }),
         el('p', { textContent: a.comentario }),
-        el('div', { className: 'av-nota-rodape', textContent: `Autorização: ${DIVULGACAO[a.divulgacao]} · ${a.divulgacao === 'privada' ? 'só leitura' : a.aprovada ? 'aprovada' : a.fora_do_ar ? 'fora do ar' : 'pendente'}` }));
+        el('div', { className: 'av-nota-rodape', textContent: `Autorização: ${DIVULGACAO[a.divulgacao]} · ${a.divulgacao === 'privada' ? 'só leitura' : a.aprovada ? 'aprovada' : a.fora_do_ar ? 'não publicada' : 'pendente'}` }));
       if (a.divulgacao !== 'privada') {
-        item.append(el('button', {
-          type: 'button', className: a.aprovada ? 'tirar' : '', textContent: a.aprovada ? 'Tirar do ar' : 'Aprovar',
-          onclick: async e => {
-            e.target.disabled = true;
-            const { error: erro } = await sb.rpc('kc_avaliacao_moderar', { p_id: a.id, p_aprovar: !a.aprovada, p_atualizada_em: a.atualizada_em });
+        const decidir = (texto, aprovar, classe) => el('button', {
+          type: 'button', className: classe, textContent: texto,
+          onclick: async () => {
+            item.querySelectorAll('button').forEach(b => { b.disabled = true; });
+            const { error: erro } = await sb.rpc('kc_avaliacao_moderar', { p_id: a.id, p_aprovar: aprovar, p_atualizada_em: a.atualizada_em });
             await atualizar();
             rotular();
             moderacao(erro ? 'Essa avaliação mudou ou não pôde ser gravada. Confira a lista.' : '');
           },
-        }));
+        });
+        if (a.aprovada) item.append(decidir('Tirar do ar', false, 'tirar'));
+        else {
+          item.append(decidir('Aprovar', true, ''));
+          if (!a.fora_do_ar) item.append(' ', decidir('Recusar', false, 'tirar'));
+        }
       }
       corpo.append(item);
     });
