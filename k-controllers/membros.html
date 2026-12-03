@@ -2473,6 +2473,11 @@
     location.href = '/k-controllers/login';
   });
 
+  // Dados de perfil são editados pelo próprio membro: sempre escapar antes de montar o HTML,
+  // e só aceitar link http(s) (um "javascript:" no campo de rede social rodaria ao clicar).
+  const escapar = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const linkPerfil = v => escapar(/^https?:\/\//i.test(v.trim()) ? v.trim() : 'https://' + v.trim());
+
   // Membros da Comunidade
   async function carregarMembros() {
     const { data: membrosRaw } = await sb.from('public_members').select('name, role, bio, avatar_url, linkedin, instagram, state');
@@ -2487,26 +2492,26 @@
     if (contadorEl) { contadorEl.textContent = membros.length; contadorEl.style.display = 'inline'; }
     grid.innerHTML = '';
     membros.forEach(m => {
-      const initials = m.name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+      const initials = escapar(m.name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase());
       const isExpert = m.role === 'expert';
       const isAdmin = m.role === 'admin';
       const avatarClass = 'membro-avatar' + (isExpert ? ' expert' : '');
       const avatarHtml = m.avatar_url
-        ? `<div class="${avatarClass}"><img src="${m.avatar_url}" alt="${m.name}" onerror="this.parentElement.innerHTML='${initials}'"></div>`
+        ? `<div class="${avatarClass}"><img src="${escapar(m.avatar_url)}" alt="${escapar(m.name)}" data-iniciais="${initials}" onerror="this.replaceWith(this.dataset.iniciais)"></div>`
         : `<div class="${avatarClass}">${initials}</div>`;
       let badgeHtml = '';
       if (isAdmin) badgeHtml = '<span class="membro-badge admin-badge">Fundadora</span>';
-      else if (isExpert) badgeHtml = '<span class="membro-badge expert-badge">★ Expert' + (m.state ? ' · ' + m.state : '') + '</span>';
+      else if (isExpert) badgeHtml = '<span class="membro-badge expert-badge">★ Expert' + (m.state ? ' · ' + escapar(m.state) : '') + '</span>';
       else badgeHtml = '<span class="membro-badge membro-comum">Membro</span>';
       const card = document.createElement('div');
       card.className = 'membro-card';
       const redesHtml = (m.linkedin || m.instagram) ? `<div class="membro-redes">`
-        + (m.linkedin ? `<a href="${m.linkedin}" target="_blank" rel="noopener" class="membro-rede-link" title="LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>` : '')
-        + (m.instagram ? `<a href="${m.instagram}" target="_blank" rel="noopener" class="membro-rede-link" title="Instagram"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>` : '')
+        + (m.linkedin ? `<a href="${linkPerfil(m.linkedin)}" target="_blank" rel="noopener" class="membro-rede-link" title="LinkedIn"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>` : '')
+        + (m.instagram ? `<a href="${linkPerfil(m.instagram)}" target="_blank" rel="noopener" class="membro-rede-link" title="Instagram"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>` : '')
         + `</div>` : '';
       card.innerHTML = avatarHtml
-        + `<div class="membro-info"><div class="membro-topo"><span class="membro-nome">${m.name}</span>${badgeHtml}</div>`
-        + (m.bio ? `<div class="membro-bio">${m.bio}</div>` : '')
+        + `<div class="membro-info"><div class="membro-topo"><span class="membro-nome">${escapar(m.name)}</span>${badgeHtml}</div>`
+        + (m.bio ? `<div class="membro-bio">${escapar(m.bio)}</div>` : '')
         + redesHtml
         + '</div>';
       grid.appendChild(card);
@@ -2523,17 +2528,17 @@
     const widget = document.getElementById('experts-widget');
 
     experts.forEach((e, i) => {
-      const initials = e.name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+      const initials = escapar(e.name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase());
       const avatarHtml = e.avatar_url
-        ? `<div class="expert-widget-avatar"><img src="${e.avatar_url}" alt="${e.name}" onerror="this.parentElement.innerHTML='${initials}'"></div>`
+        ? `<div class="expert-widget-avatar"><img src="${escapar(e.avatar_url)}" alt="${escapar(e.name)}" data-iniciais="${initials}" onerror="this.replaceWith(this.dataset.iniciais)"></div>`
         : `<div class="expert-widget-avatar">${initials}</div>`;
       const slide = document.createElement('div');
       slide.className = 'expert-widget-slide' + (i === 0 ? ' ativo' : '');
       slide.dataset.idx = i;
       slide.innerHTML = avatarHtml
-        + `<div><div class="expert-widget-nome">${e.name}</div>`
-        + `<div class="expert-widget-role">★ Expert${e.state ? ' · ' + e.state : ''}</div>`
-        + (e.bio ? `<div class="expert-widget-bio">${e.bio}</div>` : '')
+        + `<div><div class="expert-widget-nome">${escapar(e.name)}</div>`
+        + `<div class="expert-widget-role">★ Expert${e.state ? ' · ' + escapar(e.state) : ''}</div>`
+        + (e.bio ? `<div class="expert-widget-bio">${escapar(e.bio)}</div>` : '')
         + '</div>';
       track.appendChild(slide);
 
