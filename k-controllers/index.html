@@ -712,6 +712,26 @@
   .expert-nome { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 14px; color: #F8F6F3; margin-bottom: 3px; }
   .expert-label { font-size: 11px; font-weight: 600; color: #D4924A; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 6px; }
   .expert-bio { font-size: 12px; color: rgba(248,246,243,0.65); line-height: 1.5; }
+  .avaliacoes-section { background: #fff; }
+  .avaliacoes-carrossel { max-width: 940px; margin: 0 auto; }
+  .avaliacoes-trilho { position: relative; display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .avaliacoes-trilho::-webkit-scrollbar { display: none; }
+  .avaliacoes-controles { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 22px; }
+  .avaliacoes-seta { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(13,31,45,0.2); background: #fff; color: var(--musgo); font-size: 20px; line-height: 1; cursor: pointer; }
+  .avaliacoes-seta:hover { border-color: var(--cobre); color: var(--cobre); }
+  .avaliacoes-pontos { display: flex; gap: 7px; }
+  .avaliacoes-pontos button { width: 9px; height: 9px; padding: 0; border: none; border-radius: 50%; background: rgba(13,31,45,0.18); cursor: pointer; }
+  .avaliacoes-pontos button.ativo { background: var(--cobre); }
+  .avaliacao-card { flex: 0 0 calc((100% - 32px) / 3); scroll-snap-align: start; background: var(--claro); border: 1px solid rgba(13,31,45,0.08); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  @media (max-width: 900px) { .avaliacao-card { flex-basis: calc((100% - 16px) / 2); } }
+  @media (max-width: 600px) { .avaliacao-card { flex-basis: 100%; } }
+  .avaliacao-estrelas { color: var(--cobre); letter-spacing: 3px; font-size: 15px; }
+  .avaliacao-texto { font-size: 14px; line-height: 1.65; color: var(--musgo); white-space: pre-line; overflow-wrap: anywhere; }
+  .avaliacao-autor { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+  .avaliacao-avatar { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(184,115,51,0.18); color: var(--cobre); font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 13px; }
+  .avaliacao-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .avaliacao-nome { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 13px; color: var(--musgo); }
+  .avaliacao-selo { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cobre); }
 </style>
 
 <!-- TOPBAR -->
@@ -845,6 +865,22 @@
   </div>
 </section>
 
+<!-- AVALIAÇÕES: aparece sozinha quando houver 5 aprovadas -->
+<section class="avaliacoes-section" id="avaliacoes-section" style="display:none">
+  <div class="container">
+    <div class="label-secao" style="text-align:center">Quem faz parte</div>
+    <h2 style="text-align:center;margin-bottom:40px">O que dizem os membros</h2>
+    <div class="avaliacoes-carrossel" id="avaliacoes-carrossel">
+      <div class="avaliacoes-trilho" id="avaliacoes-trilho" tabindex="0" aria-label="Avaliações de membros"></div>
+      <div class="avaliacoes-controles" id="avaliacoes-controles">
+        <button type="button" class="avaliacoes-seta" id="avaliacoes-voltar" aria-label="Anterior">‹</button>
+        <div class="avaliacoes-pontos" id="avaliacoes-pontos"></div>
+        <button type="button" class="avaliacoes-seta" id="avaliacoes-avancar" aria-label="Próxima">›</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- PREÇO -->
 <section class="preco-section" id="assinar">
   <div class="container">
@@ -971,9 +1007,9 @@
     <div style="font-size:13px;color:rgba(248,246,243,0.75);line-height:1.75;display:flex;flex-direction:column;gap:20px">
       <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Quais dados coletamos</strong>Nome completo, e-mail, endereço e telefone, fornecidos no momento do cadastro ou na área de membros. Dados de pagamento são processados diretamente pelo Asaas e não ficam armazenados em nossos servidores.</div>
       <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Para que usamos</strong>Para criar e gerenciar seu acesso à área de membros da K Controllers e para enviar comunicações relacionadas à sua assinatura, como confirmações e avisos importantes.</div>
-      <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Com quem compartilhamos</strong>Seus dados são compartilhados apenas com os serviços necessários para o funcionamento da plataforma: Asaas (pagamentos), Supabase (banco de dados de membros) e Resend (e-mails transacionais). Não vendemos nem cedemos seus dados a terceiros.</div>
+      <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Com quem compartilhamos</strong>Seus dados são compartilhados apenas com os serviços necessários para o funcionamento da plataforma: Asaas (pagamentos), Supabase (banco de dados de membros), Resend (e-mails transacionais) e Cloudflare (processamento dos pedidos de assinatura e verificação contra robôs). Não vendemos nem cedemos seus dados a terceiros.</div>
       <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Seus direitos (LGPD)</strong>Você pode solicitar acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail contato@kariagestao.com.</div>
-      <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Dados de perfil dos membros</strong>Ao preencher o perfil na área de membros, você poderá inserir voluntariamente informações como nome, foto, bio, estado (UF) e links de redes sociais. Essas informações são exibidas exclusivamente para outros membros ativos da K Controllers dentro da plataforma fechada, e não são compartilhadas publicamente ou com terceiros. O preenchimento de qualquer campo do perfil é opcional. Você pode atualizar ou remover essas informações a qualquer momento acessando sua área de perfil.</div>
+      <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Dados de perfil dos membros</strong>Ao preencher o perfil na área de membros, você poderá inserir voluntariamente informações como nome, foto, bio, estado (UF) e links de redes sociais. Essas informações são exibidas apenas para outros membros ativos da K Controllers, dentro da plataforma fechada, com duas exceções: o nome, a foto, a bio e o estado dos Experts aparecem na página pública da comunidade; e o nome, a foto e o selo (com o estado, no caso de Expert) de quem autorizar a divulgação identificada da própria avaliação. O preenchimento de qualquer campo do perfil é opcional. Você pode atualizar ou remover essas informações a qualquer momento acessando sua área de perfil.</div>
       <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Nossas redes</strong>Instagram: @kariagestao e @ck.controllers</div>
       <div><strong style="color:#F8F6F3;display:block;margin-bottom:4px">Atualizações</strong>Esta política pode ser atualizada. Mudanças relevantes serão comunicadas por e-mail.</div>
     </div>
@@ -1033,6 +1069,98 @@
         grid.appendChild(card);
       });
       document.getElementById('experts-section').style.display = '';
+    } catch(e) {}
+  })();
+  // Slides das avaliações: passam sozinhos a cada 6s e param enquanto a pessoa lê ou mexe
+  function passarAvaliacoes(trilho) {
+    const caixa = document.getElementById('avaliacoes-carrossel');
+    const controles = document.getElementById('avaliacoes-controles');
+    const pontos = document.getElementById('avaliacoes-pontos');
+    const cards = [...trilho.children];
+    let porVez = 1, paginas = 1, atual = 0, parado = false, visivel = false;
+
+    const marcar = () => [...pontos.children].forEach((p, i) => p.classList.toggle('ativo', i === atual));
+    const posicao = i => Math.min(cards[i * porVez].offsetLeft, trilho.scrollWidth - trilho.clientWidth);
+    const ir = i => {
+      atual = (i + paginas) % paginas;
+      trilho.scrollTo({ left: posicao(atual), behavior: 'smooth' });
+      marcar();
+    };
+    const montar = () => {
+      porVez = Math.max(1, Math.round(trilho.clientWidth / cards[0].offsetWidth));
+      paginas = Math.ceil(cards.length / porVez);
+      atual = Math.min(atual, paginas - 1);
+      pontos.replaceChildren(...Array.from({ length: paginas }, (_, i) => {
+        const p = Object.assign(document.createElement('button'), { type: 'button', onclick: () => ir(i) });
+        p.setAttribute('aria-label', 'Grupo ' + (i + 1) + ' de ' + paginas);
+        return p;
+      }));
+      controles.style.display = paginas > 1 ? '' : 'none';
+      marcar();
+    };
+
+    document.getElementById('avaliacoes-voltar').onclick = () => ir(atual - 1);
+    document.getElementById('avaliacoes-avancar').onclick = () => ir(atual + 1);
+    // quando a pessoa passa com o dedo, os pontos acompanham
+    let espera;
+    trilho.addEventListener('scroll', () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        const distancias = Array.from({ length: paginas }, (_, i) => Math.abs(posicao(i) - trilho.scrollLeft));
+        atual = distancias.indexOf(Math.min(...distancias));
+        marcar();
+      }, 120);
+    });
+    ['mouseenter', 'focusin', 'touchstart'].forEach(ev => caixa.addEventListener(ev, () => { parado = true; }, { passive: true }));
+    ['mouseleave', 'focusout'].forEach(ev => caixa.addEventListener(ev, () => { parado = false; }));
+    caixa.addEventListener('touchend', () => setTimeout(() => { parado = false; }, 8000), { passive: true });
+    new IntersectionObserver(e => { visivel = e[0].isIntersecting; }, { threshold: 0.5 }).observe(trilho);
+    window.addEventListener('resize', montar);
+    montar();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => { if (visivel && !parado && !document.hidden && paginas > 1) ir(atual + 1); }, 6000);
+    }
+  }
+
+  // Avaliações aprovadas. O banco já devolve vazio abaixo de 5 e, na anônima, só nota e comentário.
+  (async function() {
+    try {
+      const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sZ2tjZnduYmhubmdwcXFrcHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzc5MDUsImV4cCI6MjEwNzc1MzkwNX0.HstBNULsu6PvvJWWF4FG0-lBeJ1OR6QrJoJs-Gyp3-M';
+      const res = await fetch('https://olgkcfwnbhnngpqqkppm.supabase.co/rest/v1/rpc/kc_avaliacoes_publicas', {
+        method: 'POST',
+        headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      if (!res.ok) return;
+      const lista = await res.json();
+      if (!Array.isArray(lista) || lista.length === 0) return;
+      const el = (classe, texto) => Object.assign(document.createElement('div'), { className: classe, textContent: texto || '' });
+      const trilho = document.getElementById('avaliacoes-trilho');
+      lista.forEach(a => {
+        const card = el('avaliacao-card');
+        const estrelas = el('avaliacao-estrelas', '★'.repeat(a.nota) + '☆'.repeat(5 - a.nota));
+        estrelas.setAttribute('role', 'img');
+        estrelas.setAttribute('aria-label', a.nota + ' de 5 estrelas');
+        card.append(estrelas, el('avaliacao-texto', a.comentario));
+        if (a.nome) {
+          const iniciais = a.nome.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+          const avatar = el('avaliacao-avatar', iniciais);
+          if (a.foto) {
+            const img = Object.assign(new Image(), { alt: '', loading: 'lazy', onerror: () => { avatar.textContent = iniciais; } });
+            img.src = a.foto;
+            avatar.replaceChildren(img);
+          }
+          const dados = el('');
+          dados.append(el('avaliacao-nome', a.nome),
+            el('avaliacao-selo', a.selo === 'Expert' ? '★ Expert' + (a.estado ? ' · ' + a.estado : '') : a.selo));
+          const autor = el('avaliacao-autor');
+          autor.append(avatar, dados);
+          card.append(autor);
+        }
+        trilho.append(card);
+      });
+      document.getElementById('avaliacoes-section').style.display = '';
+      passarAvaliacoes(trilho);
     } catch(e) {}
   })();
 </script>
