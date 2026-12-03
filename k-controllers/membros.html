@@ -2352,6 +2352,11 @@
             <div class="msg-perfil" id="msg-perfil"></div>
           </div>
         </form>
+        <div class="perfil-secao" id="secao-preferencias" style="margin-top:32px">
+          <div class="perfil-secao-titulo">Notificações por e-mail</div>
+          <p class="perfil-secao-desc">Escolha o que quer receber. Dá para mudar quando quiser.</p>
+          <div id="preferencias"></div>
+        </div>
         </div><!-- fim .perfil-direita -->
       </div>
     </div>
@@ -2416,7 +2421,7 @@
     <p class="modal-sub">K Controllers · NATHALYA DA SILVA PEREIRA LTDA · CNPJ 60.942.073/0001-24</p>
     <div class="modal-body">
       <div><strong>Quais dados coletamos</strong>Nome completo, e-mail, endereço e telefone, fornecidos no momento do cadastro ou na área de membros. Dados de pagamento são processados diretamente pelo Asaas e não ficam armazenados em nossos servidores.</div>
-      <div><strong>Para que usamos</strong>Para criar e gerenciar seu acesso à área de membros da K Controllers e para enviar comunicações relacionadas à sua assinatura, como confirmações e avisos importantes.</div>
+      <div><strong>Para que usamos</strong>Para criar e gerenciar seu acesso à área de membros da K Controllers e para enviar comunicações relacionadas à sua assinatura, como confirmações e avisos importantes. Materiais novos, novidades e convites só são enviados por e-mail a quem autorizar: a escolha é feita e alterada a qualquer momento em Meu Perfil ou pelo link recebido por e-mail, e guardamos o registro dessas escolhas.</div>
       <div><strong>Com quem compartilhamos</strong>Seus dados são compartilhados apenas com os serviços necessários para o funcionamento da plataforma: Asaas (pagamentos), Supabase (banco de dados de membros), Resend (e-mails transacionais) e Cloudflare (processamento dos pedidos de assinatura e verificação contra robôs). Não vendemos nem cedemos seus dados a terceiros.</div>
       <div><strong>Seus direitos (LGPD)</strong>Você pode solicitar acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail contato@kariagestao.com.</div>
       <div><strong>Dados de perfil dos membros</strong>Ao preencher o perfil na área de membros, você poderá inserir voluntariamente informações como nome, foto, bio, estado (UF) e links de redes sociais. Essas informações são exibidas apenas para outros membros ativos da K Controllers, dentro da plataforma fechada, com duas exceções: o nome, a foto, a bio e o estado dos Experts aparecem na página pública da comunidade; e o nome, a foto e o selo (com o estado, no caso de Expert) de quem autorizar a divulgação identificada da própria avaliação. O preenchimento de qualquer campo do perfil é opcional. Você pode atualizar ou remover essas informações a qualquer momento acessando sua área de perfil.</div>
@@ -2442,6 +2447,7 @@
 
 <script src="assinatura.js"></script>
 <script src="avaliacoes.js?v=1"></script>
+<script src="preferencias.js?v=1"></script>
 <script src="sentinela.js?v=8"></script>
 <script>
 
@@ -2648,6 +2654,14 @@
       document.getElementById('avatar-img').style.display = 'block';
       document.getElementById('avatar-placeholder').style.display = 'none';
     }
+  }
+
+  // Perfil: notificações por e-mail (sem await: não atrasa a página)
+  function montarPreferencias() {
+    window.KCPreferencias?.montar(document.getElementById('preferencias'), {
+      ler: async () => { const { data, error } = await sb.rpc('kc_preferencias_minhas'); if (error) throw error; return data; },
+      salvar: async (materiais, novidades) => (await sb.rpc('kc_preferencias_salvar', { p_materiais: materiais, p_novidades: novidades })).error,
+    });
   }
 
   // Perfil: salvar
@@ -3121,6 +3135,7 @@
           try { carregarExperts(); } catch(e) {}
           try { carregarMembros(); } catch(e) {}
           window.KCAvaliacao?.iniciar({ sb, onde: document.getElementById('app') });
+          montarPreferencias();
         });
         return;
       }
@@ -3137,6 +3152,7 @@
 
       // Avaliação da comunidade (sem await: não atrasa a página)
       window.KCAvaliacao?.iniciar({ sb, onde: document.getElementById('app') });
+      montarPreferencias();
 
       // Avatar da Tállulah no card da biblioteca
       try {
