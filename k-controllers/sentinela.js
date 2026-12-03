@@ -1,5 +1,5 @@
 // KA Sentinela: avisos para o controller jurídico, abertos em janela com camadas
-// (avisos → aviso → tribunal). Só entra data lida em fonte oficial.
+// (avisos → aviso → tribunal). O que não vem do tribunal sai marcado como fonte secundária.
 // Primeiro aviso: recesso 2026/2027. Detalhes em docs/recesso-2026-2027.md.
 (function () {
   const alvo = document.getElementById('ka-sentinela');
@@ -11,7 +11,7 @@
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const MANUAIS = [
     { id: 'tupancireta', tribunal: 'TJRS', ate: '2026-12-18', titulo: 'RS: prazos suspensos para Tupanciretã', resumo: '2º grau do TJRS, até 18/12 (é preciso pedir nos autos)' },
-    { id: 'tjsp', tribunal: 'TJSP', ate: '2026-12-18', titulo: 'SP: suspensões por migração ao eproc', resumo: 'Não conferido no TJSP (notícia da OAB/SP)' },
+    { id: 'tjsp', tribunal: 'TJSP', ate: '2026-12-18', titulo: 'SP: suspensões por migração ao eproc', resumo: 'Fonte secundária: OAB/SP · não conferido no TJSP' },
     { id: 'recesso', ate: '2027-01-20', titulo: 'Recesso forense 2026/2027', resumo: 'Prazos suspensos de 20/12 a 20/01' }
   ].filter(a => hoje <= a.ate);
   let doRobo = [];
@@ -103,7 +103,7 @@
       <p>Esses dois atos não foram lidos na íntegra: confira antes de contar o prazo.</p>
       ${aviso}`],
     tjsp: () => ['TJSP · migração ao eproc', `
-      <p><strong>Não conferido em fonte oficial.</strong> A informação vem de uma notícia da OAB/SP de 27/11/2026, que cita o Comunicado Conjunto n. 839/2026. Confirme no TJSP antes de contar o prazo.</p>
+      <p><strong>Fonte secundária: OAB/SP. Não conferido em fonte oficial.</strong> A informação vem de uma notícia da OAB/SP de 27/11/2026, que cita o Comunicado Conjunto n. 839/2026. Confirme no TJSP antes de contar o prazo.</p>
       <p>Prazos processuais e atendimento ao público suspensos nestas unidades:</p>
       <ul>
         ${hoje <= '2026-12-04' ? '<li><strong>Taboão da Serra</strong>, UPJ da 1ª à 3ª Varas Cíveis e Vara da Família e das Sucessões: 30/11 a 04/12.</li>' : ''}
@@ -166,6 +166,7 @@
     .ks-item + .ks-item { margin-top: 10px; }
     .ks-corpo .ks-alerta { margin: 16px 0 0; padding: 10px 14px; border-left: 3px solid var(--cobre); background: var(--claro); font-size: 12px; color: var(--texto-suave); }
     .ks-alerta strong { color: var(--musgo); }
+    .ks-corpo .ks-secundaria { margin: 0 0 12px; }
     .ks-item b { color: var(--cobre); font-size: 22px; }
     .ks-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .ks-chip { background: var(--claro); border: 1px solid var(--borda); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 700; color: var(--musgo); }
@@ -235,6 +236,9 @@
   const somarDias = (iso, n) => new Date(Date.parse(iso.slice(0, 10) + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const TRIBUNAL_DA_FONTE = { trf4: 'TRF4', tjsp: 'TJSP', tjpr: 'TJPR', stj: 'STJ', cnj: 'CNJ' };
 
+  // Fontes que não são o tribunal: o aviso sai marcado.
+  const SECUNDARIAS = { oabrs: 'OAB/RS' };
+
   // Com data final: sai depois dela (indisponibilidade fica mais 3 dias, porque é
   // publicada depois de ocorrer). Sem data final: fica 30 dias a partir da aprovação.
   const vigente = a => {
@@ -244,17 +248,20 @@
 
   const doBanco = a => {
     const id = 'robo-' + a.id;
-    const tribunal = TRIBUNAL_DA_FONTE[a.fonte_id] || String(a.fonte_id).toUpperCase();
+    const origem = SECUNDARIAS[a.fonte_id];
+    const tribunal = origem || TRIBUNAL_DA_FONTE[a.fonte_id]
+      || String(a.fonte_id).replace(/^tre(?=..$)/, 'tre-').replace(/^tjdf$/, 'tjdft').toUpperCase();
     const quando = a.expira_em ? `Vale até ${br(a.expira_em)}` : a.publicado_em ? `Publicado em ${br(a.publicado_em)}` : '';
     camadas[id] = () => [`${escapar(tribunal)} · aviso`, `
+      ${origem ? `<p class="ks-alerta ks-secundaria"><strong>Fonte secundária: ${origem}.</strong> Esta informação não veio do tribunal. Confirme no ato oficial antes de contar o prazo.</p>` : ''}
       <p><strong>${escapar(a.titulo_claro || a.titulo)}</strong></p>
       ${a.titulo_claro ? `<p><small>Título na fonte: ${escapar(a.titulo)}</small></p>` : ''}
       ${a.resumo ? `<p>${escapar(a.resumo)}</p>` : ''}
       <dl>${a.publicado_em ? `<dt>Publicado em</dt><dd>${br(a.publicado_em)}</dd>` : ''}${a.expira_em ? `<dt>Vale até</dt><dd>${br(a.expira_em)}</dd>` : ''}</dl>
       ${a.alterado_em ? `<p class="ks-alerta"><strong>Alterado na fonte em ${br(a.alterado_em)}.</strong> Confira a versão atual.</p>` : ''}
-      <p>${/^https:\/\//.test(a.url) ? link(escapar(a.url), 'Abrir a fonte oficial ↗') : ''}</p>
+      <p>${/^https:\/\//.test(a.url) ? link(escapar(a.url), origem ? `Ler a notícia da ${origem} ↗` : 'Abrir a fonte oficial ↗') : ''}</p>
       <p class="ks-aviso">${a.resumo ? 'Resumo feito por inteligência artificial. ' : ''}Informativo, não calcula prazos e não substitui o ato oficial.</p>`];
-    return { id, tribunal: escapar(tribunal), titulo: `${escapar(tribunal)}: ${escapar(a.titulo_claro || a.titulo)}`, resumo: quando };
+    return { id, tribunal: escapar(tribunal), titulo: `${escapar(tribunal)}: ${escapar(a.titulo_claro || a.titulo)}`, resumo: [origem && 'Fonte secundária', quando].filter(Boolean).join(' · ') };
   };
 
   window.kaSentinela = {
