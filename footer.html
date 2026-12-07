@@ -5,7 +5,7 @@
       <h2 id="privacyModalTitle">Política de Privacidade</h2>
       <button class="privacy-modal__close" onclick="closePrivacyModal()" aria-label="Fechar">&#10005;</button>
     </div>
-    <div class="privacy-modal__meta">Última atualização: novembro de 2026 &nbsp;·&nbsp; NATHALYA DA SILVA PEREIRA LTDA &nbsp;·&nbsp; CNPJ 60.942.073/0001-24</div>
+    <div class="privacy-modal__meta">Última atualização: dezembro de 2026 &nbsp;·&nbsp; NATHALYA DA SILVA PEREIRA LTDA &nbsp;·&nbsp; CNPJ 60.942.073/0001-24</div>
     <div class="privacy-modal__body">
       <p>A KARIA Gestão, empresa registrada sob a razão social NATHALYA DA SILVA PEREIRA LTDA (CNPJ 60.942.073/0001-24), com atuação no endereço eletrônico kariagestao.com, está comprometida com a proteção dos dados pessoais dos seus usuários, clientes e contatos, em conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD Lei nº 13.709/2018).</p>
       <p>Esta Política de Privacidade descreve como coletamos, utilizamos, armazenamos e protegemos os dados pessoais tratados no âmbito das nossas atividades.</p>
@@ -14,7 +14,7 @@
       <ul>
         <li><strong>Formulários de contato e captação de leads:</strong> nome, e-mail e, opcionalmente, nome do escritório.</li>
         <li><strong>Guia de Maturidade:</strong> nome e e-mail fornecidos voluntariamente para acesso ao material.</li>
-        <li><strong>Navegação no site:</strong> dados de acesso como endereço IP, tipo de navegador, páginas visitadas e tempo de navegação, coletados por meio do Google Analytics (GA4).</li>
+        <li><strong>Navegação no site:</strong> dados de acesso como endereço IP, tipo de navegador, páginas visitadas e tempo de navegação, coletados por meio do Google Analytics (GA4), somente quando você aceita os cookies analíticos.</li>
         <li><strong>Comunicações diretas:</strong> mensagens enviadas por e-mail ou WhatsApp no contexto de interesse nos serviços da KARIA Gestão.</li>
       </ul>
       <h2>2. Como utilizamos seus dados</h2>
@@ -29,16 +29,18 @@
       <p>Não utilizamos seus dados para fins publicitários de terceiros, nem os comercializamos ou compartilhamos com empresas parceiras sem base legal adequada.</p>
       <h2>3. Base legal para o tratamento</h2>
       <ul>
-        <li><strong>Consentimento</strong> (Art. 7º, I): quando o titular fornece seus dados voluntariamente em formulários ou comunicações.</li>
-        <li><strong>Legítimo interesse</strong> (Art. 7º, IX): para análise de navegação e melhoria dos serviços.</li>
+        <li><strong>Consentimento</strong> (Art. 7º, I): quando o titular fornece seus dados voluntariamente em formulários ou comunicações, e quando aceita os cookies analíticos usados para medir a navegação.</li>
+        <li><strong>Legítimo interesse</strong> (Art. 7º, IX): para melhoria dos serviços.</li>
         <li><strong>Execução de contrato</strong> (Art. 7º, V): no contexto de prestação dos serviços contratados.</li>
       </ul>
       <h2>4. Cookies e tecnologias de rastreamento</h2>
-      <p>Este site utiliza cookies e tecnologias similares para melhorar a experiência de navegação e coletar dados de acesso por meio do Google Analytics (GA4). Os cookies são classificados em:</p>
+      <p>Este site utiliza cookies e tecnologias similares. Os cookies são classificados em:</p>
       <ul>
-        <li><strong>Essenciais:</strong> necessários para o funcionamento básico do site. Não podem ser desativados.</li>
-        <li><strong>Analíticos:</strong> utilizados para mensurar o tráfego e o comportamento de navegação. Podem ser recusados no banner de consentimento.</li>
+      <li><strong>Essenciais:</strong> necessários para o funcionamento do site e para lembrar escolhas suas, como a resposta ao aviso de cookies e o acesso à área de membros. Não podem ser desativados.</li>
+      <li><strong>Analíticos:</strong> utilizados para mensurar o tráfego e o comportamento de navegação (Google Analytics). Só são ativados se você escolher "Aceitar todos" no aviso de cookies.</li>
       </ul>
+      <p>Se você escolher "Apenas essenciais" ou não responder ao aviso, o Google Analytics não é carregado. Você pode mudar a escolha a qualquer momento em <button type="button" onclick="if(window.closePrivacyModal)closePrivacyModal();cookiePreferencias()" style="font:inherit;background:none;border:0;padding:0;cursor:pointer;color:#B87333;text-decoration:underline">Preferências de cookies</button>. Ao recusar, os cookies de medição já gravados neste navegador são apagados.</p>
+      <p>Serviços de terceiros incorporados ao site, como a agenda do Cal.com, o player do Spotify e vídeos do YouTube, podem usar cookies próprios, conforme a política de cada um.</p>
       <h2>5. Compartilhamento de dados</h2>
       <ul>
         <li><strong>Google LLC:</strong> para fins de análise de tráfego via Google Analytics, sujeito à Política de Privacidade do Google.</li>
@@ -124,7 +126,7 @@
   <div class="footer__legal">
     <div class="footer__legal-inner">
       <p>© 2025 NATHALYA DA SILVA PEREIRA LTDA &nbsp;·&nbsp; CNPJ 60.942.073/0001-24</p>
-      <p><button class="footer__privacy-btn" onclick="openPrivacyModal()">Política de Privacidade</button> &nbsp;·&nbsp; kariagestao.com</p>
+      <p><button class="footer__privacy-btn" onclick="openPrivacyModal()">Política de Privacidade</button> &nbsp;·&nbsp; <button class="footer__privacy-btn" onclick="cookiePreferencias()">Preferências de cookies</button> &nbsp;·&nbsp; kariagestao.com</p>
     </div>
   </div>
 

@@ -16,8 +16,7 @@
   <meta property="og:site_name" content="KARIA Gestão">
   <meta property="og:image" content="https://www.kariagestao.com/images/movimentos/fenalaw-1.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YE6CYRG627"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-YE6CYRG627');</script>
+  <script src="/consent.js?v=20261207"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap');
 
@@ -534,7 +533,9 @@ p { max-width: var(--max-prose); }
 .ev__play::after{content:'';position:absolute;top:22px;left:28px;border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent}
 .ev__video-label{position:absolute;left:1rem;bottom:1rem;background:rgba(13,31,45,.85);color:var(--off);font-size:.8rem;padding:.35rem .8rem;border-radius:6px}
 iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
-.ev__spotify{width:100%;border:0;border-radius:12px;margin:.25rem 0 .75rem}
+.ev__spotify{display:block;width:100%;height:152px;border:0;border-radius:12px;margin:.25rem 0 .75rem}
+button.ev__spotify{cursor:pointer;background:#0D1F2D;color:#F8F6F3;font:600 .95rem/1.6 Poppins,sans-serif;padding:1rem}
+button.ev__spotify small{display:block;font-weight:400;font-size:.75rem;color:#C8D4DC}
 .mov-convite{background:var(--musgo-mid);color:var(--off);text-align:center;padding:4rem 1.5rem}
 .mov-convite h2{font-size:1.5rem;margin-bottom:1.25rem}
 .mov-convite a{display:inline-block;background:var(--cobre);color:#fff;padding:.85rem 2rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:500}
@@ -553,7 +554,7 @@ iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-rad
 <div class="ev__media"><div class="ev__arte"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/podcast-1.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/podcast-1.jpg" alt="Arte do episódio do podcast QGestão é Essa com Érick Barros e Nathalya Pereira" width="710" height="838" loading="lazy"></button></div></div>
 <div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Podcast</p><h2>Como estruturar uma controladoria jurídica do zero?</h2><p class="ev__data">23 de novembro de 2026</p>
 <p>Participação de Nathalya Pereira no podcast <strong>QGestão é Essa</strong>, de Érick Barros (<a href="https://www.instagram.com/erickbarroscontroller/" target="_blank" rel="noopener">@erickbarroscontroller</a>).</p>
-<iframe class="ev__spotify" title="Episódio no Spotify" src="https://open.spotify.com/embed/episode/1fdt1ctzM9n4mApulxAsNr?theme=0" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+<button type="button" class="ev__spotify" data-src="https://open.spotify.com/embed/episode/1fdt1ctzM9n4mApulxAsNr?theme=0">▶ Ouvir o episódio<small>Carrega o player do Spotify, que pode usar cookies próprios</small></button>
 <a class="ev__link" href="https://www.instagram.com/p/DgNDlZilez_/" target="_blank" rel="noopener">Ver os insights no Instagram →</a></div>
 </div></section>
 <section class="ev" id="encontro-controllers-rs"><div class="ev__in">
@@ -601,23 +602,16 @@ iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-rad
   }
 
   document.addEventListener('click', function(e){
-    var el = e.target.closest('.ev__video, .ev__foto, .ev a[href], .mov-compartilhar, .mov-convite a');
+    var el = e.target.closest('.ev__video, button.ev__spotify, .ev__foto, .ev a[href], .mov-compartilhar, .mov-convite a');
     if (!el) return;
     if (el.matches('.ev__video')) medir('movimento_video', { evento: bloco(el) });
+    else if (el.matches('.ev__spotify')) medir('movimento_spotify', { evento: bloco(el) });
     else if (el.matches('.ev__foto')) medir('movimento_foto', { evento: bloco(el) });
     else if (el.matches('.mov-compartilhar')) medir('movimento_compartilhar');
     else if (el.matches('.mov-convite a')) medir('movimento_convite');
     else medir('movimento_link', { evento: bloco(el), destino: el.getAttribute('href') });
   }, true);
 
-  /* Clique dentro do player do Spotify: a página só percebe que o foco foi para ele */
-  var spotify = false;
-  window.addEventListener('blur', function(){
-    setTimeout(function(){
-      var a = document.activeElement;
-      if (!spotify && a && a.classList.contains('ev__spotify')) { spotify = true; medir('movimento_spotify', { evento: bloco(a) }); }
-    }, 0);
-  });
 })();
 </script>
 <script>
@@ -633,6 +627,14 @@ iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-rad
     b.addEventListener('click', function(){ grande.src = b.dataset.full; grande.alt = b.querySelector('img').alt; luz.showModal(); });
   });
   luz.addEventListener('click', function(e){ if (e.target !== grande) luz.close(); });
+  document.querySelectorAll('button.ev__spotify').forEach(function(b){
+    b.addEventListener('click', function(){
+      var f = document.createElement('iframe');
+      f.className = 'ev__spotify'; f.title = 'Episódio no Spotify'; f.src = b.dataset.src;
+      f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+      b.replaceWith(f);
+    });
+  });
   document.querySelectorAll('.ev__video').forEach(function(b){
     b.addEventListener('click', function(){
       var f = document.createElement('iframe');

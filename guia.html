@@ -8,8 +8,7 @@
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://www.kariagestao.com/guia.html">
   <link rel="icon" type="image/png" href="/images/favicon-karia.png">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YE6CYRG627"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-YE6CYRG627');</script>
+  <script src="/consent.js?v=20261207"></script>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap');
 
@@ -269,19 +268,6 @@ footer{background:var(--azul);padding:44px 80px;display:flex;align-items:center;
 .wpp-float:hover{transform:scale(1.08);}
 .wpp-float svg{width:26px;height:26px;fill:#fff;}
 
-/* Cookie */
-.cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#0D1F2D;border-top:1px solid rgba(184,115,51,0.3);padding:1.25rem 2rem;transform:translateY(100%);transition:transform 0.4s cubic-bezier(0.16,1,0.3,1);box-shadow:0 -4px 32px rgba(0,0,0,0.3);}
-.cookie-banner.visible{transform:translateY(0);}
-.cookie-banner__inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;}
-.cookie-banner__text{display:flex;align-items:flex-start;gap:0.75rem;color:#C8D4DC;flex:1;min-width:260px;}
-.cookie-banner__text p{font-size:0.84rem;line-height:1.6;margin:0;max-width:100%;}
-.cookie-banner__text a{color:#B87333;text-decoration:underline;}
-.cookie-banner__actions{display:flex;gap:0.75rem;flex-shrink:0;}
-.cookie-btn{font-family:'Poppins',sans-serif;font-size:0.82rem;font-weight:500;padding:0.6rem 1.25rem;border-radius:4px;cursor:pointer;transition:all 0.15s;white-space:nowrap;border:none;}
-.cookie-btn--reject{background:transparent;color:#C8D4DC;border:1px solid rgba(200,212,220,0.3);}
-.cookie-btn--reject:hover{border-color:rgba(200,212,220,0.7);color:#F8F6F3;}
-.cookie-btn--accept{background:#B87333;color:#fff;}
-.cookie-btn--accept:hover{background:#9A5F28;}
 
 @media(max-width:900px){
   .hero{grid-template-columns:1fr;}
@@ -295,7 +281,6 @@ footer{background:var(--azul);padding:44px 80px;display:flex;align-items:center;
   .footer-links{flex-direction:column;gap:12px;}
   .symptoms-section,.guide-section,.promise-section,.about-section{padding:80px 28px;}
 }
-@media(max-width:600px){.cookie-banner__inner{flex-direction:column;}.cookie-banner__actions{width:100%;}.cookie-btn{flex:1;text-align:center;}}
 @media(max-width:480px){
   .hero-form-wrap{padding:32px 16px 60px;}
   .fc-data{padding:28px 20px 24px;}
@@ -727,20 +712,25 @@ body { padding-top: 0 !important; }
       <h2 id="privacyModalTitle">Política de Privacidade</h2>
       <button class="privacy-modal__close" onclick="closePrivacyModal()" aria-label="Fechar">&#10005;</button>
     </div>
-    <div class="privacy-modal__meta">Última atualização: novembro de 2026 &nbsp;·&nbsp; NATHALYA DA SILVA PEREIRA LTDA &nbsp;·&nbsp; CNPJ 60.942.073/0001-24</div>
+    <div class="privacy-modal__meta">Última atualização: dezembro de 2026 &nbsp;·&nbsp; NATHALYA DA SILVA PEREIRA LTDA &nbsp;·&nbsp; CNPJ 60.942.073/0001-24</div>
     <div class="privacy-modal__body">
       <p>A KARIA Gestão, empresa registrada sob a razão social NATHALYA DA SILVA PEREIRA LTDA (CNPJ 60.942.073/0001-24), está comprometida com a proteção dos dados pessoais dos seus usuários, em conformidade com a LGPD (Lei nº 13.709/2018).</p>
       <h2>1. Quais dados coletamos</h2>
-      <ul><li><strong>Formulários:</strong> nome, e-mail e, opcionalmente, nome do escritório.</li><li><strong>Navegação:</strong> IP, tipo de navegador e páginas visitadas via Google Analytics (GA4).</li><li><strong>Comunicações diretas:</strong> mensagens por e-mail ou WhatsApp.</li></ul>
+      <ul><li><strong>Formulários:</strong> nome, e-mail e, opcionalmente, nome do escritório.</li><li><strong>Navegação:</strong> IP, tipo de navegador e páginas visitadas via Google Analytics (GA4), somente quando você aceita os cookies analíticos.</li><li><strong>Comunicações diretas:</strong> mensagens por e-mail ou WhatsApp.</li></ul>
       <h2>2. Como utilizamos seus dados</h2>
-      <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
+      <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação, quando autorizado, para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
       <h2>3. Base legal</h2>
-      <ul><li><strong>Consentimento</strong> (Art. 7º, I): dados fornecidos voluntariamente.</li><li><strong>Legítimo interesse</strong> (Art. 7º, IX): análise de navegação.</li><li><strong>Execução de contrato</strong> (Art. 7º, V): prestação dos serviços contratados.</li></ul>
-      <h2>4. Compartilhamento</h2>
+      <ul><li><strong>Consentimento</strong> (Art. 7º, I): dados fornecidos voluntariamente e cookies analíticos aceitos no aviso.</li><li><strong>Legítimo interesse</strong> (Art. 7º, IX): melhoria dos serviços.</li><li><strong>Execução de contrato</strong> (Art. 7º, V): prestação dos serviços contratados.</li></ul>
+      <h2>4. Cookies</h2>
+      <p>Este site utiliza cookies e tecnologias similares. Os cookies são classificados em:</p>
+      <ul><li><strong>Essenciais:</strong> necessários para o funcionamento do site e para lembrar escolhas suas, como a resposta ao aviso de cookies e o acesso à área de membros. Não podem ser desativados.</li><li><strong>Analíticos:</strong> utilizados para mensurar o tráfego e o comportamento de navegação (Google Analytics). Só são ativados se você escolher "Aceitar todos" no aviso de cookies.</li></ul>
+      <p>Se você escolher "Apenas essenciais" ou não responder ao aviso, o Google Analytics não é carregado. Você pode mudar a escolha a qualquer momento em <button type="button" onclick="if(window.closePrivacyModal)closePrivacyModal();cookiePreferencias()" style="font:inherit;background:none;border:0;padding:0;cursor:pointer;color:#B87333;text-decoration:underline">Preferências de cookies</button>. Ao recusar, os cookies de medição já gravados neste navegador são apagados.</p>
+      <p>Serviços de terceiros incorporados ao site, como a agenda do Cal.com, o player do Spotify e vídeos do YouTube, podem usar cookies próprios, conforme a política de cada um.</p>
+      <h2>5. Compartilhamento</h2>
       <p>Dados podem ser compartilhados com Google LLC (Analytics) e prestadores de hospedagem (GitHub Pages). Não há compartilhamento para fins comerciais sem consentimento expresso.</p>
-      <h2>5. Seus direitos (LGPD)</h2>
+      <h2>6. Seus direitos (LGPD)</h2>
       <p>Confirmar tratamento, acessar, corrigir, solicitar eliminação, revogar consentimento e solicitar portabilidade. Contato: <a href="mailto:contato@kariagestao.com">contato@kariagestao.com</a>. Resposta em até 15 dias úteis.</p>
-      <h2>6. Uso de Assistente Virtual (Inteligência Artificial)</h2>
+      <h2>7. Uso de Assistente Virtual (Inteligência Artificial)</h2>
       <p>Nosso site utiliza uma assistente virtual baseada em Inteligência Artificial para responder dúvidas. As perguntas e interações enviadas ao chat são armazenadas em nosso banco de dados.</p>
       <p><strong>Finalidade:</strong> fornecer respostas em tempo real, auditar a qualidade do atendimento e aprimorar o sistema, com anonimização prévia antes de qualquer uso para melhoria da IA.</p>
       <p><strong>Recomendação:</strong> não insira dados pessoais, financeiros, senhas ou informações sensíveis no chat.</p>
@@ -791,12 +781,12 @@ body { padding-top: 0 !important; }
   <div class="kfooter__legal">
     <div class="kfooter__legal-inner">
       <p>&copy; 2025 NATHALYA DA SILVA PEREIRA LTDA &nbsp;&middot;&nbsp; CNPJ 60.942.073/0001-24</p>
-      <p><button class="kfooter__privacy-btn" onclick="openPrivacyModal()">Política de Privacidade</button> &nbsp;&middot;&nbsp; kariagestao.com</p>
+      <p><button class="kfooter__privacy-btn" onclick="openPrivacyModal()">Política de Privacidade</button> &nbsp;&middot;&nbsp; <button class="kfooter__privacy-btn" onclick="cookiePreferencias()">Preferências de cookies</button> &nbsp;&middot;&nbsp; kariagestao.com</p>
     </div>
   </div>
 </footer>
 <style>
-.privacy-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem;}
+.privacy-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:2000;align-items:center;justify-content:center;padding:1rem;}
 .privacy-modal-overlay.open{display:flex;}
 .privacy-modal{background:#fff;color:#1a1a1a;border-radius:12px;max-width:720px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.4);}
 .privacy-modal__header{display:flex;align-items:center;justify-content:space-between;padding:1.5rem 2rem;border-bottom:1px solid #e8e8e8;flex-shrink:0;}
@@ -847,18 +837,6 @@ body { padding-top: 0 !important; }
   <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
 </a>
 
-<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Aviso de cookies">
-  <div class="cookie-banner__inner">
-    <div class="cookie-banner__text">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#B87333" stroke-width="2" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      <p>Utilizamos cookies para melhorar sua experiência e analisar o tráfego. Ao continuar, você concorda com nossa <a href="/politica-de-privacidade.html">Política de Privacidade</a>.</p>
-    </div>
-    <div class="cookie-banner__actions">
-      <button class="cookie-btn cookie-btn--reject" onclick="cookieReject()">Apenas essenciais</button>
-      <button class="cookie-btn cookie-btn--accept" onclick="cookieAccept()">Aceitar todos</button>
-    </div>
-  </div>
-</div>
 
 <div id="karia-nav-script"></div>
 
@@ -1025,16 +1003,6 @@ function initNav() {
   document.addEventListener('click', function(){ document.querySelectorAll('.has-dropdown.open').forEach(function(el){ el.classList.remove('open'); }); });
 }
 
-// ── COOKIES ──
-window.cookieAccept = function(){
-  try { localStorage.setItem('karia_cookies','all'); } catch(e){}
-  var b = document.getElementById('cookieBanner'); if (b) b.classList.remove('visible');
-};
-window.cookieReject = function(){
-  try { localStorage.setItem('karia_cookies','essential'); } catch(e){}
-  var b = document.getElementById('cookieBanner'); if (b) b.classList.remove('visible');
-};
-
 document.addEventListener('DOMContentLoaded', function(){
   loadComponent('karia-nav', '/nav.html', function(){ initNav(); });
 
@@ -1053,14 +1021,11 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   });
 
-  // Cookie
-  try {
-    if (!localStorage.getItem('karia_cookies')) {
-      var b = document.getElementById('cookieBanner');
-      if (b) setTimeout(function(){ b.classList.add('visible'); }, 1500);
-    }
-  } catch(e){}
 });
+</script>
+<script>
+function openPrivacyModal(){ var m=document.getElementById('privacyModal'); if(m){m.classList.add('open');document.body.style.overflow='hidden';} }
+function closePrivacyModal(){ var m=document.getElementById('privacyModal'); if(m){m.classList.remove('open');document.body.style.overflow='';} }
 </script>
 <script src="/cal-embed.js"></script>
 <script src="/ka/widget.js?v=20261128"></script>

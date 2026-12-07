@@ -9,8 +9,7 @@
   <meta name="description" content="Sessão individual de 1h com Nathalya Pereira - Controller Jurídico com 10 anos de experiência. Direcionamento prático para quem quer estruturar processos ou migrar para a área."/>
   <link rel="canonical" href="https://www.kariagestao.com/mentoria.html"/>
   <meta name="robots" content="index, follow"/>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YE6CYRG627"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-YE6CYRG627');</script>
+  <script src="/consent.js?v=20261207"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap');
     :root {
@@ -114,7 +113,7 @@
     .footer__bottom a:hover{color:var(--cobre);}
     @media(max-width:900px){.footer__top-inner{grid-template-columns:1fr 1fr;}.footer__links-block{grid-column:1/-1;}}
     @media(max-width:600px){.footer__top-inner{grid-template-columns:1fr;}.footer__bottom-inner{flex-direction:column;text-align:center;}}
-    /* WPP + MODAL + COOKIE */
+    /* WPP + MODAL */
     .wpp-float{position:fixed;bottom:2rem;right:2rem;z-index:99;width:52px;height:52px;background:#25D366;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(37,211,102,0.35);transition:transform 0.2s;}
     .wpp-float:hover{transform:scale(1.08);}
     .wpp-float svg{width:26px;height:26px;fill:#fff;}
@@ -132,14 +131,6 @@
     .privacy-modal__body ul{padding-left:1.25rem;margin-bottom:.75rem;}
     .privacy-modal__body ul li{font-size:.875rem;color:#444;line-height:1.7;margin-bottom:.35rem;}
     .privacy-modal__body a{color:#B87333;text-decoration:underline;}
-    #cookieBanner{display:none;position:fixed;bottom:0;left:0;right:0;z-index:150;background:var(--musgo);border-top:1px solid rgba(184,115,51,0.2);padding:1rem var(--space-md);}
-    #cookieBanner .cookie-inner{max-width:var(--max-wide);margin:0 auto;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;}
-    #cookieBanner p{font-size:0.8rem;color:var(--text-pale);max-width:700px;flex:1;}
-    #cookieBanner p a{color:var(--cobre);text-decoration:underline;}
-    #cookieBanner .cookie-btns{display:flex;gap:0.75rem;flex-shrink:0;}
-    #cookieBanner .cookie-btns button{font-size:0.8rem;padding:0.5rem 1.25rem;border-radius:var(--radius-sm);font-family:var(--font-body);cursor:pointer;}
-    #cookieBanner .cookie-btns .btn-accept{background:var(--cobre);color:#fff;border:none;}
-    #cookieBanner .cookie-btns .btn-reject{background:transparent;color:var(--text-pale);border:1px solid rgba(255,255,255,0.2);}
     /* HERO */
     .hero{min-height:70svh;background:var(--musgo);display:flex;align-items:center;position:relative;overflow:hidden;z-index:0;}
     .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 70% 50%,rgba(184,115,51,0.08) 0%,transparent 65%);pointer-events:none;}
@@ -385,15 +376,6 @@
   <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
 </a>
 
-<div id="cookieBanner">
-  <div class="cookie-inner">
-    <p>Usamos cookies para melhorar sua experiência e analisar o tráfego do site. Ao continuar navegando, você concorda com nossa <a href="#" onclick="openPrivacyModal();return false;">Política de Privacidade</a>.</p>
-    <div class="cookie-btns">
-      <button class="btn-accept" onclick="window.cookieAccept()">Aceitar</button>
-      <button class="btn-reject" onclick="window.cookieReject()">Recusar</button>
-    </div>
-  </div>
-</div>
 
 <script>
 function loadComponent(id,file,callback){var el=document.getElementById(id);if(!el){if(callback)callback();return;}fetch(file).then(function(r){return r.text();}).then(function(html){el.innerHTML=html;if(callback)callback();}).catch(function(){if(callback)callback();});}
@@ -401,7 +383,6 @@ function initNav(){var nav=document.querySelector('.nav');if(nav){window.addEven
 function initFooter(){var o=document.getElementById('privacyModal');if(o){o.addEventListener('click',function(e){if(e.target===o)closePrivacyModal();});document.addEventListener('keydown',function(e){if(e.key==='Escape')closePrivacyModal();});}}
 function openPrivacyModal(){var m=document.getElementById('privacyModal');if(m){m.classList.add('open');document.body.style.overflow='hidden';}}
 function closePrivacyModal(){var m=document.getElementById('privacyModal');if(m){m.classList.remove('open');document.body.style.overflow='';}}
-(function(){var COOKIE_KEY='karia_cookies';var banner=document.getElementById('cookieBanner');if(!banner)return;if(!localStorage.getItem(COOKIE_KEY)){banner.style.display='flex';}window.cookieAccept=function(){localStorage.setItem(COOKIE_KEY,'accepted');banner.style.display='none';};window.cookieReject=function(){localStorage.setItem(COOKIE_KEY,'rejected');banner.style.display='none';};})();
 var _depth=(window.location.pathname.match(/\//g)||[]).length-1;
 var _base=_depth<=0?'/':Array(_depth+1).join('../');
 document.addEventListener('DOMContentLoaded',function(){

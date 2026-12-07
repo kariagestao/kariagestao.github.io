@@ -14,8 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="KARIA Gestão">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YE6CYRG627"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-YE6CYRG627');</script>
+  <script src="/consent.js?v=20261207"></script>
   <style>
 
 /* ============================================================
@@ -521,10 +520,7 @@ document.addEventListener('DOMContentLoaded', function(){
 ];
 var arrowSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>'; function renderBlog(list) { var fw = document.getElementById('featuredWrap'); var grid = document.getElementById('blogGrid'); var cnt = document.getElementById('blogCount'); cnt.textContent = list.length + (list.length === 1 ? ' artigo' : ' artigos'); if (!list.length) { fw.style.display = 'none'; grid.innerHTML = '<div class="blog-empty">' + '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' + '<strong>Nenhum artigo encontrado.</strong><p style="margin-top:0.5rem;">Tente outro termo de busca.</p></div>'; return; } fw.style.display = ''; var f = list[0]; document.getElementById('featuredCard').href = f.url; document.getElementById('featuredImg').src = f.img; document.getElementById('featuredImg').alt = f.title; document.getElementById('featuredTitle').textContent = f.title; document.getElementById('featuredExcerpt').textContent = f.excerpt; document.getElementById('featuredDate').textContent = f.date; document.getElementById('featuredRead').textContent = f.read; var rest = list.slice(1); grid.innerHTML = rest.map(function(a) { return '<a class="blog-card" href="' + a.url + '" target="_blank" rel="noopener">' + '<div class="blog-card__img"><img src="' + a.img + '" alt="" loading="lazy"/></div>' + '<div class="blog-card__body">' + '<span class="blog-card__tag">Gestão Estratégica</span>' + '<div class="blog-card__title">' + a.title + '</div>' + '<p class="blog-card__excerpt">' + a.excerpt + '</p>' + '<div class="blog-card__footer">' + '<span>' + a.date + ' · ' + a.read + '</span>' + '<span class="blog-card__link">Ler ' + arrowSvg + '</span>' + '</div>' + '</div></a>'; }).join('');
 } function filterBlog() { var q = document.getElementById('blogSearch').value.toLowerCase().trim(); renderBlog(q ? ARTS.filter(function(a){ return a.title.toLowerCase().indexOf(q) > -1 || a.excerpt.toLowerCase().indexOf(q) > -1; }) : ARTS);
-} renderBlog(ARTS); (function(){ var b = document.getElementById('cookieBanner'); if (!b) return; if (!localStorage.getItem('karia_cookies')) { setTimeout(function(){ b.classList.add('visible'); }, 1000); }
-})();
-function cookieAccept(){ localStorage.setItem('karia_cookies','all'); document.getElementById('cookieBanner').classList.remove('visible'); }
-function cookieReject(){ localStorage.setItem('karia_cookies','essential'); document.getElementById('cookieBanner').classList.remove('visible'); } 
+} renderBlog(ARTS);
 </script>
 <script src="/cal-embed.js"></script>
 <script src="/ka/widget.js?v=20261128"></script>
