@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>KARIA em movimento | KARIA Gestão</title>
+  <meta name="description" content="Palestras, podcast, lançamento de livro e encontros com a participação da KARIA Gestão em Legal Operations e Controladoria Jurídica.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://www.kariagestao.com/movimentos.html">
+  <link rel="icon" type="image/png" href="/images/favicon-karia.png">
+  <meta property="og:title" content="KARIA em movimento | KARIA Gestão">
+  <meta property="og:description" content="Palestras, podcast, lançamento de livro e encontros com a participação da KARIA Gestão em Legal Operations e Controladoria Jurídica.">
+  <meta property="og:url" content="https://www.kariagestao.com/movimentos.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="KARIA Gestão">
+  <meta property="og:image" content="https://www.kariagestao.com/images/movimentos/fenalaw-1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YE6CYRG627"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-YE6CYRG627');</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap');
+
+:root {
+  --musgo: #0D1F2D;
+  --musgo-mid: #162C3E;
+  --musgo-soft: #1E3A50;
+  --cobre: #B87333;
+  --cobre-dark: #9A5F28;
+  --off: #F8F6F3;
+  --off-dim: #EDE9E3;
+  --text-dark: #0D1F2D;
+  --text-mid: #4A5568;
+  --text-light: #C8D4DC;
+  --text-pale: #8FA3B0;
+  --font-title: 'Montserrat', system-ui, sans-serif;
+  --font-body: 'Poppins', system-ui, sans-serif;
+  --space-xs: 0.5rem;
+  --space-sm: 1rem;
+  --space-md: 2rem;
+  --space-lg: 3.5rem;
+  --space-xl: 5.5rem;
+  --radius-sm: 3px;
+  --radius-md: 12px;
+  --max-prose: 680px;
+  --max-wide: 1100px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-body); font-size: 1rem; line-height: 1.7; color: var(--text-dark); background: var(--off); }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; border: none; background: none; font: inherit; }
+
+h1, h2, h3, h4 { font-family: var(--font-title); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); }
+h2 { font-size: clamp(1.7rem, 3.5vw, 2.6rem); }
+h3 { font-size: clamp(1.05rem, 2vw, 1.35rem); }
+p { max-width: var(--max-prose); }
+
+.container { width: 100%; max-width: var(--max-wide); margin: 0 auto; padding: 0 var(--space-md); }
+.section { padding: var(--space-xl) 0; }
+
+.btn { display: inline-block; font-family: var(--font-body); font-size: 0.9rem; font-weight: 500; letter-spacing: 0.03em; padding: 0.85rem 2rem; border-radius: var(--radius-sm); transition: background 0.2s, color 0.2s, transform 0.15s; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--cobre); color: #fff; }
+.btn-primary:hover { background: var(--cobre-dark); }
+.btn-outline { background: transparent; color: var(--off); border: 1.5px solid rgba(248,246,243,0.4); }
+.btn-outline:hover { border-color: var(--cobre); color: var(--cobre); }
+
+/* Nav styles kept for dynamic load */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: var(--musgo); border-bottom: 1px solid rgba(184,115,51,0.15); transition: box-shadow 0.2s; }
+.nav.scrolled { box-shadow: 0 2px 24px rgba(0,0,0,0.35); }
+.nav__inner { max-width: var(--max-wide); margin: 0 auto; padding: 0 var(--space-md); height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.nav__logo { display: flex; align-items: center; flex-shrink: 0; text-decoration: none; gap: 10px; }
+.nav__logo img { height: 44px; width: auto; object-fit: contain; display: block; }
+.nav__logo-label { font-family: var(--font-title); font-size: 1.1rem; font-weight: 800; color: var(--off); letter-spacing: 0.06em; }
+.nav__logo-label span { color: var(--cobre); }
+.nav__links { display: flex; align-items: center; gap: 0.25rem; list-style: none; }
+.nav__links a { font-family: var(--font-body); font-size: 0.875rem; font-weight: 400; color: var(--text-light); padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); transition: color 0.15s; }
+.nav__links a:hover { color: var(--off); }
+.nav__links .has-dropdown { position: relative; display: flex; align-items: center; }
+.nav__dropdown { display: none; position: absolute; top: calc(100% + 8px); left: 0; background: var(--musgo-mid); border: 1px solid rgba(184,115,51,0.2); border-radius: var(--radius-md); padding: 0.5rem 0; min-width: 260px; list-style: none; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.has-dropdown.open .nav__dropdown { display: block; }
+.nav__dropdown-toggle { font-family: var(--font-body); font-size: 0.875rem; font-weight: 400; color: var(--text-light); padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); transition: color 0.15s; display: inline-flex; align-items: center; text-decoration: none; }
+.nav__dropdown-toggle:hover { color: var(--off); }
+.nav__dropdown-arrow { background: none; border: none; cursor: pointer; color: var(--text-light); padding: 0.4rem 0.3rem; transition: color 0.15s; display: inline-flex; align-items: center; }
+.nav__dropdown-arrow:hover { color: var(--off); }
+.nav__dropdown-arrow .nav__arrow { font-size: 0.7rem; opacity: 0.6; transition: transform 0.2s; }
+.has-dropdown.open .nav__dropdown-arrow .nav__arrow { transform: rotate(180deg); }
+.nav__dropdown a { display: block; padding: 0.6rem 1.25rem; color: var(--text-light); font-size: 0.875rem; }
+.nav__dropdown a:hover { color: var(--off); background: rgba(255,255,255,0.05); }
+.nav__cta { flex-shrink: 0; }
+.nav__burger { display: none; flex-direction: column; gap: 5px; padding: 4px; cursor: pointer; }
+.nav__burger span { display: block; width: 22px; height: 2px; background: var(--off); border-radius: 2px; transition: all 0.25s; }
+.nav__mobile { display: none; flex-direction: column; background: var(--musgo-mid); padding: var(--space-sm) var(--space-md); gap: 0.25rem; border-top: 1px solid rgba(184,115,51,0.15); }
+.nav__mobile a { color: var(--text-light); font-size: 0.95rem; padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); display: block; }
+.nav__mobile a:last-child { border-bottom: none; }
+@media (max-width: 768px) {
+  .nav__links, .nav__cta { display: none; }
+  .nav__burger { display: flex; }
+  .nav__mobile.open { display: flex; }
+}
+
+/* Footer styles */
+.footer { background: var(--musgo); color: var(--off); }
+.footer__top { padding: var(--space-lg) 0 var(--space-md); }
+.footer__top-inner { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3rem; }
+.footer__brand-block {}
+.footer__logo-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 0.75rem; }
+.footer__logo-wrap img { height: 40px; width: auto; object-fit: contain; }
+.footer__logo-text { font-family: var(--font-title); font-size: 1rem; font-weight: 800; color: var(--off); letter-spacing: 0.06em; }
+.footer__logo-text span { color: var(--cobre); }
+.footer__slogan { font-size: 0.8rem; color: var(--cobre); font-family: var(--font-data); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.75rem; }
+.footer__desc { font-size: 0.85rem; color: var(--text-pale); line-height: 1.7; max-width: 280px; }
+.footer__social-block {}
+.footer__social-label { font-family: var(--font-data); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-pale); margin-bottom: 1rem; }
+.footer__social-links { display: flex; flex-direction: column; gap: 0.75rem; }
+.footer__social-item { display: flex; align-items: center; gap: 0.75rem; color: var(--text-light); transition: color 0.2s; font-size: 0.85rem; text-decoration: none; }
+.footer__social-item:hover { color: var(--cobre); }
+.footer__social-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.06); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.footer__social-icon--wpp { background: rgba(37,211,102,0.12); }
+.footer__social-info { display: flex; flex-direction: column; gap: 1px; }
+.footer__social-name { font-weight: 500; font-size: 0.85rem; }
+.footer__social-handle { font-size: 0.75rem; color: var(--text-pale); }
+.footer__links-block { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.footer__col h4 { font-family: var(--font-data); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-pale); margin-bottom: 1rem; }
+.footer__col ul { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+.footer__col ul a { font-size: 0.875rem; color: var(--text-light); transition: color 0.15s; }
+.footer__col ul a:hover { color: var(--cobre); }
+.footer__bottom { border-top: 1px solid rgba(184,115,51,0.1); padding: 1.25rem 0; }
+.footer__bottom-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.footer__bottom p { font-size: 0.78rem; color: var(--text-pale); max-width: 100%; }
+.footer__bottom a { color: var(--text-pale); transition: color 0.15s; }
+.footer__bottom a:hover { color: var(--cobre); }
+@media (max-width: 900px) { .footer__top-inner { grid-template-columns: 1fr 1fr; } .footer__links-block { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .footer__top-inner { grid-template-columns: 1fr; } .footer__bottom-inner { flex-direction: column; text-align: center; } }
+
+/* ============================================================
+   SOBRE PAGE
+   ============================================================ */
+
+/* HERO */
+.sobre-hero {
+  background: var(--musgo);
+  color: var(--off);
+  padding-top: calc(72px + var(--space-xl));
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.sobre-hero__container {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  align-items: end;
+  gap: var(--space-lg);
+}
+.sobre-hero__inner {
+  padding-bottom: var(--space-xl);
+}
+.sobre-hero__pre {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 1.2rem;
+}
+.sobre-hero__inner h1 {
+  margin-bottom: 1.5rem;
+  color: var(--off);
+}
+.sobre-hero__roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+.sobre-hero__role-tag {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+  border: 1px solid rgba(200,212,220,0.3);
+  padding: 0.3rem 0.9rem;
+  border-radius: 100px;
+}
+.sobre-hero__lead {
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: rgba(248,246,243,0.82);
+  margin-bottom: 2.5rem;
+  max-width: 520px;
+}
+.sobre-hero__photo {
+  align-self: end;
+}
+.sobre-hero__photo img {
+  width: 100%;
+  max-width: 400px;
+  height: 500px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 8px 8px 0 0;
+  display: block;
+}
+@media (max-width: 860px) {
+  .sobre-hero__container { grid-template-columns: 1fr; }
+  .sobre-hero__photo { display: none; }
+  .sobre-hero__inner { padding-bottom: var(--space-lg); }
+}
+
+/* STATS */
+.sobre-stats {
+  background: var(--musgo-mid);
+  padding: var(--space-lg) 0;
+}
+.sobre-stats__grid {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.sobre-stat {
+  text-align: center;
+  padding: var(--space-md) var(--space-sm);
+  border-right: 1px solid rgba(248,246,243,0.1);
+}
+.sobre-stat:last-child { border-right: none; }
+.sobre-stat__number {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  color: var(--cobre);
+  line-height: 1;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+.sobre-stat__label {
+  font-size: 0.82rem;
+  color: var(--text-light);
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+}
+@media (max-width: 600px) {
+  .sobre-stats__grid { grid-template-columns: 1fr; }
+  .sobre-stat { border-right: none; border-bottom: 1px solid rgba(248,246,243,0.1); }
+  .sobre-stat:last-child { border-bottom: none; }
+}
+
+/* TRAJETÓRIA */
+.sobre-traj {
+  background: var(--off);
+  padding: var(--space-xl) 0;
+}
+.sobre-traj__container {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+}
+.sobre-traj__label {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 0.75rem;
+}
+.sobre-traj__container h2 {
+  margin-bottom: 2rem;
+}
+.sobre-traj__text p {
+  color: var(--text-mid);
+  font-size: 0.98rem;
+  line-height: 1.8;
+  margin-bottom: 1.2rem;
+  max-width: 700px;
+}
+.sobre-traj__text p:last-child { margin-bottom: 0; }
+
+/* LIVRO */
+.sobre-livro {
+  background: var(--musgo);
+  color: var(--off);
+  padding: var(--space-xl) 0;
+}
+.sobre-livro__container {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--space-lg);
+  align-items: center;
+}
+.sobre-livro__cover {
+  position: relative;
+}
+.sobre-livro__cover img {
+  width: 100%;
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  display: block;
+}
+.sobre-livro__label {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 0.75rem;
+}
+.sobre-livro__title {
+  font-family: var(--font-title);
+  font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  color: var(--off);
+  margin-bottom: 1.2rem;
+  line-height: 1.25;
+  max-width: 560px;
+}
+.sobre-livro__desc {
+  font-size: 0.98rem;
+  color: rgba(248,246,243,0.78);
+  line-height: 1.75;
+  max-width: 560px;
+  margin-bottom: 2rem;
+}
+.sobre-livro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+.sobre-livro__actions .btn-primary {
+  background: var(--cobre);
+  color: #fff;
+  font-size: 0.85rem;
+  padding: 0.75rem 1.6rem;
+}
+.sobre-livro__actions .btn-primary:hover { background: var(--cobre-dark); }
+.btn-ghost {
+  background: transparent;
+  color: rgba(248,246,243,0.75);
+  border: 1px solid rgba(248,246,243,0.25);
+  font-size: 0.85rem;
+  padding: 0.75rem 1.6rem;
+}
+.btn-ghost:hover { color: var(--off); border-color: rgba(248,246,243,0.5); }
+@media (max-width: 700px) {
+  .sobre-livro__container { grid-template-columns: 1fr; }
+  .sobre-livro__cover { max-width: 180px; }
+}
+
+/* FORMAÇÃO */
+.sobre-formacao {
+  background: var(--off-dim);
+  padding: var(--space-xl) 0;
+}
+.sobre-formacao__container {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+}
+.sobre-formacao__label {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 0.75rem;
+}
+.sobre-formacao__container h2 {
+  margin-bottom: 2.5rem;
+}
+.sobre-formacao__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.5rem;
+}
+.sobre-formacao__item {
+  background: var(--off);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  border-left: 3px solid var(--cobre);
+}
+.sobre-formacao__item-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 0.4rem;
+}
+.sobre-formacao__item-name {
+  font-family: var(--font-title);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.35;
+}
+
+/* MISSÃO / VISÃO / VALORES */
+.sobre-mvv {
+  background: var(--off);
+  padding: var(--space-xl) 0;
+}
+.sobre-mvv__container {
+  max-width: var(--max-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+}
+.sobre-mvv__header {
+  margin-bottom: 2.5rem;
+}
+.sobre-mvv__label {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 0.4rem;
+}
+.sobre-mvv__subtitle {
+  font-size: 0.95rem;
+  color: var(--text-mid);
+  margin: 0;
+}
+.sobre-mvv__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--off-dim);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--off-dim);
+}
+.sobre-mvv__card {
+  background: var(--off);
+  padding: 1.75rem;
+}
+.sobre-mvv__card-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 0.5rem;
+}
+.sobre-mvv__card-text {
+  font-size: 0.9rem;
+  color: var(--text-mid);
+  line-height: 1.65;
+  margin: 0;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .sobre-mvv__grid { grid-template-columns: 1fr; }
+}
+
+/* CTA FINAL */
+.sobre-cta {
+  background: var(--musgo);
+  color: var(--off);
+  padding: var(--space-xl) 0;
+  text-align: center;
+}
+.sobre-cta__container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+}
+.sobre-cta__eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cobre);
+  margin-bottom: 1.2rem;
+}
+.sobre-cta h2 {
+  color: var(--off);
+  margin-bottom: 1.2rem;
+}
+.sobre-cta__sub {
+  font-size: 1rem;
+  color: rgba(248,246,243,0.72);
+  line-height: 1.75;
+  margin: 0 auto 2.5rem;
+  max-width: 480px;
+}
+  .wpp-float { position: fixed; bottom: 2rem; right: 2rem; z-index: 999; width: 52px; height: 52px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(37,211,102,0.35); transition: transform 0.2s; } .wpp-float:hover { transform: scale(1.08); } .wpp-float svg { width: 26px; height: 26px; fill: #fff; }
+</style>
+<style>
+.mov-hero{background:var(--musgo);color:var(--off);padding:9rem 1.5rem 4rem;text-align:center}
+.mov-hero p{margin:.9rem auto 0;color:var(--text-light)}
+.mov-compartilhar{margin-top:1.5rem;border:1px solid var(--cobre);color:var(--off);border-radius:100px;padding:.55rem 1.4rem;font-size:.8rem;font-weight:500}
+.mov-compartilhar:hover{background:var(--cobre)}
+.ev__com{font-size:.85rem}
+.mov-olho{font-size:.72rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--cobre)}
+.mov-hero .mov-olho{margin:0 auto .75rem;color:var(--cobre)}
+.ev{padding:4.5rem 1.5rem;scroll-margin-top:72px}
+.ev:nth-of-type(even){background:var(--off-dim)}
+.ev__in{max-width:var(--max-wide);margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:3rem;align-items:start}
+.ev:nth-of-type(even) .ev__media{order:2}
+.ev h2{font-size:clamp(1.35rem,2.6vw,1.9rem);margin:.6rem 0 .5rem}
+.ev__data{font-size:.85rem;color:var(--cobre-dark);font-weight:500;margin-bottom:1.25rem}
+.ev__texto p{margin-bottom:.9rem;color:var(--text-mid)}
+.ev__texto p a{color:var(--cobre-dark);text-decoration:underline}
+.ev__nomes{list-style:none;margin-bottom:1.25rem;color:var(--text-mid);font-size:.9rem}
+.ev__nomes li{padding:.45rem 0;border-bottom:1px solid rgba(184,115,51,.25)}
+.ev__link{display:inline-block;margin-top:.5rem;font-size:.85rem;font-weight:600;color:var(--cobre-dark);border-bottom:1px solid var(--cobre)}
+.ev__foto,.ev__video{display:block;width:100%;padding:0;cursor:zoom-in;overflow:hidden;border-radius:var(--radius-md)}
+.ev__foto img,.ev__video img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.ev__foto:hover img,.ev__video:hover img{transform:scale(1.04)}
+.ev__capa img{height:auto}
+.ev__arte{max-width:420px;margin:0 auto}
+.ev__galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-top:.6rem}
+.ev__galeria .ev__foto{aspect-ratio:4/3;border-radius:8px}
+.ev__galeria img{object-position:50% 30%}
+.ev__video{position:relative;aspect-ratio:16/9;cursor:pointer;background:var(--musgo)}
+.ev__play{position:absolute;top:50%;left:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:var(--cobre)}
+.ev__play::after{content:'';position:absolute;top:22px;left:28px;border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent}
+.ev__video-label{position:absolute;left:1rem;bottom:1rem;background:rgba(13,31,45,.85);color:var(--off);font-size:.8rem;padding:.35rem .8rem;border-radius:6px}
+iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
+.ev__spotify{width:100%;border:0;border-radius:12px;margin:.25rem 0 .75rem}
+.mov-convite{background:var(--musgo-mid);color:var(--off);text-align:center;padding:4rem 1.5rem}
+.mov-convite h2{font-size:1.5rem;margin-bottom:1.25rem}
+.mov-convite a{display:inline-block;background:var(--cobre);color:#fff;padding:.85rem 2rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:500}
+.mov-luz{border:0;padding:0;background:transparent;margin:auto;max-width:94vw;max-height:94vh;overflow:visible}
+.mov-luz::backdrop{background:rgba(5,12,18,.92)}
+.mov-luz img{max-width:94vw;max-height:86vh;border-radius:8px}
+.mov-luz button{color:#fff;font-size:.9rem;padding:.5rem 0;display:block;margin-left:auto}
+@media(max-width:820px){.ev{padding:3rem 1.25rem}.ev__in{grid-template-columns:minmax(0,1fr);gap:1.5rem}.ev:nth-of-type(even) .ev__media{order:0}}
+</style>
+</head>
+<body>
+<div id="karia-nav"></div>
+<main>
+<header class="mov-hero"><p class="mov-olho">Palestras, podcasts e eventos</p><h1>KARIA em movimento</h1><p>Conheça por onde a KARIA esteve, em conversas e encontros sobre gestão na advocacia.</p><button type="button" class="mov-compartilhar">Compartilhar esta página</button></header>
+<section class="ev" id="podcast-qgestao"><div class="ev__in">
+<div class="ev__media"><div class="ev__arte"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/podcast-1.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/podcast-1.jpg" alt="Arte do episódio do podcast QGestão é Essa com Érick Barros e Nathalya Pereira" width="710" height="838" loading="lazy"></button></div></div>
+<div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Podcast</p><h2>Como estruturar uma controladoria jurídica do zero?</h2><p class="ev__data">23 de novembro de 2026</p>
+<p>Participação de Nathalya Pereira no podcast <strong>QGestão é Essa</strong>, de Érick Barros (<a href="https://www.instagram.com/erickbarroscontroller/" target="_blank" rel="noopener">@erickbarroscontroller</a>).</p>
+<iframe class="ev__spotify" title="Episódio no Spotify" src="https://open.spotify.com/embed/episode/1fdt1ctzM9n4mApulxAsNr?theme=0" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+<a class="ev__link" href="https://www.instagram.com/p/DgNDlZilez_/" target="_blank" rel="noopener">Ver os insights no Instagram →</a></div>
+</div></section>
+<section class="ev" id="encontro-controllers-rs"><div class="ev__in">
+<div class="ev__media"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/encontro-1.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/encontro-1.jpg" alt="Participantes do 1º Encontro de Controllers Jurídicos do RS" width="1600" height="1200" loading="lazy"></button></div>
+<div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Encontro</p><h2>1º Encontro de Controllers Jurídicos do RS</h2><p class="ev__data">10 de novembro de 2026 · Rio Grande do Sul</p>
+<p>Um almoço de muito networking, com entrega de brindes e sorteio de livro.</p>
+<p>Uma organização da KARIA Gestão e de Daiana Candido, da Controller Ágil (<a href="https://www.instagram.com/controller.agil/" target="_blank" rel="noopener">@controller.agil</a>).</p></div>
+</div></section>
+<section class="ev" id="forum-legal-operations"><div class="ev__in">
+<div class="ev__media"><button type="button" class="ev__video" data-video="_ufA7p0GwYc" data-start="20400"><img src="/images/movimentos/forum-1.jpg" alt="Painel no Fórum Nacional de Legal Operations e Controladoria Jurídica" width="1600" height="1069" loading="lazy"><span class="ev__play" aria-hidden="true"></span><span class="ev__video-label">Assistir à gravação</span></button>
+<div class="ev__galeria"><button type="button" class="ev__foto" data-full="/images/movimentos/forum-2.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-2-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-3.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-3-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-4.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-4-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-5.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-5-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-6.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-6-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-7.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-7-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button></div></div>
+<div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Palestra</p><h2>Fórum Nacional de Legal Operations e Controladoria Jurídica</h2><p class="ev__data">29 de outubro de 2026 · São Paulo</p>
+<p>Nathalya Pereira palestrou no <strong>Painel Maturidade Operacional: redesenho de processos e controladoria jurídica</strong>.</p>
+<p class="ev__com">Ao lado de Danielli Anara, Emanuele Silva e Gislene Antonio.</p>
+<a class="ev__link" href="https://www.youtube.com/live/_ufA7p0GwYc?t=20400" target="_blank" rel="noopener">Abrir no YouTube →</a></div>
+</div></section>
+<section class="ev" id="lancamento-livro-fenalaw"><div class="ev__in">
+<div class="ev__media"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/fenalaw-1.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-1.jpg" alt="Nathalya Pereira autografando o livro na Fenalaw 2026" width="1600" height="1066" loading="lazy"></button>
+<div class="ev__galeria"><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-2.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-2-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-3.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-3-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-4.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-4-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-5.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-5-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-6.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-6-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-7.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-7-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button></div></div>
+<div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Lançamento</p><h2>Lançamento do livro na Fenalaw 2026</h2><p class="ev__data">28 de outubro de 2026, às 14h · Vila do Conhecimento, Fenalaw 2026</p>
+<p><strong>Legal Operations: O guia completo para a transformação do mercado jurídico</strong></p>
+<p>Capítulo de Nathalya Pereira: <em>Capítulo 23 · Diagnóstico e Mapeamento de Maturidade Operacional</em>.</p>
+<a class="ev__link" href="/livro-legal-operations.html">Conhecer o livro →</a></div>
+</div></section>
+<div class="mov-convite"><h2>Quer a KARIA no seu evento?</h2><a href="https://wa.me/555133765996?text=Ol%C3%A1%2C%20vim%20pelo%20site%20e%20gostaria%20de%20convidar%20a%20KARIA%20para%20um%20evento." target="_blank" rel="noopener">Convidar para uma palestra</a></div>
+</main>
+<dialog class="mov-luz" aria-label="Foto ampliada"><button type="button">Fechar ✕</button><img alt=""></dialog>
+<div id="karia-footer"></div>
+<script>
+(function(){
+  var comp = document.querySelector('.mov-compartilhar');
+  comp.addEventListener('click', function(){
+    var url = 'https://www.kariagestao.com/movimentos';
+    if (navigator.share) { navigator.share({ title: 'KARIA em movimento', text: 'Conheça por onde a KARIA esteve', url: url }).catch(function(){}); return; }
+    navigator.clipboard.writeText(url).then(function(){ comp.textContent = 'Link copiado'; }, function(){ comp.textContent = url; });
+  });
+  var luz = document.querySelector('.mov-luz'), grande = luz.querySelector('img');
+  document.querySelectorAll('.ev__foto').forEach(function(b){
+    b.addEventListener('click', function(){ grande.src = b.dataset.full; grande.alt = b.querySelector('img').alt; luz.showModal(); });
+  });
+  luz.addEventListener('click', function(e){ if (e.target !== grande) luz.close(); });
+  document.querySelectorAll('.ev__video').forEach(function(b){
+    b.addEventListener('click', function(){
+      var f = document.createElement('iframe');
+      f.className = 'ev__player'; f.title = 'Gravação do evento';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.video + '?autoplay=1&start=' + (b.dataset.start || 0);
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+      b.replaceWith(f);
+    });
+  });
+})();
+</script>
+<script>
+function loadComponent(id, file, callback) {
+  var el = document.getElementById(id);
+  if (!el) { if(callback) callback(); return; }
+  fetch(file)
+    .then(function(r){ return r.text(); })
+    .then(function(html){ el.innerHTML = html; if(callback) callback(); })
+    .catch(function(){ if(callback) callback(); });
+}
+function initNav() {
+  var nav = document.querySelector('.nav');
+  if (nav) { window.addEventListener('scroll', function(){ nav.classList.toggle('scrolled', window.scrollY > 40); }, { passive: true }); }
+  var burger = document.querySelector('.nav__burger');
+  var mobile = document.querySelector('.nav__mobile');
+  if (burger && mobile) { burger.addEventListener('click', function(){ var open = mobile.classList.toggle('open'); burger.setAttribute('aria-expanded', open); }); }
+  document.querySelectorAll('.has-dropdown').forEach(function(item){
+    var arrow = item.querySelector('.nav__dropdown-arrow');
+    if (!arrow) return;
+    arrow.addEventListener('click', function(e){
+      e.stopPropagation();
+      var isOpen = item.classList.contains('open');
+      document.querySelectorAll('.has-dropdown.open').forEach(function(el){ el.classList.remove('open'); var a = el.querySelector('.nav__dropdown-arrow'); if(a) a.setAttribute('aria-expanded','false'); });
+      if (!isOpen) { item.classList.add('open'); arrow.setAttribute('aria-expanded','true'); }
+    });
+  });
+  document.addEventListener('click', function(){ document.querySelectorAll('.has-dropdown.open').forEach(function(el){ el.classList.remove('open'); var a = el.querySelector('.nav__dropdown-arrow'); if(a) a.setAttribute('aria-expanded','false'); }); });
+}
+function initFooter() {
+  var o = document.getElementById('privacyModal');
+  if (o) {
+    o.addEventListener('click', function(e){ if(e.target===o) closePrivacyModal(); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') closePrivacyModal(); });
+  }
+}
+function openPrivacyModal(){ var m=document.getElementById('privacyModal'); if(m){m.classList.add('open');document.body.style.overflow='hidden';} }
+function closePrivacyModal(){ var m=document.getElementById('privacyModal'); if(m){m.classList.remove('open');document.body.style.overflow='';} }
+var _depth = (window.location.pathname.match(/\//g)||[]).length - 1;
+var _base = _depth <= 0 ? '/' : Array(_depth+1).join('../');
+document.addEventListener('DOMContentLoaded', function(){
+  loadComponent('karia-nav', _base+'nav.html', function(){ initNav(); });
+  loadComponent('karia-footer', _base+'footer.html', function(){ initFooter(); });
+});
+</script>
+
+<a href="https://wa.me/555133765996?text=Ol%C3%A1%2C%20vim%20atrav%C3%A9s%20do%20site%20e%20gostaria%20de%20saber%20como%20a%20KARIA%20pode%20ajudar%20meu%20escrit%C3%B3rio." class="wpp-float" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>
+<script src="/cal-embed.js"></script>
+<script src="/ka/widget.js?v=20261128"></script>
+</body>
+</html>
