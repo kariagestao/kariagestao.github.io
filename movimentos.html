@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>KARIA em movimento | KARIA Gestão</title>
+  <title>Palestras e eventos de Controladoria Jurídica | KARIA Gestão</title>
   <meta name="description" content="Palestras, podcast, lançamento de livro e encontros com a participação da KARIA Gestão em Legal Operations e Controladoria Jurídica.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://www.kariagestao.com/movimentos.html">
@@ -582,6 +582,44 @@ iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-rad
 </main>
 <dialog class="mov-luz" aria-label="Foto ampliada"><button type="button">Fechar ✕</button><img alt=""></dialog>
 <div id="karia-footer"></div>
+<script>
+/* Rastreamento (GA4): o parâmetro "evento" é o id do bloco na página */
+(function(){
+  function medir(nome, dados){ if (window.gtag) window.gtag('event', nome, dados || {}); }
+  function bloco(el){ var s = el.closest('.ev'); return s ? s.id : ''; }
+
+  if ('IntersectionObserver' in window) {
+    var esperas = {};
+    var obs = new IntersectionObserver(function(itens){
+      itens.forEach(function(i){
+        var id = i.target.id;
+        clearTimeout(esperas[id]);
+        if (i.isIntersecting) esperas[id] = setTimeout(function(){ medir('movimento_visto', { evento: id }); obs.unobserve(i.target); }, 2000);
+      });
+    }, { rootMargin: '-40% 0px -40% 0px' });
+    document.querySelectorAll('.ev').forEach(function(s){ obs.observe(s); });
+  }
+
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('.ev__video, .ev__foto, .ev a[href], .mov-compartilhar, .mov-convite a');
+    if (!el) return;
+    if (el.matches('.ev__video')) medir('movimento_video', { evento: bloco(el) });
+    else if (el.matches('.ev__foto')) medir('movimento_foto', { evento: bloco(el) });
+    else if (el.matches('.mov-compartilhar')) medir('movimento_compartilhar');
+    else if (el.matches('.mov-convite a')) medir('movimento_convite');
+    else medir('movimento_link', { evento: bloco(el), destino: el.getAttribute('href') });
+  }, true);
+
+  /* Clique dentro do player do Spotify: a página só percebe que o foco foi para ele */
+  var spotify = false;
+  window.addEventListener('blur', function(){
+    setTimeout(function(){
+      var a = document.activeElement;
+      if (!spotify && a && a.classList.contains('ev__spotify')) { spotify = true; medir('movimento_spotify', { evento: bloco(a) }); }
+    }, 0);
+  });
+})();
+</script>
 <script>
 (function(){
   var comp = document.querySelector('.mov-compartilhar');
