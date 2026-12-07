@@ -1,0 +1,417 @@
+/* ========= MARKETING — fase 1: calendário de stories ========= */
+(function(){
+'use strict';
+
+const mk = { inicio:null, canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, espera:null, carga:0, ocupado:false };
+const BUCKET = 'marketing';
+const MAX_BYTES = 50*1024*1024;
+const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
+const FORMATOS = { foto:'📷 Foto', card:'🖼️ Card', video:'🎥 Vídeo' };
+const FIGURINHAS = { enquete:'Enquete', pergunta:'Caixa de perguntas', link:'Link' };
+const STATUS = { rascunho:'A aprovar', aprovado:'Aprovado', publicado:'Publicado', pulado:'Pulado' };
+const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dataDe = t => new Date(t+'T00:00:00');
+const soma = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const br = t => t.slice(8,10)+'/'+t.slice(5,7);
+const segunda = d => soma(d, -((d.getDay()+6)%7));
+const hhmm = t => String(t||'').slice(0,5);
+const el = id => document.getElementById(id);
+const acha = id => mk.stories.find(s=>s.id===id) || mk.videos.find(s=>s.id===id);
+const aviso = (t,tipo) => showToast(t,tipo);
+
+/* ---------- carga ---------- */
+async function carregar(){
+  const carga=++mk.carga;
+  const de=iso(mk.inicio), ate=iso(soma(mk.inicio,6));
+  const [semana,videos] = await Promise.all([
+    SB.from('karia_stories').select('*').gte('data',de).lte('data',ate).order('data').order('horario').order('canal').order('ordem'),
+    SB.from('karia_stories').select('*').eq('formato','video').is('midia_path',null).in('status',['rascunho','aprovado']).gte('data',iso(new Date())).order('data').order('ordem').limit(60)
+  ]);
+  if(carga!==mk.carga) return;
+  if(semana.error){ el('mk-corpo').innerHTML='<div class="mk-vazio">Não foi possível carregar os stories. Tente de novo.</div>'; return; }
+  mk.stories=semana.data||[]; mk.videos=videos.data||[];
+  pintar();
+}
+function ouvir(){
+  if(mk.canalRt) return;
+  mk.canalRt=SB.channel('mk-stories').on('postgres_changes',{event:'*',schema:'public',table:'karia_stories'},()=>{
+    clearTimeout(mk.espera);
+    mk.espera=setTimeout(()=>{ if(_curMod==='marketing' && !mk.ocupado) carregar(); },800);
+  }).subscribe();
+}
+
+/* ---------- tela ---------- */
+function chips(s){
+  return `<span class="mk-chip mk-${s.canal}">${CANAIS[s.canal]}</span>
+    <span class="mk-chip">${FORMATOS[s.formato]}</span>
+    ${s.figurinha?`<span class="mk-chip mk-fig">${FIGURINHAS[s.figurinha]}</span>`:''}`;
+}
+function falta(s){
+  if(s.status!=='rascunho' && s.status!=='aprovado') return '';
+  if(s.formato==='video' && !s.midia_path) return 'Falta gravar';
+  if(s.formato==='foto' && !s.midia_path && s.status==='rascunho') return 'Sem foto';
+  return '';
+}
+function linha(s){
+  const f=falta(s);
+  return `<button type="button" class="mk-item mk-st-${s.status}" data-acao="abrir" data-id="${s.id}">
+    <span class="mk-hora">${hhmm(s.horario)}</span>
+    <span class="mk-info">
+      <span class="mk-chips">${chips(s)}</span>
+      <span class="mk-texto">${escH(s.texto||s.producao||'(sem texto)')}</span>
+    </span>
+    <span class="mk-lado"><span class="mk-status">${STATUS[s.status]}</span>${f?`<span class="mk-falta">${f}</span>`:''}</span>
+  </button>`;
+}
+function pintarSemana(){
+  const lista=mk.stories.filter(s=>!mk.canal||s.canal===mk.canal);
+  const hoje=iso(new Date());
+  let html='';
+  for(let i=0;i<7;i++){
+    const d=soma(mk.inicio,i), dia=iso(d), itens=lista.filter(s=>s.data===dia);
+    if(!itens.length && (d.getDay()===0||d.getDay()===6)) continue;
+    const pend=itens.filter(s=>s.status==='rascunho').length;
+    html+=`<section class="mk-dia${dia===hoje?' mk-hoje':''}">
+      <header><div><strong>${DIAS[d.getDay()]}, ${br(dia)}</strong>${dia===hoje?' <em>hoje</em>':''}
+        <small>${escH([...new Set(itens.map(s=>s.tema).filter(Boolean))].join(' · '))}</small></div>
+        ${pend?`<button type="button" class="btn btn-primary" data-acao="aprovar-dia" data-dia="${dia}">Aprovar o dia (${pend})</button>`:''}</header>
+      ${itens.length?itens.map(linha).join(''):'<div class="mk-vazio">Nada neste dia.</div>'}
+    </section>`;
+  }
+  const semKaria=!mk.stories.some(s=>s.canal==='karia') && iso(soma(mk.inicio,4))>=hoje;
+  return (semKaria?`<div class="mk-aviso">Esta semana ainda não tem os stories da KARIA Gestão.
+    <button type="button" class="btn btn-primary" data-acao="gerar">Gerar a partir do roteiro semanal</button></div>`:'')+html;
+}
+function pintarGravar(){
+  const lista=mk.videos.filter(s=>!mk.canal||s.canal===mk.canal);
+  if(!lista.length) return '<div class="mk-vazio">Nenhum vídeo pendente de gravação. 🎉</div>';
+  return `<div class="mk-aviso">Grave na vertical, em 1080p (não em 4K), com até 60 segundos. As falas são um guia, não precisam ser decoradas.</div>`+
+    lista.map(s=>`<article class="mk-gravar">
+      <div class="mk-chips"><strong>${br(s.data)}</strong>${chips(s)}</div>
+      <small>${escH(s.tema||'')}</small>
+      <p>${escH(s.texto)}</p>
+      ${s.producao?`<small>${escH(s.producao)}</small>`:''}
+      <button type="button" class="btn btn-primary" data-acao="abrir" data-id="${s.id}">Anexar vídeo</button>
+    </article>`).join('');
+}
+function pintar(){
+  el('mk-periodo').textContent=br(iso(mk.inicio))+' a '+br(iso(soma(mk.inicio,6)));
+  el('mk-nav').style.visibility=mk.aba==='semana'?'visible':'hidden';
+  el('mk-qt-gravar').textContent=mk.videos.length||'';
+  document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
+  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarSemana():pintarGravar();
+}
+
+/* ---------- arquivos ---------- */
+async function urlDe(caminho,baixar){
+  const {data,error}=await SB.storage.from(BUCKET).createSignedUrl(caminho,3600,baixar?{download:baixar}:undefined);
+  if(error) throw error;
+  return data.signedUrl;
+}
+async function enviarArquivo(caminho,blob,tipo){
+  const {error}=await SB.storage.from(BUCKET).upload(caminho,blob,{contentType:tipo,upsert:true});
+  if(error) throw error;
+}
+const apagarArquivos = lista => { const c=lista.filter(Boolean); return c.length?SB.storage.from(BUCKET).remove(c):null; };
+async function lerImagem(blob){
+  try{ return await createImageBitmap(blob,{imageOrientation:'from-image'}); }
+  catch(e){ throw new Error('Não consegui abrir esta imagem. Envie em JPG ou PNG.'); }
+}
+const paraJpeg = canvas => new Promise((ok,erro)=>canvas.toBlob(b=>b?ok(b):erro(new Error('Falha ao gerar a imagem')),'image/jpeg',0.92));
+function duracao(arquivo){
+  return new Promise(ok=>{
+    const v=document.createElement('video'), url=URL.createObjectURL(arquivo);
+    const fim=n=>{ URL.revokeObjectURL(url); ok(n); };
+    v.preload='metadata'; v.onloadedmetadata=()=>fim(v.duration); v.onerror=()=>fim(0); v.src=url;
+  });
+}
+/* foto vira JPEG com no máximo 2160 px; vídeo confere tamanho e duração */
+async function prepararMidia(arquivo){
+  if(arquivo.type.startsWith('video/')){
+    if(!['video/mp4','video/quicktime'].includes(arquivo.type)) throw new Error('Envie o vídeo em MP4 ou MOV.');
+    if(arquivo.size>MAX_BYTES) throw new Error('Vídeo com mais de 50 MB. Grave em 1080p ou corte um trecho.');
+    if(await duracao(arquivo)>61) throw new Error('Story aceita até 60 segundos.');
+    return {blob:arquivo,tipo:arquivo.type,ext:arquivo.type==='video/mp4'?'mp4':'mov',video:true};
+  }
+  const img=await lerImagem(arquivo), k=Math.min(1,2160/Math.max(img.width,img.height));
+  const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return {blob:await paraJpeg(c),tipo:'image/jpeg',ext:'jpg',video:false};
+}
+
+/* ---------- arte 1080x1920 ---------- */
+const TEMAS = {
+  karia:{fundo:['#0D1F2D','#16324A'],texto:'#F8F6F3',marca:'#B87333',nome:'KARIA GESTÃO'},
+  comunidade:{fundo:['#F8F6F3','#EFE6DC'],texto:'#0D1F2D',marca:'#B87333',nome:'COMUNIDADE K'}
+};
+function quebrar(ctx,texto,largura){
+  const linhas=[];
+  String(texto).split('\n').forEach(par=>{
+    let atual='';
+    par.split(/\s+/).filter(Boolean).forEach(p=>{
+      const tent=atual?atual+' '+p:p;
+      if(atual && ctx.measureText(tent).width>largura){ linhas.push(atual); atual=p; }
+      else atual=tent;
+    });
+    linhas.push(atual);
+  });
+  return linhas;
+}
+/* maior fonte em que o texto cabe na área */
+function ajustar(ctx,texto,largura,altura,maximo){
+  for(let t=maximo;t>=30;t-=2){
+    ctx.font=`600 ${t}px Montserrat, sans-serif`;
+    const linhas=quebrar(ctx,texto,largura);
+    if(linhas.length*t*1.35<=altura && linhas.every(l=>ctx.measureText(l).width<=largura)) return {t,linhas};
+  }
+  ctx.font='600 30px Montserrat, sans-serif';
+  return {t:30,linhas:quebrar(ctx,texto,largura)};
+}
+async function desenharArte(s,foto){
+  await Promise.all([document.fonts.load('600 60px Montserrat'),document.fonts.load('700 34px Montserrat')]).catch(()=>{});
+  const W=1080,H=1920,c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'), tema=TEMAS[s.canal];
+  x.textAlign='center'; x.textBaseline='middle';
+  const texto=(s.texto||'').trim();
+  if(foto){
+    const k=Math.max(W/foto.width,H/foto.height), w=foto.width*k, h=foto.height*k;
+    x.drawImage(foto,(W-w)/2,(H-h)/2,w,h);
+    if(texto){
+      /* com figurinha o texto sobe, para sobrar espaço embaixo */
+      const {t,linhas}=ajustar(x,texto,840,520,56), alt=linhas.length*t*1.35;
+      const topo=(s.figurinha?900:1560)-alt;
+      x.fillStyle='rgba(13,31,45,.78)'; x.beginPath(); x.roundRect(70,topo-50,940,alt+100,36); x.fill();
+      x.fillStyle='#F8F6F3';
+      linhas.forEach((l,i)=>x.fillText(l,W/2,topo+t*.68+i*t*1.35));
+    }
+  }else{
+    const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,tema.fundo[0]); g.addColorStop(1,tema.fundo[1]);
+    x.fillStyle=g; x.fillRect(0,0,W,H);
+    x.fillStyle=tema.marca; x.font='700 34px Montserrat, sans-serif'; x.fillText(tema.nome,W/2,290);
+    x.fillRect(W/2-60,335,120,6);
+    const area=s.figurinha?640:1100, centro=s.figurinha?740:960;
+    const {t,linhas}=ajustar(x,texto,880,area,78);
+    x.fillStyle=tema.texto;
+    linhas.forEach((l,i)=>x.fillText(l,W/2,centro-(linhas.length*t*1.35)/2+t*.68+i*t*1.35));
+  }
+  return paraJpeg(c);
+}
+
+/* ---------- ações ---------- */
+async function gravarStory(id,campos){
+  const {data,error}=await SB.from('karia_stories').update({...campos,updated_at:new Date().toISOString()}).eq('id',id).select().single();
+  if(error) throw error;
+  return data;
+}
+/* devolve '' se aprovou, ou o motivo de não ter aprovado */
+async function aprovar(s,perguntar){
+  if(s.formato==='video' && !s.midia_path) return 'falta o vídeo';
+  if(s.formato!=='video' && !s.midia_path){
+    if(!(s.texto||'').trim()) return 'falta o texto ou a foto';
+    if(s.formato==='foto' && !(perguntar && confirm('Este story está sem foto. Aprovar como card, só com o texto?'))) return 'falta a foto';
+  }
+  let arte=null;
+  if(s.formato!=='video'){
+    let foto=null;
+    if(s.midia_path){
+      const {data,error}=await SB.storage.from(BUCKET).download(s.midia_path);
+      if(error) throw error;
+      foto=await lerImagem(data);
+    }
+    arte=`${s.id}/arte-${Date.now()}.jpg`;
+    await enviarArquivo(arte,await desenharArte(s,foto),'image/jpeg');
+  }
+  await gravarStory(s.id,{status:'aprovado',arte_path:arte,aviso_em:null});
+  await apagarArquivos([s.arte_path]);
+  return '';
+}
+async function aprovarDia(dia){
+  const lista=mk.stories.filter(s=>s.data===dia && s.status==='rascunho' && (!mk.canal||s.canal===mk.canal));
+  let ok=0; const pulados=[];
+  for(const s of lista){
+    const motivo=await aprovar(s,false);
+    if(motivo) pulados.push(hhmm(s.horario)+' '+motivo); else ok++;
+  }
+  await carregar();
+  aviso(`${ok} aprovado${ok===1?'':'s'}${pulados.length?`, ${pulados.length} esperando foto, vídeo ou texto`:''}.`, ok?'ok':'err');
+}
+async function gerarSemana(){
+  const {data,error}=await SB.from('karia_stories_modelo').select('*').eq('canal','karia').order('dia_semana').order('ordem');
+  if(error) throw error;
+  const hoje=iso(new Date());
+  const novos=(data||[]).map(({id,dia_semana,...m})=>({...m,data:iso(soma(mk.inicio,dia_semana-1))})).filter(s=>s.data>=hoje);
+  if(!novos.length) return aviso('Não há dias futuros do roteiro nesta semana.','err');
+  const r=await SB.from('karia_stories').insert(novos);
+  if(r.error) throw r.error;
+  await carregar();
+  aviso(novos.length+' stories da KARIA criados. Ajuste os textos e aprove.');
+}
+
+/* ---------- editor ---------- */
+const opcoes = (mapa,valor,vazio) => (vazio?`<option value="">${vazio}</option>`:'')+
+  Object.entries(mapa).map(([k,v])=>`<option value="${k}"${k===valor?' selected':''}>${v}</option>`).join('');
+
+async function abrir(id){
+  const s=id?acha(id):{canal:mk.canal||'karia',data:iso(new Date()),horario:'12:00',formato:'card',texto:'',status:'rascunho'};
+  if(!s) return;
+  mk.aberto=s;
+  const novo=!s.id, aprovado=s.status==='aprovado';
+  el('mk-modal-corpo').innerHTML=`
+    <div class="modal-title"><span>${novo?'Novo story':escH(s.tema||'Story')}</span><button type="button" class="mk-x" data-acao="fechar" aria-label="Fechar">×</button></div>
+    ${s.nota?`<div class="mk-aviso">Nota do planejamento: ${escH(s.nota)}</div>`:''}
+    <div class="mk-form">
+      <label>Perfil<select class="form-control" id="mk-f-canal">${opcoes(CANAIS,s.canal)}</select></label>
+      <label>Data<input class="form-control" type="date" id="mk-f-data" value="${s.data}"></label>
+      <label>Horário<input class="form-control" type="time" id="mk-f-horario" value="${hhmm(s.horario)}"></label>
+      <label>Formato<select class="form-control" id="mk-f-formato">${opcoes(FORMATOS,s.formato)}</select></label>
+      <label>Figurinha<select class="form-control" id="mk-f-figurinha">${opcoes(FIGURINHAS,s.figurinha,'Nenhuma')}</select></label>
+      <label>Texto da figurinha<input class="form-control" id="mk-f-figtexto" value="${escH(s.figurinha_texto||'')}" placeholder="Opções da enquete ou nome do link"></label>
+      <label class="mk-largo">Texto do story (no vídeo, é o guia da fala)<textarea class="form-control" rows="4" id="mk-f-texto">${escH(s.texto||'')}</textarea></label>
+      <label class="mk-largo">Orientação de produção<textarea class="form-control" rows="2" id="mk-f-producao">${escH(s.producao||'')}</textarea></label>
+      <label class="mk-largo">Foto ou vídeo<input class="form-control" type="file" id="mk-f-arquivo" accept="image/*,video/mp4,video/quicktime"></label>
+    </div>
+    <div id="mk-previa"></div>
+    <div class="mk-acoes">
+      <button type="button" class="btn btn-primary" data-acao="salvar">Salvar</button>
+      ${!novo&&!aprovado?'<button type="button" class="btn btn-primary" data-acao="aprovar">Salvar e aprovar</button>':''}
+      ${aprovado?'<button type="button" class="btn" data-acao="desfazer">Desfazer aprovação</button>':''}
+      ${!novo&&s.status!=='publicado'?'<button type="button" class="btn" data-acao="publicado">Marcar como publicado</button>':''}
+      ${!novo&&s.status!=='pulado'?'<button type="button" class="btn" data-acao="pular">Pular</button>':''}
+      ${(s.arte_path||s.midia_path)?'<button type="button" class="btn" data-acao="baixar">Baixar arquivo</button>':''}
+      ${s.texto?'<button type="button" class="btn" data-acao="copiar">Copiar texto</button>':''}
+      ${!novo?'<button type="button" class="btn mk-perigo" data-acao="excluir">Excluir</button>':''}
+    </div>`;
+  el('mk-modal').classList.add('open');
+  const caminho=s.arte_path||s.midia_path;
+  if(caminho){
+    try{
+      const url=await urlDe(caminho);
+      if(mk.aberto!==s) return;
+      el('mk-previa').innerHTML=/\.(mp4|mov)$/.test(caminho)
+        ? `<video class="mk-previa" src="${escH(url)}" controls playsinline></video>`
+        : `<img class="mk-previa" src="${escH(url)}" alt="Prévia do story">`;
+    }catch(e){ console.warn('[MARKETING] prévia indisponível',e); }
+  }
+}
+function fechar(){ el('mk-modal').classList.remove('open'); mk.aberto=null; }
+
+async function salvar(){
+  const s=mk.aberto;
+  const v=id=>el('mk-f-'+id).value.trim();
+  const campos={canal:v('canal'),data:v('data'),horario:v('horario')||'12:00',formato:v('formato'),
+    figurinha:v('figurinha')||null,figurinha_texto:v('figtexto')||null,texto:v('texto'),producao:v('producao')||null};
+  if(!campos.data) throw new Error('Informe a data.');
+  const arquivo=el('mk-f-arquivo').files[0];
+  const midia=arquivo?await prepararMidia(arquivo):null;
+  if(midia) campos.formato=midia.video?'video':(campos.formato==='video'?'foto':campos.formato);
+
+  let atual=s;
+  if(!s.id){
+    const {data,error}=await SB.from('karia_stories').insert({...campos,ordem:9}).select().single();
+    if(error) throw error;
+    atual=data; mk.aberto=data;
+  }else{
+    const mudouConteudo=!!midia || ['canal','formato','texto','figurinha'].some(k=>(campos[k]||'')!==(s[k]||''));
+    const mudouHora=campos.data!==s.data || campos.horario.slice(0,5)!==hhmm(s.horario);
+    if(mudouConteudo){ campos.arte_path=null; if(s.status==='aprovado') campos.status='rascunho'; }
+    if(mudouConteudo||mudouHora) campos.aviso_em=null;
+    atual=await gravarStory(s.id,campos);
+    if(mudouConteudo) await apagarArquivos([s.arte_path]);
+  }
+  if(midia){
+    const caminho=`${atual.id}/midia-${Date.now()}.${midia.ext}`;
+    await enviarArquivo(caminho,midia.blob,midia.tipo);
+    const antigo=atual.midia_path;
+    atual=await gravarStory(atual.id,{midia_path:caminho});
+    await apagarArquivos([antigo]);
+  }
+  mk.aberto=atual;
+  return atual;
+}
+
+async function acaoEditor(acao){
+  const s=mk.aberto;
+  if(acao==='salvar'){ await salvar(); aviso('Story salvo.'); }
+  else if(acao==='aprovar'){
+    const atual=await salvar();
+    const motivo=await aprovar(atual,true);
+    if(motivo) throw new Error('Salvo, mas não aprovado: '+motivo+'.');
+    aviso('Aprovado. O lembrete chega no Telegram no horário.');
+  }
+  else if(acao==='desfazer'){ await gravarStory(s.id,{status:'rascunho',aviso_em:null}); aviso('Voltou para aprovação.'); }
+  else if(acao==='publicado'){ await gravarStory(s.id,{status:'publicado',publicado_em:new Date().toISOString()}); aviso('Marcado como publicado.'); }
+  else if(acao==='pular'){ await gravarStory(s.id,{status:'pulado'}); aviso('Story pulado.'); }
+  else if(acao==='excluir'){
+    if(!confirm('Excluir este story e os arquivos dele? Não dá para desfazer.')) return;
+    const {error}=await SB.from('karia_stories').delete().eq('id',s.id);
+    if(error) throw error;
+    await apagarArquivos([s.midia_path,s.arte_path]);
+    aviso('Story excluído.');
+  }
+  fechar();
+  await carregar();
+}
+
+async function clique(e){
+  const b=e.target.closest('[data-acao],[data-aba]');
+  if(!b || mk.ocupado) return;
+  if(b.dataset.aba){ mk.aba=b.dataset.aba; return pintar(); }
+  const acao=b.dataset.acao;
+  if(acao==='fechar') return fechar();
+  if(acao==='abrir') return abrir(b.dataset.id);
+  if(acao==='novo') return abrir(null);
+  if(acao==='semana'){ const n=+b.dataset.n; mk.inicio=n?soma(mk.inicio,n):segunda(new Date()); return carregar(); }
+  if(acao==='copiar'){
+    try{ await navigator.clipboard.writeText(mk.aberto.texto); aviso('Texto copiado.'); }catch(err){ aviso('Não consegui copiar.','err'); }
+    return;
+  }
+  mk.ocupado=true; b.disabled=true; document.body.classList.add('mk-esperando');
+  try{
+    if(acao==='aprovar-dia') await aprovarDia(b.dataset.dia);
+    else if(acao==='gerar') await gerarSemana();
+    else if(acao==='baixar'){
+      const s=mk.aberto, caminho=s.arte_path||s.midia_path;
+      const a=document.createElement('a');
+      a.href=await urlDe(caminho,`story-${s.data}-${hhmm(s.horario).replace(':','h')}.${caminho.split('.').pop()}`);
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    else await acaoEditor(acao);
+  }catch(err){
+    console.error('[MARKETING]',err);
+    aviso(err.message||'Não foi possível concluir.','err');
+  }finally{
+    mk.ocupado=false; b.disabled=false; document.body.classList.remove('mk-esperando');
+  }
+}
+
+window.mkAbrir=function(){
+  const raiz=el('mod-marketing');
+  if(!raiz.dataset.pronto){
+    raiz.dataset.pronto='1';
+    raiz.innerHTML=`
+      <div class="mk-barra">
+        <div class="mk-abas">
+          <button type="button" class="tab-btn" data-aba="semana">Semana</button>
+          <button type="button" class="tab-btn" data-aba="gravar">Para gravar <span id="mk-qt-gravar" class="mk-qt"></span></button>
+        </div>
+        <div id="mk-nav" class="mk-navsemana">
+          <button type="button" class="btn" data-acao="semana" data-n="-7" aria-label="Semana anterior">‹</button>
+          <button type="button" class="btn" data-acao="semana" data-n="0">Esta semana</button>
+          <button type="button" class="btn" data-acao="semana" data-n="7" aria-label="Próxima semana">›</button>
+          <strong id="mk-periodo"></strong>
+        </div>
+        <select class="form-control mk-filtro" id="mk-filtro">${opcoes(CANAIS,'','Os dois perfis')}</select>
+        <button type="button" class="btn btn-primary" data-acao="novo">+ Novo story</button>
+      </div>
+      <div id="mk-corpo"><div class="mk-vazio">Carregando…</div></div>
+      <div class="modal-overlay" id="mk-modal"><div class="modal mk-modal" id="mk-modal-corpo"></div></div>`;
+    raiz.addEventListener('click',clique);
+    el('mk-filtro').addEventListener('change',e=>{ mk.canal=e.target.value; pintar(); });
+    mk.inicio=segunda(new Date());
+  }
+  ouvir();
+  carregar();
+};
+})();
