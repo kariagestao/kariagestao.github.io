@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Material · K Controllers</title>
+<link rel="icon" type="image/png" href="/images/favicon-karia.png">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F8F6F3;color:#0D1F2D;font-family:Poppins,Arial,sans-serif;text-align:center;padding:24px}
+  h1{font-size:18px;margin:0 0 12px}
+  p{font-size:14px;margin:0 0 18px}
+  a{display:inline-block;margin:4px;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid #B87333;color:#B87333}
+  a#baixar{background:#B87333;color:#fff}
+  [hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<main>
+  <h1 id="titulo">K Controllers</h1>
+  <p id="aviso">Abrindo o material…</p>
+  <a id="baixar" hidden>Baixar</a>
+  <a href="/k-controllers/membros">Voltar para a área de membros</a>
+</main>
+<script>
+// Material publicado pelo painel: o arquivo fica fechado no Supabase e só abre para quem tem acesso.
+(async function () {
+  const aviso = document.getElementById('aviso');
+  try {
+    const sb = supabase.createClient(
+      'https://olgkcfwnbhnngpqqkppm.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sZ2tjZnduYmhubmdwcXFrcHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNzc5MDUsImV4cCI6MjEwNzc1MzkwNX0.HstBNULsu6PvvJWWF4FG0-lBeJ1OR6QrJoJs-Gyp3-M'
+    );
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return window.location.replace('/k-controllers/');
+
+    const slug = new URLSearchParams(location.search).get('m');
+    const lista = await sb.rpc('kc_biblioteca');
+    if (lista.error) throw lista.error;
+    const material = lista.data.find(m => m.slug === slug && m.disponivel);
+    if (!material) {
+      aviso.textContent = 'Este material não está disponível.';
+      return;
+    }
+
+    const arquivo = await sb.storage.from('materiais').download(material.file_path);
+    if (arquivo.error) throw arquivo.error;
+
+    if (material.file_type === 'html') {
+      const html = await arquivo.data.text();
+      document.open();
+      document.write(html);
+      document.close();
+      return;
+    }
+
+    document.getElementById('titulo').textContent = material.title;
+    aviso.textContent = 'Seu arquivo está pronto.';
+    const baixar = document.getElementById('baixar');
+    baixar.href = URL.createObjectURL(arquivo.data);
+    baixar.download = material.slug + '.' + material.file_type;
+    baixar.hidden = false;
+  } catch (e) {
+    console.error('Erro ao abrir o material:', e);
+    aviso.textContent = 'Não foi possível abrir o material. Atualize a página e tente de novo.';
+  }
+})();
+</script>
+</body>
+</html>

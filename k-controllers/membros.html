@@ -1664,18 +1664,6 @@
             </div>
           </div>
 
-          <div class="bib-card" style="opacity:.5;pointer-events:none;">
-            <span class="bib-card-tipo">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              Guia
-            </span>
-            <h4>Guia de Comunicação com Sócios</h4>
-            <p></p>
-            <div class="bib-card-acoes">
-              <span class="bib-badge-em-breve">Em breve</span>
-            </div>
-          </div>
-
         </div>
       </div>
 
@@ -1776,18 +1764,6 @@
                 Acessar
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </a>
-            </div>
-          </div>
-
-          <div class="bib-card" style="opacity:.5;pointer-events:none;">
-            <span class="bib-card-tipo">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-              Checklist
-            </span>
-            <h4>Checklist de Encerramento de Mês</h4>
-            <p></p>
-            <div class="bib-card-acoes">
-              <span class="bib-badge-em-breve">Em breve</span>
             </div>
           </div>
         </div>
@@ -1965,7 +1941,7 @@
         <div class="aula-item">
           <div class="aula-num">01</div>
           <div class="aula-info">
-            <h4>O que é ser um Controller Jurídico de verdade <span style="display:inline-block;margin-left:7px;background:#B87333;color:#fff;font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border-radius:20px;vertical-align:middle;font-family:'Montserrat',sans-serif;">Novo</span></h4>
+            <h4>O que é ser um Controller Jurídico de verdade <span data-novo-desde="2026-11-24" style="display:inline-block;margin-left:7px;background:#B87333;color:#fff;font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border-radius:20px;vertical-align:middle;font-family:'Montserrat',sans-serif;">Novo</span></h4>
             <span>Novembro 2026</span>
             <a class="aula-material-link" href="/k-controllers/biblioteca/aula-01-slides.html" data-material-nome="Slides · Aula 01 — O que é ser um Controller Jurídico de verdade" data-material-tipo="Slides de Aula">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -2512,7 +2488,8 @@
 <script src="avaliacoes.js?v=3"></script>
 <script src="preferencias.js?v=1"></script>
 <script src="sentinela.js?v=10"></script>
-<script src="curtidas.js?v=1"></script>
+<script src="curtidas.js?v=2"></script>
+<script src="materiais.js?v=1"></script>
 <script>
 
   const SUPABASE_URL = 'https://olgkcfwnbhnngpqqkppm.supabase.co';
@@ -3172,8 +3149,10 @@
       // Avisos aprovados da KA Sentinela (sem await: não atrasa a página)
       window.kaSentinela?.carregar(sb);
 
-      // Curtidas da Biblioteca (sem await: não atrasa a página)
-      window.KCCurtidas?.iniciar({ sb, userId: session.user.id });
+      // Materiais do painel e depois as curtidas (sem await: não atrasa a página)
+      Promise.resolve(window.KCMateriais?.iniciar({ sb }))
+        .catch(e => console.warn('Materiais novos não carregados:', e))
+        .then(() => window.KCCurtidas?.iniciar({ sb, userId: session.user.id }));
 
       // Carrega dados do perfil (falha silenciosamente — não bloqueia o app)
       try { await carregarPerfil(session); preencherCasoReal(); } catch(e) { console.warn('Perfil não carregado:', e); }

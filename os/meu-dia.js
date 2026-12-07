@@ -149,7 +149,7 @@ async function carregarDia(){
     SB.rpc('karia_agenda_periodo',{p_de:ini.toISOString(),p_ate:somaDias(ini,8).toISOString()}),
     md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]})
   ];
-  const [res,outlook] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8))]);
+  const [res,outlook,materiais] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8)), window.kcPendentes ? window.kcPendentes() : []]);
   if(carga!==md.carga) return;
   md.erro = res.some(r=>r.error);
   res.forEach(r=>{ if(r.error) console.error('[MEU DIA]',r.error); });
@@ -183,6 +183,10 @@ async function carregarDia(){
     if(l.status==='pago'||l.status==='recebido'){
       if(textoParaIso(l.pago_em||l.recebido_em)===hoje) feitas.push(item);
     }else if(venc && venc<=hoje) abertas.push(item);
+  });
+
+  materiais.forEach(m=>{
+    abertas.push({tipo:'kc',id:m.id,titulo:(m.pronto?'Material para aprovar':'Material sem rascunho')+' (sai '+br(m.data).slice(0,5)+'): '+m.titulo,rotulo:'K Controllers',data:m.data,mod:'kc'});
   });
 
   tar.forEach(t=>{
@@ -247,7 +251,9 @@ function festa(){
 /* ---------- abrir o item no módulo de origem ---------- */
 async function irPara(item){
   switchModule(item.mod);
-  if(item.mod==='dev'){
+  if(item.mod==='kc'){
+    await kcAbrirMaterial(item.id);
+  }else if(item.mod==='dev'){
     await devLoad();
     if(devData.some(d=>d.id===item.id)) devOpenById(item.id);
   }else if(item.mod==='crm'){
@@ -282,6 +288,7 @@ function linha(item,grupo,i){
   const atraso=!feito && item.data && item.data<hoje;
   const caixa=item.tipo==='fin'
     ? `<span class="md-box md-fixa" title="${feito?'Baixado':'Dê baixa no Financeiro'}">${feito?'✓':'$'}</span>`
+    : item.tipo==='kc' ? '<span class="md-box md-fixa" title="Aprove na K Controllers">!</span>'
     : `<button class="md-box" role="checkbox" aria-checked="${feito}" aria-label="${feito?'Reabrir':'Concluir'}: ${escH(item.titulo)}" data-acao="marcar" data-g="${grupo}" data-i="${i}">${feito?'✓':''}</button>`;
   return `<li class="md-item${feito?' md-feito':''}">${caixa}
     <button class="md-nome" ${item.mod?`data-acao="ir" data-g="${grupo}" data-i="${i}" title="Abrir este item"`:'tabindex="-1"'}>${escH(item.titulo)}</button>

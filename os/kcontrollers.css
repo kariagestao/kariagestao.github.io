@@ -1,4 +1,4 @@
-/* K Controllers: cupons */
+/* K Controllers: cupons e materiais */
 .kc-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .kc-barra p{font-size:12px;color:var(--gray);margin:0}
 .kc-cupom{display:grid;grid-template-columns:minmax(120px,1.4fr) repeat(4,minmax(0,1fr)) auto;gap:14px;align-items:center;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--green);border-radius:10px;padding:12px 16px;margin-bottom:10px;font-size:13px;color:var(--musgo)}
@@ -23,3 +23,31 @@
 @media(max-width:600px){
   .kc-cupom{grid-template-columns:1fr 1fr}
 }
+
+.kc-abas{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--gray-light)}
+.kc-aba{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;color:var(--gray);cursor:pointer}
+.kc-aba.ativa{color:var(--musgo);border-bottom-color:var(--cobre)}
+.kc-mat{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--gray-light);border-radius:10px;padding:12px 16px;margin-bottom:8px;cursor:pointer;font-family:'Poppins',sans-serif;color:var(--musgo)}
+.kc-mat:hover{background:var(--off)}
+.kc-mat-aprovar{border-left-color:var(--cobre)}
+.kc-mat-agendado,.kc-mat-noar{border-left-color:var(--green)}
+.kc-mat-data{font-size:12px;font-weight:600;min-width:78px}
+.kc-mat-info{flex:1;min-width:0;font-size:13px}
+.kc-mat-info strong{display:block;font-weight:600}
+.kc-mat-info small{font-size:11px;color:var(--gray)}
+.kc-mat-lado{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+.kc-selo{font-size:11px;font-weight:600;color:var(--gray)}
+.kc-mat-aprovar .kc-selo{color:var(--cobre)}
+.kc-mat-agendado .kc-selo,.kc-mat-noar .kc-selo{color:var(--green)}
+.kc-atraso{font-size:10px;color:var(--red)}
+.kc-mat-titulo{margin-top:22px}
+.modal.kc-mat-janela{max-width:860px}
+.kc-mat-etapa{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--off);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px}
+.kc-mat-etapa[hidden],#kc-mat-etapa .btn[hidden],#kc-mat-previa[hidden]{display:none}
+#kc-mat-previa{margin-bottom:16px}
+#kc-mat-previa iframe{display:block;width:100%;height:52vh;border:1px solid var(--gray-light);border-radius:10px;background:#fff}
+.kc-ocupado .btn{opacity:.5;pointer-events:none}
+.kc-andamento{background:var(--off);border-left:4px solid var(--cobre);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px}
+.kc-andamento[hidden],.kc-mat-ajuste[hidden],#kc-mat-etapa .btn[hidden]{display:none}
+.kc-mat-ajuste{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--gray-light)}
+.kc-mat-ajuste textarea{margin-bottom:8px}

@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="meu-dia.css?v=3">
 <link rel="stylesheet" href="marketing.css?v=3">
-<link rel="stylesheet" href="kcontrollers.css?v=1">
+<link rel="stylesheet" href="kcontrollers.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -879,11 +879,92 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
     <div class="module" id="mod-marketing"></div>
 
     <div class="module" id="mod-kc">
+      <div class="kc-abas" role="tablist">
+        <button type="button" class="kc-aba ativa" role="tab" data-kcaba="cupons">Cupons</button>
+        <button type="button" class="kc-aba" role="tab" data-kcaba="materiais">Materiais</button>
+      </div>
+      <div id="kc-painel-cupons">
       <div class="kc-barra">
         <p>Cupons usados no checkout da K Controllers.</p>
         <button type="button" class="btn btn-primary" data-kc="novo">+ Novo cupom</button>
       </div>
       <div id="kc-lista"></div>
+      </div>
+      <div id="kc-painel-materiais" hidden>
+        <div class="kc-barra">
+          <p>Os rascunhos do cronograma chegam sozinhos 5 dias antes. Você lê, aprova ou pede ajuste.</p>
+          <button type="button" class="btn btn-primary" data-mat="novo">+ Novo material</button>
+        </div>
+        <div id="kc-mat-lista"></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="kc-mat-modal">
+      <div class="modal kc-mat-janela">
+        <div class="modal-title">
+          <span id="kc-mat-titulo">Novo material</span>
+          <button type="button" class="modal-close" data-mat="fechar" aria-label="Fechar">×</button>
+        </div>
+        <div class="kc-mat-etapa" id="kc-mat-etapa">
+          <span>Situação: <strong id="kc-mat-situacao"></strong></span>
+          <span class="kc-botoes">
+            <button type="button" class="btn btn-outline btn-sm" data-mat="gerar" id="kc-mat-gerar">Escrever rascunho agora</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-mat="enviar" id="kc-mat-enviar">Enviar arquivo pronto</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-mat="tirar" id="kc-mat-tirar">Tirar do ar</button>
+            <button type="button" class="btn btn-danger btn-sm" data-mat="excluir" id="kc-mat-excluir">Excluir</button>
+            <button type="button" class="btn btn-primary" data-mat="aprovar" id="kc-mat-aprovar">✓ Aprovar</button>
+          </span>
+          <input type="file" id="kc-mat-arquivo" accept=".html,.htm,.pdf,.xlsx" hidden>
+        </div>
+        <div class="kc-erro" id="kc-mat-erro" role="alert"></div>
+        <div class="kc-andamento" id="kc-mat-andamento" role="status" hidden></div>
+        <div id="kc-mat-previa"></div>
+        <div class="kc-mat-ajuste" id="kc-mat-ajuste" hidden>
+          <label class="form-label" for="kc-mat-pedido">Quer mudar alguma coisa?</label>
+          <textarea class="form-control" id="kc-mat-pedido" rows="3" maxlength="2000" placeholder="Ex.: encurte o bloco 2 e troque o exemplo do prazo por um de audiência"></textarea>
+          <button type="button" class="btn btn-outline btn-sm" data-mat="ajustar">Pedir ajuste</button>
+        </div>
+        <form id="kc-mat-form" autocomplete="off">
+          <div class="form-group">
+            <label class="form-label" for="kc-mat-nome">Título</label>
+            <input class="form-control" id="kc-mat-nome" maxlength="150" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="kc-mat-categoria">Categoria</label>
+              <select class="form-control" id="kc-mat-categoria">
+                <option value="guias">Guia</option>
+                <option value="aulas">Material de aula</option>
+                <option value="checklists">Checklist</option>
+                <option value="modelos">Modelo</option>
+                <option value="roteiros">Roteiro</option>
+                <option value="ebooks">Ebook</option>
+                <option value="artigos">Artigo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="kc-mat-data">Publicar em</label>
+              <input class="form-control" id="kc-mat-data" type="date" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="kc-mat-descricao">Descrição que aparece no cartão</label>
+            <textarea class="form-control" id="kc-mat-descricao" rows="2" maxlength="400"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="kc-mat-autoria">Autoria (opcional, para Experts)</label>
+            <input class="form-control" id="kc-mat-autoria" maxlength="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="kc-mat-texto">Texto da Expert (opcional: o rascunho é montado em cima dele)</label>
+            <textarea class="form-control" id="kc-mat-texto" rows="4" maxlength="40000"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-mat="fechar">Fechar</button>
+            <button type="submit" class="btn btn-outline" id="kc-mat-salvar">Salvar dados</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div class="modal-overlay" id="kc-modal">
@@ -2121,7 +2202,7 @@ const modTitles={
   crm:['Comercial CRM','Pipeline de clientes'],
   pessoas:['Pessoas','Colaboradores, fornecedores e usuários do sistema'],
   marketing:['Marketing','Stories da KARIA Gestão e da Comunidade K'],
-  kc:['K Controllers','Cupons de desconto'],
+  kc:['K Controllers','Cupons e materiais'],
   dev:['Desenvolvimento','Pipeline de projetos e melhorias da KARIA Gestão'],
   linzmeyer:['Op. Linzmeyer','Controle de prazos e publicações'],
   config:['Configurações','Base de conhecimento da karIA']
@@ -7542,9 +7623,10 @@ async function kariaEnviar(){
   }
 }
 </script>
-<script src="meu-dia.js?v=4"></script>
+<script src="meu-dia.js?v=5"></script>
 <script src="marketing.js?v=4"></script>
-<script src="kcontrollers.js?v=1"></script>
+<script src="kcontrollers.js?v=3"></script>
+<script src="kcontrollers-materiais.js?v=2"></script>
 <script src="roteiro.js"></script>
 <script src="conferencia.js?v=4"></script>
 </body>

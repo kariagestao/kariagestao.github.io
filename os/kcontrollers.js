@@ -1,4 +1,4 @@
-/* ========= K CONTROLLERS — cupons (DEV-019) ========= */
+/* ========= K CONTROLLERS — abas e cupons (DEV-019) ========= */
 (function(){
 'use strict';
 
@@ -6,7 +6,7 @@ const ENDERECO = 'https://k-controllers-webhook.kariagestao25.workers.dev/admin/
 const ADMIN = 'nathalya@kariagestao.com';   // só mostra o menu; quem barra de verdade é o Worker
 const MENSALIDADE = 49.90;                  // igual a VALOR_ASSINATURA no Worker
 
-const kc = { cupons:[], editando:null, ocupado:false };
+const kc = { cupons:[], editando:null, ocupado:false, aba:'cupons' };
 const el = id => document.getElementById(id);
 const reais = v => Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const diaBR = t => new Date(t).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
@@ -144,6 +144,21 @@ async function alternar(cupom){
 }
 
 /* ---------- ligação com o OS ---------- */
+function mostrarAba(nome){
+  kc.aba = nome;
+  document.querySelectorAll('[data-kcaba]').forEach(b=>{
+    const ativa = b.dataset.kcaba===nome;
+    b.classList.toggle('ativa',ativa);
+    b.setAttribute('aria-selected',ativa);
+  });
+  el('kc-painel-cupons').hidden = nome!=='cupons';
+  el('kc-painel-materiais').hidden = nome!=='materiais';
+  return nome==='materiais' ? kcMateriaisAbrir() : carregar();
+}
+document.addEventListener('click',e=>{
+  const aba = e.target.closest('[data-kcaba]');
+  if(aba) mostrarAba(aba.dataset.kcaba);
+});
 document.addEventListener('click',e=>{
   const botao = e.target.closest('[data-kc]');
   if(!botao) return;
@@ -159,8 +174,10 @@ document.addEventListener('click',e=>{
 el('kc-form').addEventListener('submit',salvar);
 el('kc-form').addEventListener('input',previa);
 
-window.kcAbrir = carregar;
+window.kcAbrir = () => mostrarAba(kc.aba);
+window.kcAbrirMaterial = id => { kc.aba='materiais'; mostrarAba('materiais'); return kcMateriaisMostrar(id); };
+window.kcEhAdmin = user => (user?.email||'').toLowerCase()===ADMIN;
 window.kcIniciar = user => {
-  el('nav-kc').style.display = (user?.email||'').toLowerCase()===ADMIN ? '' : 'none';
+  el('nav-kc').style.display = kcEhAdmin(user) ? '' : 'none';
 };
 })();
