@@ -10,6 +10,7 @@
 <title>KARIA OS</title>
 <link rel="icon" type="image/png" href="/images/favicon-karia.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="meu-dia.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -551,7 +552,10 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
     </div>
     <nav class="sidebar-nav">
       <div class="nav-section">Principal</div>
-      <div class="nav-item active" id="nav-financeiro" onclick="switchModule('financeiro',this)">
+      <div class="nav-item active" id="nav-meudia" onclick="switchModule('meudia',this)">
+        <span class="icon">☀️</span> <span>Meu dia</span>
+      </div>
+      <div class="nav-item" id="nav-financeiro" onclick="switchModule('financeiro',this)">
         <span class="icon">💰</span> <span>Financeiro</span>
       </div>
       <div class="nav-item" id="nav-crm" onclick="switchModule('crm',this)">
@@ -565,6 +569,9 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       </div>
       <div class="nav-item" id="nav-config" onclick="switchModule('config',this)" style="display:none">
         <span class="icon">⚙️</span> <span>Configurações</span>
+      </div>
+      <div class="nav-item" id="nav-perfil" onclick="switchModule('perfil',this)">
+        <span class="icon">👤</span> <span>Meu perfil</span>
       </div>
       <div class="nav-group-label open" onclick="toggleNavGroup(this)" id="grp-operacao">
         <div class="nav-section">Operação Clientes</div>
@@ -588,14 +595,68 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <button class="hamburger" id="hamburger" onclick="toggleSidebar()">
           <span></span><span></span><span></span>
         </button>
-        <div class="top-bar-title" id="topBarTitle">Financeiro</div>
-        <div class="top-bar-sub" id="topBarSub">Visão geral das finanças</div>
+        <div class="top-bar-title" id="topBarTitle">Meu dia</div>
+        <div class="top-bar-sub" id="topBarSub">Seu resumo de hoje</div>
       </div>
       <div class="db-status" id="dbStatus">● Conectado</div>
     </div>
 
+    <!-- ===== MÓDULO MEU DIA ===== -->
+    <div class="module active" id="mod-meudia">
+      <div class="md-wrap">
+        <div class="md-hero" id="md-hero"></div>
+        <div id="md-avisos"></div>
+        <div class="md-grade">
+          <div>
+            <div class="md-cartao">
+              <div class="md-titulo">Checklist de hoje <small id="md-conta"></small></div>
+              <ul class="md-lista" id="md-lista"><li class="md-vazio">Carregando seu dia...</li></ul>
+              <div class="md-nova">
+                <input class="form-control" id="md-nova" maxlength="200" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje">
+                <button class="btn btn-primary" data-acao="nova">Adicionar</button>
+              </div>
+            </div>
+            <div class="md-cartao" id="md-prox-cartao" style="display:none">
+              <div class="md-titulo">No radar <small>em andamento e próximos 7 dias</small></div>
+              <ul class="md-lista" id="md-prox"></ul>
+            </div>
+          </div>
+          <div>
+            <div class="md-cartao">
+              <div class="md-titulo">Agenda</div>
+              <div id="md-agenda"></div>
+            </div>
+            <div class="md-cartao md-story">
+              <div class="md-titulo" style="justify-content:center">Meu dia nos stories</div>
+              <p>Só saudação, foto e números. Sem nome de cliente nem valores.</p>
+              <button class="btn btn-primary" data-acao="story" style="background:#B87333">Criar imagem</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MÓDULO MEU PERFIL ===== -->
+    <div class="module" id="mod-perfil">
+      <div class="md-cartao pf-cartao">
+        <div class="pf-topo">
+          <div id="pf-foto"></div>
+          <div>
+            <label class="btn btn-primary" for="pf-arquivo">Escolher foto</label>
+            <input type="file" id="pf-arquivo" accept="image/*" style="display:none">
+            <button class="btn" onclick="mdPerfilRemoverFoto()">Remover</button>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label" for="pf-nome">Como quer ser chamado(a)</label><input class="form-control" id="pf-nome" maxlength="80"></div>
+        <div class="form-group"><label class="form-label" for="pf-cargo">Cargo</label><input class="form-control" id="pf-cargo" maxlength="80"></div>
+        <div class="form-group"><label class="form-label" for="pf-frase">Minha frase (opcional, substitui a frase do dia)</label><input class="form-control" id="pf-frase" maxlength="140"></div>
+        <div class="form-group"><label class="form-label" for="pf-email">E-mail de acesso</label><input class="form-control" id="pf-email" readonly style="background:#f5f5f5;color:#888"></div>
+        <button class="btn btn-primary" onclick="mdPerfilSalvar()">Salvar perfil</button>
+      </div>
+    </div>
+
     <!-- ===== MÓDULO FINANCEIRO ===== -->
-    <div class="module active" id="mod-financeiro">
+    <div class="module" id="mod-financeiro">
       <div class="tabs-bar">
         <button class="tab-btn active" onclick="showTab('painel',this)">Painel</button>
         <button class="tab-btn" onclick="showTab('transacoes',this)">Transações</button>
@@ -1972,10 +2033,7 @@ function showApp(user){
   document.getElementById('app').style.display='block';
   document.getElementById('sidebarUser').textContent=user.email;
   document.getElementById('dbStatus').textContent='● Conectado';
-  // tenta mostrar nome no lugar do e-mail
-  SB.from('karia_contatos').select('nome').eq('user_id_vinculado', user.id).eq('is_usuario', true).limit(1).then(({data})=>{
-    if(data&&data[0]?.nome) document.getElementById('sidebarUser').textContent=data[0].nome;
-  });
+  mdIniciar();
   carregarDados().then(()=>{ initFinanceiro(); });
   cntLoad().then(()=>{ pipLoad(); pipCarregarUsuarios(); });
   linzInit();
@@ -1988,18 +2046,13 @@ function showApp(user){
       document.getElementById('nav-config').style.display = '';
     }
   });
-  // restaura último módulo visitado
-  try{
-    const lastMod=localStorage.getItem('kariaModule');
-    if(lastMod && document.getElementById('mod-'+lastMod)){
-      switchModule(lastMod);
-    }
-  }catch(e){}
 }
 
 /* ========= SIDEBAR ========= */
-let _curMod='financeiro';
+let _curMod='meudia';
 const modTitles={
+  meudia:['Meu dia','Seu resumo de hoje'],
+  perfil:['Meu perfil','Sua foto e seus dados no OS'],
   financeiro:['Financeiro','Visão geral das finanças'],
   crm:['Comercial CRM','Pipeline de clientes'],
   pessoas:['Pessoas','Colaboradores, fornecedores e usuários do sistema'],
@@ -2016,8 +2069,9 @@ function switchModule(mod,el){
   _curMod=mod;
   document.getElementById('topBarTitle').textContent=modTitles[mod]?.[0]||mod;
   document.getElementById('topBarSub').textContent=modTitles[mod]?.[1]||'';
-  try{ localStorage.setItem('kariaModule', mod); }catch(e){}
   closeSidebar();
+  if(mod==='meudia') mdAbrir();
+  if(mod==='perfil') mdPerfilAbrir();
   if(mod==='linzmeyer') linzInit();
   if(mod==='pessoas') cntLoad();
   if(mod==='dev') devLoad();
@@ -7420,6 +7474,7 @@ async function kariaEnviar(){
   }
 }
 </script>
+<script src="meu-dia.js?v=1"></script>
 <script src="roteiro.js"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
