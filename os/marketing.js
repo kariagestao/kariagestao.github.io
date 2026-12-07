@@ -255,11 +255,14 @@ async function gerarSemana(){
 const ASSUNTOS=['retrato','notebook','mesa','café','caderno','agenda','livro','reunião','evento','equipe','natal'];
 const PISTAS={'café':/caf[eé]/,caderno:/caderno|anota|bloco|estud/,agenda:/agenda|calend[aá]rio|checklist|lista de tarefas/,mesa:/mesa|ambiente/,
   notebook:/notebook|computador|an[aá]lise/,livro:/livro/,retrato:/nathalya|institucional/,'reunião':/reuni[aã]o|conversa|aula/,natal:/natal/};
-/* o que a orientação de produção pede; telas, convidadas e reposts não saem do acervo */
+/* o que a orientação de produção pede; cena real, telas, modelos, convidadas e reposts não saem do acervo.
+   Sem assunto definido ("Foto + frase"), vale uma foto de ambiente. */
 function assuntosDe(s){
   const t=String(s.producao||'').toLowerCase().replace(/sem necessidade de mostrar nathalya/,'');
-  if(/expert|convidada|tela|área de membros|repost/.test(t)) return [];
-  return Object.keys(PISTAS).filter(a=>PISTAS[a].test(t));
+  if(/expert|convidada|tela|área de membros|repost|bastidor|cena real|modelo|credenciais|autorizad/.test(t)) return [];
+  const achou=Object.keys(PISTAS).filter(a=>PISTAS[a].test(t));
+  if(achou.includes('natal')) return ['natal'];
+  return achou.length?achou:['mesa','café','caderno','livro'];
 }
 async function carregarAcervo(){
   const [a,u]=await Promise.all([
@@ -334,7 +337,11 @@ async function usarDoAcervo(s,f){
 async function preencherFotos(){
   await carregarAcervo();
   const hoje=iso(new Date());
-  const lista=mk.stories.filter(s=>s.formato==='foto' && s.status==='rascunho' && !s.midia_path && s.data>=hoje && (!mk.canal||s.canal===mk.canal));
+  /* preenche tudo daqui para a frente, não só a semana na tela */
+  let busca=SB.from('karia_stories').select('*').eq('formato','foto').eq('status','rascunho').is('midia_path',null).gte('data',hoje);
+  if(mk.canal) busca=busca.eq('canal',mk.canal);
+  const {data:lista,error}=await busca.order('data').order('ordem');
+  if(error) throw error;
   const aprovadas=mk.acervo.filter(f=>f.aprovado);
   let n=0; const faltam=new Set();
   for(const s of lista){
@@ -346,8 +353,8 @@ async function preencherFotos(){
   }
   await carregar();
   const semFoto=lista.length-n;
-  aviso(!lista.length?'Nenhum story desta semana está esperando foto.'
-    :`${n} preenchido${n===1?'':'s'}${semFoto?`, ${semFoto} sem foto que combine${faltam.size?` (faltam: ${[...faltam].join(', ')})`:''}`:''}. Confira em Ver artes.`, n?'ok':'err');
+  aviso(!lista.length?'Nenhum story está esperando foto.'
+    :`${n} preenchido${n===1?'':'s'}${semFoto?`, ${semFoto} que precisam de uma foto sua${faltam.size?` (faltam: ${[...faltam].join(', ')})`:''}`:''}. Confira em Ver artes.`, n?'ok':'err');
 }
 async function mostrarEscolha(){
   await carregarAcervo();
