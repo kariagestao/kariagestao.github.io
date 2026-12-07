@@ -7,7 +7,7 @@
 <title>KARIA OS</title>
 <link rel="icon" type="image/png" href="/images/favicon-karia.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="meu-dia.css?v=2">
+<link rel="stylesheet" href="meu-dia.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -2034,7 +2034,7 @@ function showApp(user){
   document.getElementById('sidebarUser').textContent=user.email;
   document.getElementById('dbStatus').textContent='● Conectado';
   mdIniciar();
-  carregarDados().then(()=>{ initFinanceiro(); });
+  window.finPronto=carregarDados().then(()=>{ initFinanceiro(); });
   cntLoad().then(()=>{ pipLoad(); pipCarregarUsuarios(); });
   linzInit();
   // mostra botão karIA e verifica admin
@@ -2541,7 +2541,7 @@ function renderTransacoes() {
   const slice=list.slice((pgTx-1)*PP,pgTx*PP);
   document.getElementById('tabelaTx').innerHTML=slice.length
     ? slice.map(r=>`
-      <tr class="${r._hist?'hist-row':''}">
+      <tr class="${r._hist?'hist-row':''}" data-id="${r.id}">
         <td style="white-space:nowrap;font-size:12px">
           <div style="color:var(--cinza)">${r.data}</div>
           ${(r.dataPagamento&&r.dataPagamento!==r.data)?`<div style="color:var(--verde);font-size:11px">💳 ${r.dataPagamento}</div>`:''}
@@ -2576,7 +2576,7 @@ function renderTransacoes() {
           <button class="btn" style="background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE" onclick="editarLanc('${r.id}',false)">✎ Editar</button>
           <button class="btn btn-danger" onclick="excluirLanc('${r.id}')">✕ Excluir</button>`;
         const temValorDif=r.valorPago!=null&&Math.abs(r.valorPago)!==Math.abs(r.valor);
-        return `<div class="tx-card ${tipoClass}">
+        return `<div class="tx-card ${tipoClass}" data-id="${r.id}">
           <div class="tx-card-top">
             <div class="tx-card-desc">${r.desc}${r.recorrente?' <span class="tag-mensal">↻</span>':''}</div>
             <div class="tx-card-valor ${isEnt?'valor-pos':'valor-neg'}">
@@ -7474,7 +7474,7 @@ async function kariaEnviar(){
   }
 }
 </script>
-<script src="meu-dia.js?v=3"></script>
+<script src="meu-dia.js?v=4"></script>
 <script src="roteiro.js"></script>
 <script src="conferencia.js?v=4"></script>
 </body>

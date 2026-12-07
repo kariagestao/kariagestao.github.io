@@ -69,3 +69,6 @@ body.sidebar-collapsed .md-eu span:not(.md-mini){display:none}
   .md-anel{width:70px;height:70px;margin-left:auto}
 }
 @media (prefers-reduced-motion:reduce){.md-astro,.md-brilho{animation:none}}
+/* item aberto a partir do Meu dia */
+tr.md-destaque td{background:#FDF1D6!important}
+.tx-card.md-destaque{outline:3px solid #B87333;outline-offset:2px}

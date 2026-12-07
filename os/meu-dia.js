@@ -244,6 +244,37 @@ function festa(){
   }
 }
 
+/* ---------- abrir o item no módulo de origem ---------- */
+async function irPara(item){
+  switchModule(item.mod);
+  if(item.mod==='dev'){
+    await devLoad();
+    if(devData.some(d=>d.id===item.id)) devOpenById(item.id);
+  }else if(item.mod==='crm'){
+    if(!pipData.some(p=>p.id===item.id)) await pipLoad();
+    if(pipData.some(p=>p.id===item.id)) pipOpenModal(item.id);
+  }else if(item.mod==='financeiro'){
+    await window.finPronto;
+    await mostrarLancamento(item.id);
+  }
+}
+/* abre Transações no mês do lançamento, sem os filtros salvos, na página onde ele está */
+async function mostrarLancamento(id){
+  if(!lancamentos.some(l=>l.id===id)) await carregarDados();
+  const l=lancamentos.find(x=>x.id===id);
+  if(!l){ showToast('Lançamento não encontrado no Financeiro','err'); return; }
+  atualizaFiltroMes();
+  ['filtroTxTipo','filtroTxStatus','filtroTxCat','filtroTxConta','txBusca'].forEach(c=>document.getElementById(c).value='');
+  document.getElementById('filtroTxMes').value=getMesAno(l.vencimento);
+  pgTx=1;
+  showTab('transacoes');
+  const achar=()=>[...document.querySelectorAll('#tab-transacoes [data-id="'+CSS.escape(id)+'"]')];
+  for(let pagina=2; !achar().length && pagina<=50; pagina++){ pgTx=pagina; renderTransacoes(); }
+  const alvos=achar();
+  alvos.forEach(a=>a.classList.add('md-destaque'));
+  alvos.find(a=>a.offsetParent)?.scrollIntoView({block:'center'});
+}
+
 /* ---------- tela ---------- */
 const lista = grupo => ({a:md.abertas,f:md.feitas,p:md.proximas})[grupo];
 function linha(item,grupo,i){
@@ -253,7 +284,7 @@ function linha(item,grupo,i){
     ? `<span class="md-box md-fixa" title="${feito?'Baixado':'Dê baixa no Financeiro'}">${feito?'✓':'$'}</span>`
     : `<button class="md-box" role="checkbox" aria-checked="${feito}" aria-label="${feito?'Reabrir':'Concluir'}: ${escH(item.titulo)}" data-acao="marcar" data-g="${grupo}" data-i="${i}">${feito?'✓':''}</button>`;
   return `<li class="md-item${feito?' md-feito':''}">${caixa}
-    <button class="md-nome" ${item.mod?`data-acao="abrir" data-mod="${item.mod}" title="Abrir no módulo"`:'tabindex="-1"'}>${escH(item.titulo)}</button>
+    <button class="md-nome" ${item.mod?`data-acao="ir" data-g="${grupo}" data-i="${i}" title="Abrir este item"`:'tabindex="-1"'}>${escH(item.titulo)}</button>
     ${atraso?`<span class="md-tag md-atraso">atrasada · ${br(item.data)}</span>`:grupo==='p'&&item.data?`<span class="md-tag">${br(item.data)}</span>`:''}
     <span class="md-tag">${item.rotulo}</span>
     ${item.tipo==='tarefa'?`<button class="md-x" data-acao="apagar" data-id="${item.id}" aria-label="Apagar tarefa">×</button>`:''}</li>`;
@@ -381,6 +412,7 @@ function aoClicar(e){
     if(item){ b.disabled=true; marcar(item,b.dataset.g!=='f'); }
   }
   else if(a==='abrir') switchModule(b.dataset.mod);
+  else if(a==='ir'){ const item=lista(b.dataset.g)[+b.dataset.i]; if(item) irPara(item); }
   else if(a==='apagar') apagarTarefa(b.dataset.id);
   else if(a==='nova') novaTarefa();
   else if(a==='recolher') alternar(b.dataset.c);
