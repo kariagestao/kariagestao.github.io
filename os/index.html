@@ -2265,11 +2265,19 @@ async function carregarDados() {
   metaReserva = meta ? parseFloat(meta.valor) : 0;
 }
 
-async function salvarLancamento(l) { await SB.from('karia_lancamentos').upsert(lancToRow(l)); }
-async function deletarLancamento(id) { await SB.from('karia_lancamentos').delete().eq('id', id); }
-async function salvarMovRes(m) { await SB.from('karia_reserva').upsert(resToRow(m)); }
-async function deletarMovRes(id) { await SB.from('karia_reserva').delete().eq('id', id); }
-async function salvarMeta() { await SB.from('karia_config').upsert({ chave:'metaReserva', valor: String(metaReserva) }); }
+// O Supabase não lança exceção quando a gravação falha: sem este aviso a tela parece ter salvo
+let _avisoSalvarTimer;
+function avisarSeNaoSalvou({ error }) {
+  if (!error) return;
+  console.error('Financeiro: falha ao salvar', error);
+  clearTimeout(_avisoSalvarTimer); // várias falhas juntas (recorrências) viram um aviso só
+  _avisoSalvarTimer = setTimeout(() => alert('⚠️ NÃO FOI SALVO no banco.\n\nA alteração aparece na tela, mas vai se perder ao atualizar a página. Atualize, confira e tente de novo.\n\nDetalhe: ' + error.message), 500);
+}
+async function salvarLancamento(l) { avisarSeNaoSalvou(await SB.from('karia_lancamentos').upsert(lancToRow(l))); }
+async function deletarLancamento(id) { avisarSeNaoSalvou(await SB.from('karia_lancamentos').delete().eq('id', id)); }
+async function salvarMovRes(m) { avisarSeNaoSalvou(await SB.from('karia_reserva').upsert(resToRow(m))); }
+async function deletarMovRes(id) { avisarSeNaoSalvou(await SB.from('karia_reserva').delete().eq('id', id)); }
+async function salvarMeta() { avisarSeNaoSalvou(await SB.from('karia_config').upsert({ chave:'metaReserva', valor: String(metaReserva) })); }
 
 // Helpers
 let valoresOcultos = localStorage.getItem('kariaValoresOcultos') === 'true';
