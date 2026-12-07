@@ -85,6 +85,45 @@ function cenario(agora){
     <path d="M0 168 Q180 135 360 165 T600 158 V180 H0Z" fill="#0D1F2D" opacity=".55"/></svg>`;
 }
 
+/* ---------- agenda: Outlook + Cal.com, sem duplicar ---------- */
+const outlookCache={dia:'',em:0,resposta:null};
+/* a função consulta a Microsoft: guarda o resultado por 5 minutos */
+async function lerOutlook(de,ate){
+  const dia=isoDe(de);
+  if(outlookCache.dia===dia && Date.now()-outlookCache.em<300000) return outlookCache.resposta;
+  let resposta={situacao:'indisponivel',eventos:[]};
+  try{
+    const {data,error}=await SB.functions.invoke('os-agenda',{body:{de:de.toISOString(),ate:ate.toISOString()}});
+    if(!error && data?.eventos) resposta=data;
+  }catch(e){ console.warn('[MEU DIA] agenda do Outlook indisponível',e); }
+  Object.assign(outlookCache,{dia,em:Date.now(),resposta});
+  return resposta;
+}
+const chaveLink = u => { if(!/^https:/.test(u||'')) return ''; let s=u; try{ s=decodeURIComponent(u); }catch(e){} return s.split('?')[0].toLowerCase(); };
+const semAcento = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* é a mesma reunião: mesmo link do Teams ou, no mesmo horário, a mesma pessoa */
+function mesmaReuniao(cal,ev){
+  const perto=Math.abs(new Date(cal.inicio)-new Date(ev.inicio))<60000;
+  const a=chaveLink(cal.meeting_url), b=chaveLink(ev.link);
+  if(a && b && a===b) return perto;
+  const quem=semAcento(cal.nome).split(/\s+/)[0];
+  return perto && quem.length>2 && semAcento(ev.nome+' '+ev.participantes).includes(quem);
+}
+function juntarAgenda(cal,eventos){
+  const usadas=new Set();
+  const itens=cal.map(r=>{
+    const par=eventos.find(e=>!usadas.has(e)&&mesmaReuniao(r,e));
+    if(par) usadas.add(par);
+    return {inicio:r.inicio,nome:r.nome,link:r.meeting_url||par?.link};
+  });
+  eventos.forEach(e=>{
+    if(usadas.has(e)) return;
+    /* dia inteiro vem como data pura: fixa no dia local, sem deslocar pelo fuso */
+    itens.push({inicio:e.dia_inteiro?e.inicio.slice(0,10)+'T00:00:00':e.inicio,nome:e.nome,link:e.link,diaInteiro:e.dia_inteiro});
+  });
+  return itens.sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
+}
+
 /* ---------- carga dos dados ---------- */
 async function carregarPerfil(){
   const [p,c] = await Promise.all([
@@ -110,7 +149,7 @@ async function carregarDia(){
     SB.rpc('karia_agenda_periodo',{p_de:ini.toISOString(),p_ate:somaDias(ini,8).toISOString()}),
     md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]})
   ];
-  const res = await Promise.all(pedidos);
+  const [res,outlook] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8))]);
   if(carga!==md.carga) return;
   md.erro = res.some(r=>r.error);
   res.forEach(r=>{ if(r.error) console.error('[MEU DIA]',r.error); });
@@ -154,7 +193,7 @@ async function carregarDia(){
 
   const porData=(a,b)=>(a.data||'9999').localeCompare(b.data||'9999')||a.titulo.localeCompare(b.titulo);
   md.abertas=abertas.sort(porData); md.proximas=proximas.sort(porData); md.feitas=feitas.sort(porData);
-  md.agenda=age; md.pronto=true;
+  md.agenda=juntarAgenda(age,outlook.eventos); md.outlook=outlook.situacao; md.pronto=true;
   pintar();
 }
 
@@ -223,9 +262,11 @@ function htmlAgenda(){
   const hoje=hojeIso(), hora=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const itens=md.agenda.map(r=>({...r,d:new Date(r.inicio)}));
   const doDia=itens.filter(r=>isoDe(r.d)===hoje), depois=itens.filter(r=>isoDe(r.d)>hoje).slice(0,3);
-  const li=(r,comData)=>`<li><b>${comData?r.d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ':''}${hora(r.d)}</b> ${escH(r.nome||'Reunião')}${/^https:\/\//.test(r.meeting_url||'')&&!comData?` <a href="${escH(r.meeting_url)}" target="_blank" rel="noopener">Entrar</a>`:''}</li>`;
-  return `${doDia.length?`<ul class="md-agenda">${doDia.map(r=>li(r)).join('')}</ul>`:'<p class="md-vazio">Nenhuma reunião do Cal.com hoje.</p>'}
-    ${depois.length?`<div class="md-sub">Próximas</div><ul class="md-agenda">${depois.map(r=>li(r,true)).join('')}</ul>`:''}`;
+  const li=(r,comData)=>`<li><b>${comData?r.d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ':''}${r.diaInteiro?'Dia todo':hora(r.d)}</b> ${escH(r.nome||'Reunião')}${/^https:\/\//.test(r.link||'')&&!comData?` <a href="${escH(r.link)}" target="_blank" rel="noopener">Entrar</a>`:''}</li>`;
+  const falta={sem_permissao:'Agenda do Outlook aguardando liberação na Microsoft.',indisponivel:'Não consegui ler o Outlook agora: aparecem só as reuniões do Cal.com.',parcial:'Uma das agendas do Outlook não carregou.'}[md.outlook];
+  return `${doDia.length?`<ul class="md-agenda">${doDia.map(r=>li(r)).join('')}</ul>`:'<p class="md-vazio">Nada agendado para hoje.</p>'}
+    ${depois.length?`<div class="md-sub">Próximas</div><ul class="md-agenda">${depois.map(r=>li(r,true)).join('')}</ul>`:''}
+    ${falta?`<div class="md-sub">${falta}</div>`:''}`;
 }
 function placar(){
   const feitas=md.feitas.length, total=feitas+md.abertas.length;
