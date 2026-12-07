@@ -454,6 +454,7 @@ window.mdIniciar = async function(){
     document.getElementById('pf-arquivo').addEventListener('change',escolherFoto);
   }
   pintarRecolhidos();
+  window.calendarioKaria?.iniciar();
   await carregarPerfil();
   pintar();
   await carregarDia();

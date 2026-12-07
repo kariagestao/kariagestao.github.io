@@ -1,0 +1,113 @@
+/* Calendário institucional: mesmas cores do PDF de 2026 */
+:root{--cal-navy:#0D1F2D;--cal-cobre:#B87333;--cal-papel:#D4D4D4}
+.cal-t-feriado{background:#FF5757}.cal-t-emenda{background:#FF914D}.cal-t-retorno{background:#7ED957}.cal-t-aniversario{background:#E2A9F1}.cal-t-externo{background:#8C52FF;color:#fff}
+.cal-p-inst i{background:var(--cal-navy)}.cal-p-equipe{--c:#0F8B8D}.cal-p-clientes{--c:#B87333}.cal-p-kc{--c:#2F5DA8}
+i.cal-p-equipe,i.cal-p-clientes,i.cal-p-kc,.cal-p-equipe i,.cal-p-clientes i,.cal-p-kc i{background:var(--c)}
+
+.cal-fundo{position:fixed;inset:0;background:rgba(13,31,45,.6);z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px}
+.cal-fundo[hidden]{display:none}
+.cal-janela{background:#F8F6F3;border-radius:16px;width:min(1120px,100%);height:min(820px,100%);display:flex;flex-direction:column;overflow:hidden;color:var(--cal-navy);font-family:'Poppins',sans-serif}
+.cal-janela button{font-family:inherit;cursor:pointer}
+.cal-janela header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;background:var(--cal-navy);color:#fff}
+.cal-janela h2{font-family:'Montserrat',sans-serif;font-size:17px;margin-right:auto}
+.cal-janela h2 span{color:var(--cal-cobre);font-style:italic}
+.cal-janela h2 button{background:none;border:0;color:#fff;font-size:20px;padding:0 8px}
+.cal-janela h2 button:disabled{opacity:.25;cursor:default}
+.cal-janela nav{display:flex;gap:4px}
+.cal-janela nav button{background:none;border:0;color:#cfd6dd;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600}
+.cal-janela nav button.ativa{background:var(--cal-cobre);color:#fff}
+.cal-fechar{background:none;border:0;color:#fff;font-size:26px;line-height:1}
+.cal-btn{background:var(--cal-cobre);color:#fff;border:1px solid var(--cal-cobre);border-radius:7px;padding:6px 14px;font-size:12px;font-weight:500}
+.cal-btn.contorno{background:none;color:#fff}
+.cal-link{background:none;border:0;color:var(--cal-cobre);font-size:12px;font-weight:600}
+.cal-link.perigo{color:#A32D2D;margin-left:auto}
+.cal-filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 20px;border-bottom:1px solid #e3ded7;background:#fff}
+.cal-filtros>button{display:flex;align-items:center;gap:6px;border:1px solid #d8d2ca;background:#fff;color:#8a8a8a;border-radius:20px;padding:4px 12px;font-size:12px}
+.cal-filtros>button i{width:9px;height:9px;border-radius:50%;opacity:.3}
+.cal-filtros>button.ligada{color:var(--cal-navy);border-color:var(--cal-navy)}
+.cal-filtros>button.ligada i{opacity:1}
+.cal-chaves{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto;font-size:10.5px;color:#666}
+.cal-chaves span{display:flex;align-items:center;gap:4px}
+.cal-chaves i{width:10px;height:10px;border-radius:2px}
+.cal-corpo{flex:1;overflow:auto;padding:18px 20px}
+
+.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:var(--cal-papel);text-align:center}
+.cal-grade>b{background:var(--cal-navy);color:#fff;font-size:11px;padding:4px 0}
+.cal-dia{position:relative;border:0;background:none;color:var(--cal-navy);font-size:12px;padding:5px 0 8px;line-height:1.2}
+.cal-dia.cal-fds{color:var(--cal-cobre)}
+.cal-dia[class*="cal-t-"].cal-fds{color:var(--cal-navy)}
+.cal-dia.cal-t-feriado{background:#FF5757}.cal-dia.cal-t-emenda{background:#FF914D}.cal-dia.cal-t-retorno{background:#7ED957}.cal-dia.cal-t-aniversario{background:#E2A9F1}.cal-dia.cal-t-externo{background:#8C52FF;color:#fff}
+.cal-dia.cal-sel{outline:2px solid var(--cal-navy);outline-offset:-2px}
+.cal-dia.cal-hoje{font-weight:700;text-decoration:underline}
+.cal-dia em{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:2px}
+.cal-dia em i{width:5px;height:5px;border-radius:50%;outline:1px solid #fff}
+
+.cal-ano{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.cal-nome{display:block;width:100%;background:none;border:0;font-family:'Montserrat',sans-serif;font-size:13px;text-transform:uppercase;color:var(--cal-navy);margin-bottom:5px;text-align:center}
+.cal-janela button.cal-nome:hover{color:var(--cal-cobre)}
+
+.cal-mes{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+.cal-folha{background:var(--cal-papel);border-radius:12px;padding:18px}
+.cal-folha h3{font-family:'Montserrat',sans-serif;font-weight:400;font-size:28px;text-transform:uppercase;text-align:center}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-nav button{background:none;border:0;font-size:26px;color:var(--cal-cobre)}
+.cal-folha .cal-dia{font-size:15px;padding:10px 0 12px}
+.cal-legenda{margin-top:14px;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;line-height:1.7}
+.cal-painel-topo{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.cal-painel-topo h4,.cal-form h4{font-family:'Montserrat',sans-serif;font-size:14px;margin-right:auto}
+.cal-lista{list-style:none}
+.cal-item{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #e3ded7;border-left:4px solid var(--c,#0D1F2D);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.cal-item.c-equipe{--c:#0F8B8D}.cal-item.c-clientes{--c:#B87333}.cal-item.c-kc{--c:#2F5DA8}
+.cal-item div{flex:1;min-width:0}
+.cal-item strong{display:block;font-size:13px;font-weight:600}
+.cal-item small{display:block;font-size:11px;color:#777}
+.cal-item p{font-size:12px;margin-top:4px;color:#44505a}
+.cal-item.cal-feito strong{text-decoration:line-through;color:#999}
+.cal-item input{margin-top:3px;accent-color:var(--cal-cobre);width:16px;height:16px}
+.cal-bola{width:14px;height:14px;border-radius:3px;margin:3px 1px 0;flex-shrink:0}
+.cal-lapis{background:none;border:0;color:var(--cal-cobre);font-size:11px;font-weight:600}
+.cal-vazio{font-size:13px;color:#777}
+.cal-acoes{max-width:760px;margin:0 auto}
+.cal-acoes h5{font-family:'Montserrat',sans-serif;text-transform:uppercase;font-size:12px;color:var(--cal-cobre);margin:16px 0 8px}
+
+.cal-form{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px}
+.cal-form h4,.cal-form .larga{grid-column:1/-1}
+.cal-form label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.cal-form input,.cal-form select,.cal-form textarea{font:400 13px 'Poppins',sans-serif;padding:8px 10px;border:1px solid #d8d2ca;border-radius:7px;background:#fff;color:var(--cal-navy)}
+.cal-form[data-camada="inst"] .so-acao,.cal-form:not([data-camada="inst"]) .so-inst{display:none}
+.cal-botoes{display:flex;gap:14px;align-items:center}
+
+@media (max-width:900px){.cal-ano{grid-template-columns:repeat(2,1fr)}.cal-mes{grid-template-columns:minmax(0,1fr)}.cal-chaves{margin-left:0}}
+@media (max-width:520px){.cal-fundo{padding:0}.cal-janela{border-radius:0;height:100%}.cal-ano{grid-template-columns:minmax(0,1fr)}.cal-corpo{padding:12px}.cal-form{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- impressão / PDF ---------- */
+#cal-impressao{display:none}
+@media print{
+  body.cal-imprimindo *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.cal-imprimindo{margin:0!important;padding:0!important;background:#fff!important;min-height:0}
+  body.cal-imprimindo>*:not(#cal-impressao){display:none!important}
+  body.cal-imprimindo #cal-impressao{display:block;color:var(--cal-navy);font-family:'Montserrat',sans-serif}
+  #cal-impressao .pg{width:297mm;height:209.8mm;overflow:hidden;break-after:page;position:relative}
+  #cal-impressao .capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #cal-impressao .capa>div{position:absolute;inset:0;background:rgba(13,31,45,.85);color:#F8F6F3;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #cal-impressao .capa img.marca{position:static;width:88mm;height:auto;mix-blend-mode:lighten}
+  #cal-impressao .capa h1{font-size:160pt;line-height:1.05}
+  #cal-impressao .pg:last-child{break-after:auto}
+  #cal-impressao .capa em{font-size:34pt;font-weight:300}
+  #cal-impressao .mes{display:grid;grid-template-columns:126mm 171mm;background:var(--cal-papel)}
+  #cal-impressao .mes .cal-folha{border-radius:0;padding:14mm 8mm}
+  #cal-impressao .mes .cal-folha h3{font-size:36pt;margin-bottom:10mm}
+  #cal-impressao .mes .cal-dia{font-size:14pt;padding:3.4mm 0}
+  #cal-impressao .mes .cal-grade>b{font-size:13pt;padding:3mm 0}
+  #cal-impressao .mes .cal-legenda{font-size:10pt;font-family:'Montserrat',sans-serif}
+  #cal-impressao .mes>img{width:171mm;height:209.8mm;object-fit:cover}
+  #cal-impressao .anual{background:var(--cal-papel);padding:8mm 18mm}
+  #cal-impressao .anual h1{text-align:center;color:var(--cal-cobre);font-style:italic;font-weight:400;font-size:38pt;margin-bottom:4mm}
+  #cal-impressao .anual .cal-ano{grid-template-columns:repeat(4,1fr);gap:6mm}
+  #cal-impressao .anual .cal-dia{font-size:9pt;padding:.8mm 0}
+}
+
+/* botão e avisos no Meu dia */
+#mod-meudia .md-barra{justify-content:space-between;align-items:center}
+button.cal-aviso{display:block;width:100%;text-align:left;border:0;font-family:inherit;cursor:pointer}
+.cal-aviso small{opacity:.75}

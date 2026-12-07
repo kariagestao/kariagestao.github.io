@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="/images/favicon-karia.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="meu-dia.css?v=4">
+<link rel="stylesheet" href="calendario.css?v=1">
 <link rel="stylesheet" href="marketing.css?v=4">
 <link rel="stylesheet" href="kcontrollers.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -611,7 +612,8 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="md-wrap">
         <div class="md-hero" id="md-hero"></div>
         <div id="md-avisos"></div>
-        <div class="md-barra"><button class="md-link" id="md-tudo" data-acao="tudo">Recolher tudo</button></div>
+        <div id="cal-avisos"></div>
+        <div class="md-barra"><button type="button" class="btn btn-primary" id="cal-abrir">🗓️ Calendário KARIA</button><button class="md-link" id="md-tudo" data-acao="tudo">Recolher tudo</button></div>
         <div class="md-grade">
           <div>
             <div class="md-cartao" id="md-c-check">
@@ -7645,7 +7647,8 @@ async function kariaEnviar(){
   }
 }
 </script>
-<script src="meu-dia.js?v=7"></script>
+<script src="calendario.js?v=1"></script>
+<script src="meu-dia.js?v=8"></script>
 <script src="marketing.js?v=6"></script>
 <script src="kcontrollers.js?v=4"></script>
 <script src="kcontrollers-materiais.js?v=2"></script>
