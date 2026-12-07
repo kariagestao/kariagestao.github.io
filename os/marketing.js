@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 
-const mk = { inicio:null, canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, espera:null, carga:0, ocupado:false };
+const mk = { inicio:null, canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, ocupado:false };
 const BUCKET = 'marketing';
 const MAX_BYTES = 50*1024*1024;
 const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
@@ -82,7 +82,8 @@ function pintarSemana(){
     </section>`;
   }
   const semKaria=!mk.stories.some(s=>s.canal==='karia') && iso(soma(mk.inicio,4))>=hoje;
-  return (semKaria?`<div class="mk-aviso">Esta semana ainda não tem os stories da KARIA Gestão.
+  const semFoto=lista.some(s=>s.formato==='foto' && s.status==='rascunho' && !s.midia_path && s.data>=hoje);
+  return (semFoto?'<div class="mk-aviso">Há stories esperando foto.<button type="button" class="btn btn-primary" data-acao="preencher">✨ Preencher com o acervo</button></div>':'')+(semKaria?`<div class="mk-aviso">Esta semana ainda não tem os stories da KARIA Gestão.
     <button type="button" class="btn btn-primary" data-acao="gerar">Gerar a partir do roteiro semanal</button></div>`:'')+html;
 }
 function pintarGravar(){
@@ -102,7 +103,7 @@ function pintar(){
   el('mk-nav').style.visibility=mk.aba==='semana'?'visible':'hidden';
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
-  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarSemana():pintarGravar();
+  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarSemana():mk.aba==='acervo'?pintarAcervo():pintarGravar();
 }
 
 /* ---------- arquivos ---------- */
@@ -250,6 +251,112 @@ async function gerarSemana(){
   aviso(novos.length+' stories da KARIA criados. Ajuste os textos e aprove.');
 }
 
+/* ---------- acervo ---------- */
+const ASSUNTOS=['retrato','notebook','mesa','café','caderno','agenda','livro','reunião','evento','equipe','natal'];
+const PISTAS={'café':/caf[eé]/,caderno:/caderno|anota|bloco|estud/,agenda:/agenda|calend[aá]rio|checklist|lista de tarefas/,mesa:/mesa|ambiente/,
+  notebook:/notebook|computador|an[aá]lise/,livro:/livro/,retrato:/nathalya|institucional/,'reunião':/reuni[aã]o|conversa|aula/,natal:/natal/};
+/* o que a orientação de produção pede; telas, convidadas e reposts não saem do acervo */
+function assuntosDe(s){
+  const t=String(s.producao||'').toLowerCase().replace(/sem necessidade de mostrar nathalya/,'');
+  if(/expert|convidada|tela|área de membros|repost/.test(t)) return [];
+  return Object.keys(PISTAS).filter(a=>PISTAS[a].test(t));
+}
+async function carregarAcervo(){
+  const [a,u]=await Promise.all([
+    SB.from('karia_acervo').select('*').order('created_at'),
+    SB.from('karia_stories').select('acervo_id,data')
+  ]);
+  if(a.error) throw a.error;
+  mk.acervo=a.data||[];
+  mk.usos={};
+  (u.data||[]).forEach(x=>{ if(x.acervo_id) mk.usos[x.acervo_id]=(mk.usos[x.acervo_id]||0)+1; });
+  const faltam=mk.acervo.filter(f=>!mk.urls[f.path]).map(f=>f.path);
+  if(faltam.length){
+    const {data}=await SB.storage.from(BUCKET).createSignedUrls(faltam,3600);
+    (data||[]).forEach(x=>{ if(x.signedUrl) mk.urls[x.path]=x.signedUrl; });
+  }
+}
+const miniatura = f => `<img src="${escH(mk.urls[f.path]||'')}" alt="${escH(f.descricao||'Foto do acervo')}" loading="lazy">`;
+function pintarAcervo(){
+  const topo=`<div class="mk-aviso">Só as fotos aprovadas entram nos stories.
+    <label class="btn btn-primary">+ Adicionar fotos<input type="file" id="mk-novas" accept="image/*" multiple hidden></label></div>`;
+  if(!mk.acervo.length) return topo+'<div class="mk-vazio">Nenhuma foto ainda.</div>';
+  return topo+`<div class="mk-galeria mk-acervo">${mk.acervo.map(f=>`<article class="${f.aprovado?'mk-ok':''}">
+    ${miniatura(f)}
+    <small>${escH(f.tags.join(', ')||'sem assunto')}${mk.usos[f.id]?` · usada ${mk.usos[f.id]}x`:''}</small>
+    ${f.aviso?`<small class="mk-falta">${escH(f.aviso)}</small>`:''}
+    <div><button type="button" class="btn${f.aprovado?'':' btn-primary'}" data-acao="foto-aprovar" data-id="${f.id}">${f.aprovado?'Aprovada ✓':'Aprovar'}</button>
+    <button type="button" class="btn" data-acao="foto-assuntos" data-id="${f.id}" aria-label="Editar assuntos">✏️</button>
+    <button type="button" class="btn" data-acao="foto-excluir" data-id="${f.id}" aria-label="Excluir">🗑️</button></div>
+  </article>`).join('')}</div>`;
+}
+async function adicionarFotos(arquivos){
+  let n=0;
+  for(const arquivo of arquivos){
+    const m=await prepararMidia(arquivo);
+    if(m.video) continue;
+    const path=`acervo/${crypto.randomUUID()}.jpg`;
+    await enviarArquivo(path,m.blob,m.tipo);
+    const {error}=await SB.from('karia_acervo').insert({path,aprovado:true,tags:[]});
+    if(error) throw error;
+    n++;
+  }
+  await carregarAcervo(); pintar();
+  aviso(`${n} foto${n===1?'':'s'} no acervo. Marque os assuntos no ✏️.`);
+}
+async function acaoFoto(acao,id){
+  const f=mk.acervo.find(x=>x.id===id);
+  if(!f) return;
+  let r;
+  if(acao==='foto-aprovar') r=await SB.from('karia_acervo').update({aprovado:!f.aprovado}).eq('id',id);
+  else if(acao==='foto-assuntos'){
+    const t=prompt('Assuntos desta foto, separados por vírgula.\nSugestões: '+ASSUNTOS.join(', '),f.tags.join(', '));
+    if(t===null) return;
+    r=await SB.from('karia_acervo').update({tags:t.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)}).eq('id',id);
+  }else{
+    if(!confirm('Excluir esta foto do acervo? Os stories que já usam uma cópia dela não mudam.')) return;
+    r=await SB.from('karia_acervo').delete().eq('id',id);
+    if(!r.error) await apagarArquivos([f.path]);
+  }
+  if(r.error) throw r.error;
+  await carregarAcervo(); pintar();
+}
+/* o story guarda uma cópia: excluir ou limpar o story não mexe no acervo */
+async function usarDoAcervo(s,f){
+  const caminho=`${s.id}/midia-${Date.now()}.jpg`;
+  const {error}=await SB.storage.from(BUCKET).copy(f.path,caminho);
+  if(error) throw error;
+  const atual=await gravarStory(s.id,{midia_path:caminho,acervo_id:f.id,arte_path:null,aviso_em:null,status:'rascunho'});
+  await apagarArquivos([s.midia_path,s.arte_path]);
+  mk.usos[f.id]=(mk.usos[f.id]||0)+1;
+  return atual;
+}
+async function preencherFotos(){
+  await carregarAcervo();
+  const hoje=iso(new Date());
+  const lista=mk.stories.filter(s=>s.formato==='foto' && s.status==='rascunho' && !s.midia_path && s.data>=hoje && (!mk.canal||s.canal===mk.canal));
+  const aprovadas=mk.acervo.filter(f=>f.aprovado);
+  let n=0; const faltam=new Set();
+  for(const s of lista){
+    const quer=assuntosDe(s);
+    const nota=f=>f.tags.filter(t=>quer.includes(t)).length;
+    const melhor=aprovadas.filter(nota).sort((a,b)=>(mk.usos[a.id]||0)-(mk.usos[b.id]||0) || nota(b)-nota(a))[0];
+    if(!melhor){ quer.forEach(a=>faltam.add(a)); continue; }
+    await usarDoAcervo(s,melhor); n++;
+  }
+  await carregar();
+  const semFoto=lista.length-n;
+  aviso(!lista.length?'Nenhum story desta semana está esperando foto.'
+    :`${n} preenchido${n===1?'':'s'}${semFoto?`, ${semFoto} sem foto que combine${faltam.size?` (faltam: ${[...faltam].join(', ')})`:''}`:''}. Confira em Ver artes.`, n?'ok':'err');
+}
+async function mostrarEscolha(){
+  await carregarAcervo();
+  const lista=mk.acervo.filter(f=>f.aprovado);
+  el('mk-escolha').innerHTML=lista.length
+    ? `<div class="mk-galeria">${lista.map(f=>`<button type="button" data-acao="usar-foto" data-id="${f.id}">${miniatura(f)}</button>`).join('')}</div>`
+    : '<div class="mk-vazio">Nenhuma foto aprovada. Aprove na aba Acervo.</div>';
+}
+
 /* ---------- prévia ---------- */
 const fotos=new Map(); /* imagens já abertas, para a prévia não baixar de novo */
 async function fotoDe(origem){
@@ -341,6 +448,7 @@ async function abrir(id){
       <label class="mk-largo">Texto do story (no vídeo, é o guia da fala)<textarea class="form-control" rows="4" id="mk-f-texto">${escH(s.texto||'')}</textarea></label>
       <label class="mk-largo">Orientação de produção<textarea class="form-control" rows="2" id="mk-f-producao">${escH(s.producao||'')}</textarea></label>
       <label class="mk-largo">Foto ou vídeo<input class="form-control" type="file" id="mk-f-arquivo" accept="image/*,video/mp4,video/quicktime"></label>
+      ${!novo?'<div class="mk-largo"><button type="button" class="btn" data-acao="escolher">🗂️ Escolher do acervo</button><div id="mk-escolha"></div></div>':''}
     </div>
     <div id="mk-previa">Montando a prévia…</div></div>
     <div class="mk-acoes">
@@ -385,7 +493,7 @@ async function salvar(){
     const caminho=`${atual.id}/midia-${Date.now()}.${midia.ext}`;
     await enviarArquivo(caminho,midia.blob,midia.tipo);
     const antigo=atual.midia_path;
-    atual=await gravarStory(atual.id,{midia_path:caminho});
+    atual=await gravarStory(atual.id,{midia_path:caminho,acervo_id:null});
     await apagarArquivos([antigo]);
   }
   mk.aberto=atual;
@@ -418,7 +526,11 @@ async function acaoEditor(acao){
 async function clique(e){
   const b=e.target.closest('[data-acao],[data-aba]');
   if(!b || mk.ocupado) return;
-  if(b.dataset.aba){ mk.aba=b.dataset.aba; return pintar(); }
+  if(b.dataset.aba){
+    mk.aba=b.dataset.aba;
+    if(mk.aba==='acervo') await carregarAcervo().catch(()=>aviso('Não foi possível abrir o acervo.','err'));
+    return pintar();
+  }
   const acao=b.dataset.acao;
   if(acao==='fechar') return fechar();
   if(acao==='abrir') return abrir(b.dataset.id);
@@ -433,6 +545,16 @@ async function clique(e){
   try{
     if(acao==='aprovar-dia') await aprovarDia(b.dataset.dia);
     else if(acao==='gerar') await gerarSemana();
+    else if(acao==='preencher') await preencherFotos();
+    else if(acao.startsWith('foto-')) await acaoFoto(acao,b.dataset.id);
+    else if(acao==='escolher') await mostrarEscolha();
+    else if(acao==='usar-foto'){
+      const id=b.dataset.id, s=await salvar(); /* guarda o que foi digitado antes de trocar a foto */
+      const atual=await usarDoAcervo(s.formato==='video'?await gravarStory(s.id,{formato:'foto'}):s,mk.acervo.find(f=>f.id===id));
+      await carregar();
+      mk.stories=mk.stories.map(x=>x.id===atual.id?atual:x);
+      await abrir(atual.id);
+    }
     else if(acao==='baixar'){
       const s=mk.aberto, caminho=s.arte_path||s.midia_path;
       const a=document.createElement('a');
@@ -457,6 +579,7 @@ window.mkAbrir=function(){
         <div class="mk-abas">
           <button type="button" class="tab-btn" data-aba="semana">Semana</button>
           <button type="button" class="tab-btn" data-aba="gravar">Para gravar <span id="mk-qt-gravar" class="mk-qt"></span></button>
+          <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
         </div>
         <div id="mk-nav" class="mk-navsemana">
           <button type="button" class="btn" data-acao="semana" data-n="-7" aria-label="Semana anterior">‹</button>
@@ -471,6 +594,10 @@ window.mkAbrir=function(){
       <div class="modal-overlay" id="mk-modal"><div class="modal mk-modal" id="mk-modal-corpo"></div></div>`;
     raiz.addEventListener('click',clique);
     ['input','change'].forEach(t=>raiz.addEventListener(t,e=>{ if(e.target.id && e.target.id.startsWith('mk-f-')) pedirPrevia(); }));
+    raiz.addEventListener('change',e=>{
+      if(e.target.id!=='mk-novas' || !e.target.files.length) return;
+      adicionarFotos([...e.target.files]).catch(err=>aviso(err.message||'Não foi possível enviar.','err'));
+    });
     el('mk-filtro').addEventListener('change',e=>{ mk.canal=e.target.value; pintar(); });
     mk.inicio=segunda(new Date());
   }
