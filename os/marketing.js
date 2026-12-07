@@ -76,7 +76,8 @@ function pintarSemana(){
     html+=`<section class="mk-dia${dia===hoje?' mk-hoje':''}">
       <header><div><strong>${DIAS[d.getDay()]}, ${br(dia)}</strong>${dia===hoje?' <em>hoje</em>':''}
         <small>${escH([...new Set(itens.map(s=>s.tema).filter(Boolean))].join(' · '))}</small></div>
-        ${pend?`<button type="button" class="btn btn-primary" data-acao="aprovar-dia" data-dia="${dia}">Aprovar o dia (${pend})</button>`:''}</header>
+        <div class="mk-botoes">${itens.length?`<button type="button" class="btn" data-acao="artes" data-dia="${dia}">👁 Ver artes</button>`:''}
+        ${pend?`<button type="button" class="btn btn-primary" data-acao="aprovar-dia" data-dia="${dia}">Aprovar o dia (${pend})</button>`:''}</div></header>
       ${itens.length?itens.map(linha).join(''):'<div class="mk-vazio">Nada neste dia.</div>'}
     </section>`;
   }
@@ -249,6 +250,75 @@ async function gerarSemana(){
   aviso(novos.length+' stories da KARIA criados. Ajuste os textos e aprove.');
 }
 
+/* ---------- prévia ---------- */
+const fotos=new Map(); /* imagens já abertas, para a prévia não baixar de novo */
+async function fotoDe(origem){
+  if(!fotos.has(origem)){
+    let blob=origem;
+    if(typeof origem==='string'){
+      const {data,error}=await SB.storage.from(BUCKET).download(origem);
+      if(error) throw error;
+      blob=data;
+    }
+    fotos.set(origem,await lerImagem(blob));
+  }
+  return fotos.get(origem);
+}
+/* devolve o elemento que mostra como o story vai ficar */
+async function montarPrevia(s,arquivo){
+  const ehVideo=arquivo?arquivo.type.startsWith('video/'):/\.(mp4|mov)$/.test(s.midia_path||'');
+  if(s.formato==='video'||ehVideo){
+    if(ehVideo){
+      const v=document.createElement('video'); v.controls=true; v.playsInline=true; v.className='mk-previa';
+      v.src=arquivo?URL.createObjectURL(arquivo):await urlDe(s.midia_path);
+      return v;
+    }
+    const d=document.createElement('div'); d.className='mk-previa mk-semvideo'; d.textContent='🎥 A prévia aparece quando você anexar o vídeo.';
+    return d;
+  }
+  const origem=arquivo||s.midia_path;
+  const blob=await desenharArte(s,origem?await fotoDe(origem):null);
+  const img=document.createElement('img'); img.className='mk-previa'; img.alt='Prévia do story'; img.src=URL.createObjectURL(blob);
+  return img;
+}
+let vez=0, adiado=null;
+async function atualizarPrevia(){
+  const s=mk.aberto, minha=++vez;
+  if(!s || !el('mk-f-texto')) return;
+  const dados={canal:el('mk-f-canal').value,formato:el('mk-f-formato').value,figurinha:el('mk-f-figurinha').value,
+    texto:el('mk-f-texto').value,midia_path:s.midia_path};
+  try{
+    const no=await montarPrevia(dados,el('mk-f-arquivo').files[0]);
+    if(minha!==vez || !el('mk-previa')) return;
+    const notas=[];
+    if(dados.figurinha) notas.push(`A figurinha (${FIGURINHAS[dados.figurinha]}) você coloca no Instagram, no espaço livre.`);
+    if(dados.formato==='foto' && !dados.midia_path && !el('mk-f-arquivo').files[0]) notas.push('Sem foto, sai assim, como card.');
+    const p=document.createElement('small'); p.textContent=notas.join(' ');
+    el('mk-previa').replaceChildren(no,p);
+  }catch(e){
+    console.warn('[MARKETING] prévia indisponível',e);
+    if(minha===vez && el('mk-previa')) el('mk-previa').textContent=e.message||'Prévia indisponível.';
+  }
+}
+const pedirPrevia=()=>{ clearTimeout(adiado); adiado=setTimeout(atualizarPrevia,350); };
+
+async function verArtes(dia){
+  const lista=mk.stories.filter(s=>s.data===dia && s.status!=='pulado' && (!mk.canal||s.canal===mk.canal));
+  const marca={dia}; mk.aberto=marca;
+  el('mk-modal-corpo').innerHTML=`<div class="modal-title"><span>Artes de ${br(dia)}</span><button type="button" class="mk-x" data-acao="fechar" aria-label="Fechar">×</button></div>
+    <small>Toque numa arte para editar.</small>
+    <div class="mk-galeria">${lista.map(s=>`<button type="button" data-acao="abrir" data-id="${s.id}"><span class="mk-quadro">Montando…</span><span>${hhmm(s.horario)} · ${CANAIS[s.canal]}<br>${STATUS[s.status]}</span></button>`).join('')}</div>`;
+  el('mk-modal').classList.add('open');
+  const quadros=el('mk-modal-corpo').querySelectorAll('.mk-quadro');
+  for(let i=0;i<lista.length;i++){
+    let no;
+    try{ no=await montarPrevia(lista[i]); no.controls=false; }
+    catch(e){ no=document.createTextNode('Prévia indisponível'); }
+    if(mk.aberto!==marca) return;
+    quadros[i].replaceChildren(no);
+  }
+}
+
 /* ---------- editor ---------- */
 const opcoes = (mapa,valor,vazio) => (vazio?`<option value="">${vazio}</option>`:'')+
   Object.entries(mapa).map(([k,v])=>`<option value="${k}"${k===valor?' selected':''}>${v}</option>`).join('');
@@ -261,7 +331,7 @@ async function abrir(id){
   el('mk-modal-corpo').innerHTML=`
     <div class="modal-title"><span>${novo?'Novo story':escH(s.tema||'Story')}</span><button type="button" class="mk-x" data-acao="fechar" aria-label="Fechar">×</button></div>
     ${s.nota?`<div class="mk-aviso">Nota do planejamento: ${escH(s.nota)}</div>`:''}
-    <div class="mk-form">
+    <div class="mk-editor"><div class="mk-form">
       <label>Perfil<select class="form-control" id="mk-f-canal">${opcoes(CANAIS,s.canal)}</select></label>
       <label>Data<input class="form-control" type="date" id="mk-f-data" value="${s.data}"></label>
       <label>Horário<input class="form-control" type="time" id="mk-f-horario" value="${hhmm(s.horario)}"></label>
@@ -272,7 +342,7 @@ async function abrir(id){
       <label class="mk-largo">Orientação de produção<textarea class="form-control" rows="2" id="mk-f-producao">${escH(s.producao||'')}</textarea></label>
       <label class="mk-largo">Foto ou vídeo<input class="form-control" type="file" id="mk-f-arquivo" accept="image/*,video/mp4,video/quicktime"></label>
     </div>
-    <div id="mk-previa"></div>
+    <div id="mk-previa">Montando a prévia…</div></div>
     <div class="mk-acoes">
       <button type="button" class="btn btn-primary" data-acao="salvar">Salvar</button>
       ${!novo&&!aprovado?'<button type="button" class="btn btn-primary" data-acao="aprovar">Salvar e aprovar</button>':''}
@@ -284,16 +354,7 @@ async function abrir(id){
       ${!novo?'<button type="button" class="btn mk-perigo" data-acao="excluir">Excluir</button>':''}
     </div>`;
   el('mk-modal').classList.add('open');
-  const caminho=s.arte_path||s.midia_path;
-  if(caminho){
-    try{
-      const url=await urlDe(caminho);
-      if(mk.aberto!==s) return;
-      el('mk-previa').innerHTML=/\.(mp4|mov)$/.test(caminho)
-        ? `<video class="mk-previa" src="${escH(url)}" controls playsinline></video>`
-        : `<img class="mk-previa" src="${escH(url)}" alt="Prévia do story">`;
-    }catch(e){ console.warn('[MARKETING] prévia indisponível',e); }
-  }
+  atualizarPrevia();
 }
 function fechar(){ el('mk-modal').classList.remove('open'); mk.aberto=null; }
 
@@ -362,6 +423,7 @@ async function clique(e){
   if(acao==='fechar') return fechar();
   if(acao==='abrir') return abrir(b.dataset.id);
   if(acao==='novo') return abrir(null);
+  if(acao==='artes') return verArtes(b.dataset.dia);
   if(acao==='semana'){ const n=+b.dataset.n; mk.inicio=n?soma(mk.inicio,n):segunda(new Date()); return carregar(); }
   if(acao==='copiar'){
     try{ await navigator.clipboard.writeText(mk.aberto.texto); aviso('Texto copiado.'); }catch(err){ aviso('Não consegui copiar.','err'); }
@@ -408,6 +470,7 @@ window.mkAbrir=function(){
       <div id="mk-corpo"><div class="mk-vazio">Carregando…</div></div>
       <div class="modal-overlay" id="mk-modal"><div class="modal mk-modal" id="mk-modal-corpo"></div></div>`;
     raiz.addEventListener('click',clique);
+    ['input','change'].forEach(t=>raiz.addEventListener(t,e=>{ if(e.target.id && e.target.id.startsWith('mk-f-')) pedirPrevia(); }));
     el('mk-filtro').addEventListener('change',e=>{ mk.canal=e.target.value; pintar(); });
     mk.inicio=segunda(new Date());
   }

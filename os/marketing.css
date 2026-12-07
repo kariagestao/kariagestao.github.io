@@ -35,18 +35,29 @@
 .mk-gravar p{font-size:14px;margin:8px 0}
 .mk-gravar small{display:block;color:var(--gray)}
 .mk-gravar .btn{margin-top:10px}
-.modal.mk-modal{max-width:620px}
+.modal.mk-modal{max-width:920px}
 .mk-x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--gray)}
 .mk-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .mk-form label{font-size:11px;font-weight:600;color:var(--gray);display:flex;flex-direction:column;gap:4px;min-width:0}
 .mk-form .mk-largo{grid-column:1/-1}
-.mk-previa{display:block;margin:14px auto 0;max-height:420px;max-width:100%;border-radius:10px;border:1px solid var(--gray-light)}
+.mk-editor{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+#mk-previa{font-size:11px;color:var(--gray);text-align:center}
+#mk-previa small{display:block;margin-top:6px}
+.mk-previa{display:block;margin:0 auto;width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:10px;border:1px solid var(--gray-light)}
+.mk-semvideo{display:flex;align-items:center;justify-content:center;padding:20px;background:var(--off)}
+.mk-botoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mk-galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:10px}
+.mk-galeria button{background:none;border:0;padding:0;cursor:pointer;font-family:'Poppins',sans-serif;font-size:11px;color:var(--musgo);display:flex;flex-direction:column;gap:4px}
+.mk-quadro{display:block;width:100%;min-height:60px;font-size:10px}
+.mk-quadro .mk-previa{pointer-events:none}
 .mk-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 #mk-modal .btn.mk-perigo{color:var(--red);margin-left:auto}
 body.mk-esperando,body.mk-esperando button{cursor:progress}
 @media (max-width:700px){
   #mod-marketing{padding:14px 12px}
   .mk-form{grid-template-columns:1fr 1fr}
+  .mk-editor{grid-template-columns:minmax(0,1fr)}
+  #mk-previa{order:-1;width:190px;margin:0 auto}
   .mk-navsemana{width:100%;flex-wrap:wrap}
   .modal.mk-modal{padding:18px;max-width:calc(100vw - 20px)}
   .mk-status{display:none}
