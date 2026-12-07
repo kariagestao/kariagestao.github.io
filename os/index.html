@@ -2308,6 +2308,12 @@ function getMesLabel(ma) {
 function pad(n) { return String(n).padStart(2,'0'); }
 function isoToData(iso) { if(!iso) return hoje(); const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
 function dataToIso(d) { if(!d) return ''; const [dd,mm,yy]=d.split('/'); return yy+'-'+mm+'-'+dd; }
+// Soma meses sem passar por fuso; dia que não existe no mês de destino vira o último dia dele
+function somarMesesIso(iso,n) {
+  const [y,m,d]=iso.split('-').map(Number); const t=m-1+n, ano=y+Math.floor(t/12), mes=t%12;
+  const ultimo=new Date(ano,mes+1,0).getDate();
+  return ano+'-'+pad(mes+1)+'-'+pad(Math.min(d,ultimo));
+}
 function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function statusLanc(l) {
   return (l.status==='pago'||l.status==='recebido') ? l.status : 'pendente';
@@ -2925,8 +2931,7 @@ async function salvarReceita() {
   const recorr=document.getElementById('fRecorr').value; const nMeses=recorr==='mensal'?parseInt(document.getElementById('fNMeses').value):1;
   const vencIso=document.getElementById('fVenc').value; const novos=[];
   for (let i=0;i<nMeses;i++) {
-    const d=new Date(vencIso); d.setMonth(d.getMonth()+i);
-    const v=isoToData(d.toISOString().slice(0,10));
+    const v=isoToData(somarMesesIso(vencIso,i));
     const novo={id:uid(),desc,cliente,servico,valor,vencimento:v,cat,conta,obs,recorrente:recorr==='mensal',status:i===0?status:(recorr==='mensal'?'pendente':status)};
     lancamentos.push(novo); novos.push(novo);
   }
@@ -2941,8 +2946,7 @@ async function salvarDespesa() {
   const nMeses=recorr==='mensal'?parseInt(document.getElementById('fNMeses').value):recorr==='parcelado'?parseInt(document.getElementById('fNParcelas').value):1;
   const vencIso=document.getElementById('fVenc').value; const novos=[];
   for (let i=0;i<nMeses;i++) {
-    const d=new Date(vencIso); d.setMonth(d.getMonth()+i);
-    const v=isoToData(d.toISOString().slice(0,10));
+    const v=isoToData(somarMesesIso(vencIso,i));
     const descFinal=recorr==='parcelado'?`${desc} (${i+1}/${nMeses})`:desc;
     const stFinal=recorr==='parcelado'?(i===0?status:'pendente'):recorr==='mensal'?(i===0?status:'pendente'):status;
     const novo={id:uid(),desc:descFinal,valor:-valor,vencimento:v,cat,conta,recorrente:recorr==='mensal',status:stFinal};
