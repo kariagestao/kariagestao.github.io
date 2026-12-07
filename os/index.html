@@ -2291,7 +2291,8 @@ function initOlhinho() {
   if (btn && valoresOcultos) btn.innerHTML = '🙈 Mostrar valores';
 }
 const fmt    = v => valoresOcultos ? 'R$ ••••' : 'R$ ' + Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fmtSgn = v => valoresOcultos ? '• R$ ••••' : (v>=0?'+ ':' ') + 'R$ ' + Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtSgn = v => valoresOcultos ? '• R$ ••••' : (v>-0.005?'+ ':'− ') + 'R$ ' + Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtNeg = v => (Math.abs(v)>=0.005 ? '− ' : '') + fmt(v);
 function parseBR(d) { if (!d) return new Date(0); const [dd,mm,yy] = d.split('/'); return new Date(+yy,+mm-1,+dd); }
 function hoje()     { const n=new Date(); return pad(n.getDate())+'/'+pad(n.getMonth()+1)+'/'+n.getFullYear(); }
 function mesAtual() { const n=new Date(); return pad(n.getMonth()+1)+'/'+n.getFullYear(); }
@@ -2387,7 +2388,7 @@ function renderPainel() {
   const recProjetada = recHistProj + recLancProj;
   const despProjetada= despHistProj + despLancProj;
   const recLanc   = lancMes.filter(l=>CATS_RECEITA.includes(l.cat)&&l.status==='recebido').reduce((s,l)=>s+(l.valorPago!=null?Math.abs(l.valorPago):l.valor),0);
-  const despPagas = lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status==='pago').reduce((s,l)=>s+(l.valorPago!=null?l.valorPago:-Math.abs(l.valor)),0);
+  const despPagas = lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status==='pago').reduce((s,l)=>s+-Math.abs(l.valorPago!=null?l.valorPago:l.valor),0);
   const recHistEfet = recHistProj; const despHistEfet= despHistProj;
   const recEfetiva  = recHistEfet + recLanc;
   const despEfetiva = despHistEfet + despPagas;
@@ -2396,12 +2397,12 @@ function renderPainel() {
   document.getElementById('painelCards').innerHTML=`
     <div class="card receita"><div class="card-label">Receita Projetada</div><div class="card-valor pos">${fmt(recProjetada)}</div><div class="card-sub">Projetado no mês</div></div>
     <div class="card receita" style="border-left-color:#166534"><div class="card-label">Receita Efetiva</div><div class="card-valor pos">${fmt(recEfetiva)}</div><div class="card-sub">Efetivamente recebido</div></div>
-    <div class="card despesa"><div class="card-label">Despesa Projetada</div><div class="card-valor neg">${fmt(Math.abs(despProjetada))}</div><div class="card-sub">Projetada no mês</div></div>
-    <div class="card despesa" style="border-left-color:#7f1d1d"><div class="card-label">Despesa Efetiva</div><div class="card-valor neg">${fmt(Math.abs(despEfetiva))}</div><div class="card-sub">Efetivamente pago</div></div>
+    <div class="card despesa"><div class="card-label">Despesa Projetada</div><div class="card-valor neg">${fmtNeg(despProjetada)}</div><div class="card-sub">Projetada no mês</div></div>
+    <div class="card despesa" style="border-left-color:#7f1d1d"><div class="card-label">Despesa Efetiva</div><div class="card-valor neg">${fmtNeg(despEfetiva)}</div><div class="card-sub">Efetivamente pago</div></div>
     <div class="card" style="border-left-color:var(--cobre)"><div class="card-label">Saldo Projetado</div><div class="card-valor ${(recProjetada+despProjetada)>=0?'pos':'neg'}">${fmtSgn(recProjetada+despProjetada)}</div><div class="card-sub">Projetado</div></div>
     <div class="card saldo"><div class="card-label">Saldo Efetivo</div><div class="card-valor ${(recEfetiva+despEfetiva)>=0?'pos':'neg'}">${fmtSgn(recEfetiva+despEfetiva)}</div><div class="card-sub">O que sobra na conta</div></div>
     <div class="card receita"><div class="card-label">A Receber</div><div class="card-valor pos">${fmt(aReceber)}</div><div class="card-sub">Em aberto</div></div>
-    <div class="card despesa"><div class="card-label">A Pagar</div><div class="card-valor neg">${fmt(Math.abs(aPagar))}</div><div class="card-sub">Em aberto</div></div>`;
+    <div class="card despesa"><div class="card-label">A Pagar</div><div class="card-valor neg">${fmtNeg(aPagar)}</div><div class="card-sub">Em aberto</div></div>`;
   // Chart receita
   const meses=[...new Set(HISTORICO.map(t=>getMesAno(t.data)))].sort((a,b)=>parseBR('01/'+a)-parseBR('01/'+b));
   const recArr=meses.map(m=>HISTORICO.filter(t=>getMesAno(t.data)===m&&CATS_RECEITA.includes(t.cat)).reduce((s,t)=>s+t.valor,0));
@@ -2430,7 +2431,7 @@ function renderPainel() {
   const recT=recS+recO;
   const desMap={};
   [...histMes.filter(t=>t.valor<0&&!CATS_RECEITA.includes(t.cat)&&t.cat!=='Reembolso'),
-   ...lancamentos.filter(l=>getMesAno(l.vencimento)===ma&&!CATS_RECEITA.includes(l.cat)&&l.status==='pago').map(l=>({...l, valor: l.valorPago!=null?l.valorPago:-Math.abs(l.valor)}))]
+   ...lancamentos.filter(l=>getMesAno(l.vencimento)===ma&&!CATS_RECEITA.includes(l.cat)&&l.status==='pago').map(l=>({...l, valor: -Math.abs(l.valorPago!=null?l.valorPago:l.valor)}))]
     .forEach(t=>{desMap[t.cat]=(desMap[t.cat]||0)+t.valor;});
   const desT=Object.values(desMap).reduce((s,v)=>s+v,0);
   const res=recT+desT;
@@ -2440,7 +2441,7 @@ function renderPainel() {
     <div class="dre-row subtotal"><span>= Total Receita</span><span class="valor-pos">${fmt(recT)}</span></div>
     <div class="dre-section">Despesas</div>`;
   if (!Object.keys(desMap).length) dre+=`<div class="dre-row" style="color:var(--cinza)"><span>Sem despesas lançadas neste mês</span><span></span></div>`;
-  else Object.entries(desMap).sort((a,b)=>a[1]-b[1]).forEach(([cat,val])=>{dre+=`<div class="dre-row"><span>${cat}</span><span class="valor-neg">${fmt(Math.abs(val))}</span></div>`;});
+  else Object.entries(desMap).sort((a,b)=>a[1]-b[1]).forEach(([cat,val])=>{dre+=`<div class="dre-row"><span>${cat}</span><span class="valor-neg">${fmtNeg(val)}</span></div>`;});
   dre+=`<div class="dre-row total"><span>RESULTADO ${getMesLabel(ma).toUpperCase()}</span><span class="${res>=0?'valor-pos':'valor-neg'}">${fmtSgn(res)}</span></div>`;
   document.getElementById('dreMes').innerHTML=dre;
 }
@@ -2491,7 +2492,7 @@ function renderTransacoes() {
         <td style="text-align:center">${statusBadge(r.status)}</td>
         <td style="text-align:right">
           ${(r.valorPago!=null&&Math.abs(r.valorPago)!==Math.abs(r.valor))?
-            `<div class="${r.valorPago>=0?'valor-pos':'valor-neg'}" style="font-size:13px">${r.valor>=0?'+':'−'}${fmt(Math.abs(r.valorPago))}</div>
+            `<div class="${r.valor>=0?'valor-pos':'valor-neg'}" style="font-size:13px">${r.valor>=0?'+':'−'}${fmt(Math.abs(r.valorPago))}</div>
              <div style="font-size:10px;color:var(--cinza);text-decoration:line-through">${fmtSgn(r.valor)}</div>`:
             `<span class="${r.valor>=0?'valor-pos':'valor-neg'}">${fmtSgn(r.valor)}</span>`}
         </td>
@@ -2784,11 +2785,11 @@ function renderEvolucao() {
     <div class="dre-section">Receitas</div>
     <div class="dre-row"><span>Receita Total de Serviços</span><span class="valor-pos">${fmt(acRec)}</span></div>
     <div class="dre-section">Distribuições</div>
-    <div class="dre-row"><span>Pró-labore</span><span class="valor-neg">${fmt(Math.abs(acProl))}</span></div>
-    <div class="dre-row"><span>Divisão de Lucros</span><span class="valor-neg">${fmt(Math.abs(acDivL))}</span></div>
-    <div class="dre-row"><span>Impostos</span><span class="valor-neg">${fmt(Math.abs(acImp))}</span></div>
+    <div class="dre-row"><span>Pró-labore</span><span class="valor-neg">${fmtNeg(acProl)}</span></div>
+    <div class="dre-row"><span>Divisão de Lucros</span><span class="valor-neg">${fmtNeg(acDivL)}</span></div>
+    <div class="dre-row"><span>Impostos</span><span class="valor-neg">${fmtNeg(acImp)}</span></div>
     <div class="dre-section">Despesas Operacionais</div>
-    <div class="dre-row"><span>Total Despesas</span><span class="valor-neg">${fmt(Math.abs(acDesp))}</span></div>
+    <div class="dre-row"><span>Total Despesas</span><span class="valor-neg">${fmtNeg(acDesp)}</span></div>
     <div class="dre-row total"><span>RESULTADO ${anoFiltro||'GERAL'}</span><span class="${acRes>=0?'valor-pos':'valor-neg'}">${fmtSgn(acRes)}</span></div>
   </div>`;
   const nMeses=anoFiltro?12:(meses.length||1); const nMesesLabel=anoFiltro?'12 meses':`${meses.length} meses`;
@@ -2797,10 +2798,10 @@ function renderEvolucao() {
   const margemAcum=acRec>0?(acRes/acRec*100):0;
   document.getElementById('evolucaoMedias').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">
     <div class="card receita"><div class="card-label">Faturamento Médio</div><div class="card-valor pos">${fmt(medRec)}</div><div class="card-sub">por mês (${nMesesLabel})</div></div>
-    <div class="card despesa"><div class="card-label">Pró-labore Médio</div><div class="card-valor neg">${fmt(Math.abs(medProl))}</div><div class="card-sub">por mês</div></div>
-    ${acDivL?`<div class="card despesa"><div class="card-label">Div. Lucros Média</div><div class="card-valor neg">${fmt(Math.abs(medDivL))}</div><div class="card-sub">por mês</div></div>`:''}
-    <div class="card despesa"><div class="card-label">Impostos Médios</div><div class="card-valor neg">${fmt(Math.abs(medImp))}</div><div class="card-sub">por mês</div></div>
-    <div class="card despesa"><div class="card-label">Desp. Op. Média</div><div class="card-valor neg">${fmt(Math.abs(medDesp))}</div><div class="card-sub">por mês</div></div>
+    <div class="card despesa"><div class="card-label">Pró-labore Médio</div><div class="card-valor neg">${fmtNeg(medProl)}</div><div class="card-sub">por mês</div></div>
+    ${acDivL?`<div class="card despesa"><div class="card-label">Div. Lucros Média</div><div class="card-valor neg">${fmtNeg(medDivL)}</div><div class="card-sub">por mês</div></div>`:''}
+    <div class="card despesa"><div class="card-label">Impostos Médios</div><div class="card-valor neg">${fmtNeg(medImp)}</div><div class="card-sub">por mês</div></div>
+    <div class="card despesa"><div class="card-label">Desp. Op. Média</div><div class="card-valor neg">${fmtNeg(medDesp)}</div><div class="card-sub">por mês</div></div>
     <div class="card saldo"><div class="card-label">Resultado Médio</div><div class="card-valor ${medRes>=0?'pos':'neg'}">${fmtSgn(medRes)}</div><div class="card-sub">por mês</div></div>
     <div class="card" style="background:linear-gradient(135deg,#0D1F2D 0%,#1a3a52 100%);color:#fff;border:none">
       <div class="card-label" style="color:rgba(255,255,255,0.7)">Margem de Lucro</div>
@@ -2818,10 +2819,10 @@ function renderEvolucao() {
     return `<div class="evolucao-month">
       <div class="evolucao-mes-label">${getMesLabel(m)}</div>
       <div class="evolucao-item"><div class="evolucao-item-label">Receita</div><div class="evolucao-item-val valor-pos">${fmt(rec)}</div></div>
-      <div class="evolucao-item"><div class="evolucao-item-label">Pró-labore</div><div class="evolucao-item-val valor-neg">${fmt(Math.abs(prol))}</div></div>
-      ${divl?`<div class="evolucao-item"><div class="evolucao-item-label">Div. Lucros</div><div class="evolucao-item-val valor-neg">${fmt(Math.abs(divl))}</div></div>`:''}
-      <div class="evolucao-item"><div class="evolucao-item-label">Impostos</div><div class="evolucao-item-val valor-neg">${fmt(Math.abs(imp))}</div></div>
-      <div class="evolucao-item"><div class="evolucao-item-label">Desp. Op.</div><div class="evolucao-item-val valor-neg">${fmt(Math.abs(desp))}</div></div>
+      <div class="evolucao-item"><div class="evolucao-item-label">Pró-labore</div><div class="evolucao-item-val valor-neg">${fmtNeg(prol)}</div></div>
+      ${divl?`<div class="evolucao-item"><div class="evolucao-item-label">Div. Lucros</div><div class="evolucao-item-val valor-neg">${fmtNeg(divl)}</div></div>`:''}
+      <div class="evolucao-item"><div class="evolucao-item-label">Impostos</div><div class="evolucao-item-val valor-neg">${fmtNeg(imp)}</div></div>
+      <div class="evolucao-item"><div class="evolucao-item-label">Desp. Op.</div><div class="evolucao-item-val valor-neg">${fmtNeg(desp)}</div></div>
       <div class="evolucao-item"><div class="evolucao-item-label">Resultado</div><div class="evolucao-item-val" style="color:${res>=0?'var(--verde)':'var(--vermelho)'}">${fmtSgn(res)}</div></div>
       <div class="evolucao-item"><div class="evolucao-item-label">Margem</div><div class="evolucao-item-val" style="color:${marg>=0?'var(--verde)':'var(--vermelho)'};font-weight:700">${marg.toFixed(1)}%</div></div>
     </div>`;
@@ -7257,7 +7258,7 @@ Nunca revele dados de outras categorias de contato, mesmo que o nome seja mencio
     const recEfet  = histMes.filter(t=>CATS_RECEITA.includes(t.cat)).reduce((s,t)=>s+t.valor,0)
                    + lancMes.filter(l=>CATS_RECEITA.includes(l.cat)&&l.status==='recebido').reduce((s,l)=>s+(l.valorPago!=null?Math.abs(l.valorPago):l.valor),0);
     const despEfet = histMes.filter(t=>!CATS_RECEITA.includes(t.cat)&&t.valor<0).reduce((s,t)=>s+t.valor,0)
-                   + lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status==='pago').reduce((s,l)=>s+(l.valorPago!=null?l.valorPago:-Math.abs(l.valor)),0);
+                   + lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status==='pago').reduce((s,l)=>s+-Math.abs(l.valorPago!=null?l.valorPago:l.valor),0);
     const aReceber = lancMes.filter(l=>CATS_RECEITA.includes(l.cat)&&l.status!=='recebido').reduce((s,l)=>s+l.valor,0);
     const aPagar   = lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status!=='pago').reduce((s,l)=>s+l.valor,0);
     const hoje0 = new Date(); hoje0.setHours(0,0,0,0);
@@ -7281,7 +7282,7 @@ Nunca revele dados de outras categorias de contato, mesmo que o nome seja mencio
     sistema += `\n\n## DADOS FINANCEIROS — ${mesLabel.toUpperCase()}
 Receita efetiva: ${fmtN(recEfet)}
 Despesas efetivas: ${fmtN(Math.abs(despEfet))}
-Saldo efetivo: ${fmtN(recEfet+despEfet)}
+Saldo efetivo: ${recEfet+despEfet<-0.005?'− ':''}${fmtN(recEfet+despEfet)}
 A receber no mês: ${fmtN(aReceber)}
 A pagar no mês: ${fmtN(Math.abs(aPagar))}
 Pendentes do mês com data já passada: ${atrasados}
