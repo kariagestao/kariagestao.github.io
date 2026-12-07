@@ -150,7 +150,8 @@ async function carregarDia(){
     md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]}),
     md.admin ? SB.from('karia_stories').select('data,status,formato,midia_path').in('data',[hoje,isoDe(somaDias(ini,1))]).neq('status','pulado') : Promise.resolve({data:[]})
   ];
-  const [res,outlook,materiais] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8)), window.kcPendentes ? window.kcPendentes() : []]);
+  const [res,outlook,materiais,aniversarios] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8)), window.kcPendentes ? window.kcPendentes() : [], window.kcAniversarios ? window.kcAniversarios() : []]);
+  md.aniversarios = aniversarios;
   if(carga!==md.carga) return;
   md.erro = res.some(r=>r.error);
   res.forEach(r=>{ if(r.error) console.error('[MEU DIA]',r.error); });
@@ -340,6 +341,7 @@ function pintar(){
     <div class="md-marca"><b>KARIA OS</b> · Sistema Operacional da KARIA Gestão</div>`;
   document.getElementById('md-avisos').innerHTML=
     (md.erro?'<div class="md-aviso md-falha">Parte dos dados não carregou. A tela tenta de novo sozinha.</div>':'')+
+    (md.aniversarios||[]).map(n=>`<div class="md-aviso">🎂 Hoje é aniversário de <button type="button" class="md-link" data-acao="aniversario">${escH(n)}</button>, da K Controllers.</div>`).join('')+
     avisosCalendario(agora).map(a=>`<div class="md-aviso">${a.icone} ${escH(a.texto)}</div>`).join('');
   if(!md.pronto) return;
   document.getElementById('md-conta').textContent=total?`${feitas} de ${total}`:'';
@@ -437,6 +439,7 @@ function aoClicar(e){
   else if(a==='abrir') switchModule(b.dataset.mod);
   else if(a==='ir'){ const item=lista(b.dataset.g)[+b.dataset.i]; if(item) irPara(item); }
   else if(a==='apagar') apagarTarefa(b.dataset.id);
+  else if(a==='aniversario'){ switchModule('kc'); kcAbrirMembros(); }
   else if(a==='nova') novaTarefa();
   else if(a==='recolher') alternar(b.dataset.c);
   else if(a==='tudo') alternarTudo();

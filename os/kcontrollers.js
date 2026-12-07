@@ -153,6 +153,8 @@ function mostrarAba(nome){
   });
   el('kc-painel-cupons').hidden = nome!=='cupons';
   el('kc-painel-materiais').hidden = nome!=='materiais';
+  el('kc-painel-membros').hidden = nome!=='membros';
+  if(nome==='membros') return kcMembrosAbrir();
   return nome==='materiais' ? kcMateriaisAbrir() : carregar();
 }
 document.addEventListener('click',e=>{
@@ -175,6 +177,7 @@ el('kc-form').addEventListener('submit',salvar);
 el('kc-form').addEventListener('input',previa);
 
 window.kcAbrir = () => mostrarAba(kc.aba);
+window.kcAbrirMembros = () => mostrarAba('membros');
 window.kcAbrirMaterial = id => { kc.aba='materiais'; mostrarAba('materiais'); return kcMateriaisMostrar(id); };
 window.kcEhAdmin = user => (user?.email||'').toLowerCase()===ADMIN;
 window.kcIniciar = user => {

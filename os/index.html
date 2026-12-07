@@ -7,9 +7,9 @@
 <title>KARIA OS</title>
 <link rel="icon" type="image/png" href="/images/favicon-karia.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="meu-dia.css?v=3">
+<link rel="stylesheet" href="meu-dia.css?v=4">
 <link rel="stylesheet" href="marketing.css?v=4">
-<link rel="stylesheet" href="kcontrollers.css?v=3">
+<link rel="stylesheet" href="kcontrollers.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -882,6 +882,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="kc-abas" role="tablist">
         <button type="button" class="kc-aba ativa" role="tab" data-kcaba="cupons">Cupons</button>
         <button type="button" class="kc-aba" role="tab" data-kcaba="materiais">Materiais</button>
+        <button type="button" class="kc-aba" role="tab" data-kcaba="membros">Membros</button>
       </div>
       <div id="kc-painel-cupons">
       <div class="kc-barra">
@@ -889,6 +890,27 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <button type="button" class="btn btn-primary" data-kc="novo">+ Novo cupom</button>
       </div>
       <div id="kc-lista"></div>
+      </div>
+      <div id="kc-painel-membros" hidden>
+        <div class="kc-barra">
+          <p>Só consulta: nada é alterado por aqui.</p>
+          <span class="kc-mem-filtros">
+            <input class="form-control" id="kc-mem-busca" type="search" placeholder="Buscar nome ou e-mail" aria-label="Buscar membro">
+            <select class="form-control" id="kc-mem-filtro" aria-label="Filtrar membros">
+              <option value="todos">Todos</option>
+              <option value="acesso">Com acesso</option>
+              <option value="sem">Sem acesso</option>
+              <option value="atrasado">Pagamento atrasado</option>
+              <option value="aniversario">Aniversariantes do mês</option>
+              <option value="aceita">Aceitam comunicações</option>
+              <option value="recusa">Não querem comunicações</option>
+              <option value="semresposta">Não responderam</option>
+            </select>
+          </span>
+        </div>
+        <div class="kc-mem-resumo" id="kc-mem-resumo"></div>
+        <p class="kc-mem-conta" id="kc-mem-conta"></p>
+        <div id="kc-mem-lista"></div>
       </div>
       <div id="kc-painel-materiais" hidden>
         <div class="kc-barra">
@@ -2202,7 +2224,7 @@ const modTitles={
   crm:['Comercial CRM','Pipeline de clientes'],
   pessoas:['Pessoas','Colaboradores, fornecedores e usuários do sistema'],
   marketing:['Marketing','Stories da KARIA Gestão e da Comunidade K'],
-  kc:['K Controllers','Cupons e materiais'],
+  kc:['K Controllers','Cupons, materiais e membros'],
   dev:['Desenvolvimento','Pipeline de projetos e melhorias da KARIA Gestão'],
   linzmeyer:['Op. Linzmeyer','Controle de prazos e publicações'],
   config:['Configurações','Base de conhecimento da karIA']
@@ -7623,10 +7645,11 @@ async function kariaEnviar(){
   }
 }
 </script>
-<script src="meu-dia.js?v=6"></script>
+<script src="meu-dia.js?v=7"></script>
 <script src="marketing.js?v=6"></script>
-<script src="kcontrollers.js?v=3"></script>
+<script src="kcontrollers.js?v=4"></script>
 <script src="kcontrollers-materiais.js?v=2"></script>
+<script src="kcontrollers-membros.js?v=1"></script>
 <script src="roteiro.js"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
