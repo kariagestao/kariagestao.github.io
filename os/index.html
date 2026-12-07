@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="meu-dia.css?v=3">
 <link rel="stylesheet" href="marketing.css?v=2">
+<link rel="stylesheet" href="kcontrollers.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -565,6 +566,9 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="nav-item" id="nav-marketing" onclick="switchModule('marketing',this)">
         <span class="icon">📣</span> <span>Marketing</span>
       </div>
+      <div class="nav-item" id="nav-kc" onclick="switchModule('kc',this)" style="display:none">
+        <span class="icon">🎟️</span> <span>K Controllers</span>
+      </div>
       <div class="nav-item" id="nav-dev" onclick="switchModule('dev',this)">
         <span class="icon">🚀</span> <span>Desenvolvimento</span>
       </div>
@@ -873,6 +877,59 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <!-- ===== MÓDULO DESENVOLVIMENTO ===== -->
     <div class="module" id="mod-marketing"></div>
+
+    <div class="module" id="mod-kc">
+      <div class="kc-barra">
+        <p>Cupons usados no checkout da K Controllers.</p>
+        <button type="button" class="btn btn-primary" data-kc="novo">+ Novo cupom</button>
+      </div>
+      <div id="kc-lista"></div>
+    </div>
+
+    <div class="modal-overlay" id="kc-modal">
+      <div class="modal">
+        <div class="modal-title">
+          <span id="kc-titulo">Novo cupom</span>
+          <button type="button" class="modal-close" data-kc="fechar" aria-label="Fechar">×</button>
+        </div>
+        <form id="kc-form" autocomplete="off">
+          <p class="kc-fixo" id="kc-fixo" hidden>Código e desconto não mudam depois de criados. Para outro desconto, pause este e crie um novo.</p>
+          <div class="form-group">
+            <label class="form-label" for="kc-code">Código</label>
+            <input class="form-control" id="kc-code" maxlength="30" placeholder="Ex.: BEMVINDA20" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="kc-tipo">Tipo</label>
+              <select class="form-control" id="kc-tipo">
+                <option value="percentage">Porcentagem</option>
+                <option value="fixed">Valor em reais</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="kc-valor" id="kc-valor-rotulo">Desconto (%)</label>
+              <input class="form-control" id="kc-valor" type="number" min="0.01" step="0.01" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="kc-usos">Limite de usos</label>
+              <input class="form-control" id="kc-usos" type="number" min="1" step="1" placeholder="Sem limite">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="kc-ate">Vale até (opcional)</label>
+              <input class="form-control" id="kc-ate" type="date">
+            </div>
+          </div>
+          <div class="kc-previa" id="kc-previa" aria-live="polite"></div>
+          <div class="kc-erro" id="kc-erro" role="alert"></div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-kc="fechar">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="kc-salvar">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <div class="module" id="mod-dev">
       <div class="crm-toolbar" style="margin-bottom:16px">
@@ -2040,6 +2097,7 @@ function showApp(user){
   document.getElementById('sidebarUser').textContent=user.email;
   document.getElementById('dbStatus').textContent='● Conectado';
   mdIniciar();
+  kcIniciar(user);
   window.finPronto=carregarDados().then(()=>{ initFinanceiro(); });
   cntLoad().then(()=>{ pipLoad(); pipCarregarUsuarios(); });
   linzInit();
@@ -2063,6 +2121,7 @@ const modTitles={
   crm:['Comercial CRM','Pipeline de clientes'],
   pessoas:['Pessoas','Colaboradores, fornecedores e usuários do sistema'],
   marketing:['Marketing','Stories da KARIA Gestão e da Comunidade K'],
+  kc:['K Controllers','Cupons de desconto'],
   dev:['Desenvolvimento','Pipeline de projetos e melhorias da KARIA Gestão'],
   linzmeyer:['Op. Linzmeyer','Controle de prazos e publicações'],
   config:['Configurações','Base de conhecimento da karIA']
@@ -2082,6 +2141,7 @@ function switchModule(mod,el){
   if(mod==='linzmeyer') linzInit();
   if(mod==='pessoas') cntLoad();
   if(mod==='marketing') mkAbrir();
+  if(mod==='kc') kcAbrir();
   if(mod==='dev') devLoad();
   if(mod==='config') configCarregar();
 }
@@ -7484,6 +7544,7 @@ async function kariaEnviar(){
 </script>
 <script src="meu-dia.js?v=4"></script>
 <script src="marketing.js?v=2"></script>
+<script src="kcontrollers.js?v=1"></script>
 <script src="roteiro.js"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
