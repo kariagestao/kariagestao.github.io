@@ -723,6 +723,17 @@
   }
   .bib-btn-ver svg { transition: transform 0.15s; }
   .bib-card:hover .bib-btn-ver svg { transform: translateX(3px); }
+  .bib-curtir {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+    background: none; border: 1.5px solid var(--borda); border-radius: 20px;
+    padding: 5px 12px; cursor: pointer; color: var(--texto-suave);
+    font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 700;
+  }
+  .bib-curtir:hover { border-color: var(--cobre); color: var(--cobre); }
+  .bib-curtir.curtido { border-color: var(--cobre); color: var(--cobre); background: rgba(184,115,51,0.1); }
+  .bib-curtir.curtido svg { fill: currentColor; }
+  .bib-card-acoes { flex-wrap: wrap; gap: 8px; }
+  .bib-curtir-erro { width: 100%; text-align: right; font-size: 11px; color: #b3261e; }
   .bib-vazio {
     text-align: center;
     padding: 40px 20px;
@@ -2502,6 +2513,7 @@
 <script src="avaliacoes.js?v=3"></script>
 <script src="preferencias.js?v=1"></script>
 <script src="sentinela.js?v=10"></script>
+<script src="curtidas.js?v=1"></script>
 <script>
 
   const SUPABASE_URL = 'https://olgkcfwnbhnngpqqkppm.supabase.co';
@@ -3160,6 +3172,9 @@
 
       // Avisos aprovados da KA Sentinela (sem await: não atrasa a página)
       window.kaSentinela?.carregar(sb);
+
+      // Curtidas da Biblioteca (sem await: não atrasa a página)
+      window.KCCurtidas?.iniciar({ sb, userId: session.user.id });
 
       // Carrega dados do perfil (falha silenciosamente — não bloqueia o app)
       try { await carregarPerfil(session); preencherCasoReal(); } catch(e) { console.warn('Perfil não carregado:', e); }
