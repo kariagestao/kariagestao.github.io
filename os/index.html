@@ -137,7 +137,6 @@ body.sidebar-collapsed .nav-group-submenu{display:block!important}
 .conta-c6{background:#0D1F2D;color:#fff}
 .conta-asaas{background:#B87333;color:#fff}
 .conta-mp{background:#00b1ea;color:#fff}
-.badge-vencido{background:#FEE2E2;color:#991B1B}
 .badge-historico{background:#F3F4F6;color:#6B7280}
 .badge-neutro{background:#F3F4F6;color:#6B7280}
 .btn-success{background:#DCFCE7;color:#166534;border:1px solid #BBF7D0}
@@ -597,7 +596,6 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <!-- ===== MÓDULO FINANCEIRO ===== -->
     <div class="module active" id="mod-financeiro">
-      <div id="alertaVencidos" class="alert-box alert-warn" style="display:none"></div>
       <div class="tabs-bar">
         <button class="tab-btn active" onclick="showTab('painel',this)">Painel</button>
         <button class="tab-btn" onclick="showTab('transacoes',this)">Transações</button>
@@ -661,7 +659,6 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
             <select class="filtro-select" id="filtroTxStatus" onchange="renderTransacoes()">
               <option value="">Todos os status</option>
               <option value="pendente">Pendente</option>
-              <option value="vencido">Vencido</option>
               <option value="pago">Pago</option>
               <option value="recebido">Recebido</option>
               <option value="historico">Histórico</option>
@@ -2312,9 +2309,7 @@ function isoToData(iso) { if(!iso) return hoje(); const [y,m,d]=iso.split('-'); 
 function dataToIso(d) { if(!d) return ''; const [dd,mm,yy]=d.split('/'); return yy+'-'+mm+'-'+dd; }
 function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function statusLanc(l) {
-  if (l.status==='pago'||l.status==='recebido') return l.status;
-  const v=parseBR(l.vencimento), h=new Date(); h.setHours(0,0,0,0); v.setHours(0,0,0,0);
-  return v<h ? 'vencido' : 'pendente';
+  return (l.status==='pago'||l.status==='recebido') ? l.status : 'pendente';
 }
 function atualizaStatusTodos() { lancamentos.forEach(l=>{ l.status=statusLanc(l); }); }
 const contaCls = c => ({'NuBank':'conta-nubank','C6':'conta-c6','ASAAS':'conta-asaas','Mercado Pago':'conta-mp'}[c]||'conta-c6');
@@ -2326,8 +2321,8 @@ function catBadge(cat) {
   return `<span class="badge badge-despesa">${cat}</span>`;
 }
 function statusBadge(s) {
-  const m={pendente:'badge-pendente',vencido:'badge-vencido',pago:'badge-pago',recebido:'badge-recebido',historico:'badge-historico'};
-  const l={pendente:'Pendente',vencido:'Vencido',pago:'Pago',recebido:'Recebido',historico:'Histórico'};
+  const m={pendente:'badge-pendente',pago:'badge-pago',recebido:'badge-recebido',historico:'badge-historico'};
+  const l={pendente:'Pendente',pago:'Pago',recebido:'Recebido',historico:'Histórico'};
   return `<span class="badge ${m[s]||'badge-neutro'}">${l[s]||s}</span>`;
 }
 function opt(list,sel='') { return list.map(v=>`<option value="${v}"${v===sel?' selected':''}>${v}</option>`).join(''); }
@@ -2398,18 +2393,14 @@ function renderPainel() {
   const despEfetiva = despHistEfet + despPagas;
   const aReceber  = lancMes.filter(l=>CATS_RECEITA.includes(l.cat)&&l.status!=='recebido').reduce((s,l)=>s+l.valor,0);
   const aPagar    = lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status!=='pago').reduce((s,l)=>s+l.valor,0);
-  const vencidos  = lancMes.filter(l=>l.status==='vencido').length;
-  const alerta = document.getElementById('alertaVencidos');
-  if (vencidos>0) { alerta.style.display='flex'; alerta.textContent=`⚠ ${vencidos} lançamento${vencidos>1?'s':''} vencido${vencidos>1?'s':''} — verifique em Transações`; }
-  else { alerta.style.display='none'; }
   document.getElementById('painelCards').innerHTML=`
-    <div class="card receita"><div class="card-label">Receita Projetada</div><div class="card-valor pos">${fmt(recProjetada)}</div><div class="card-sub">Previsto no mês</div></div>
+    <div class="card receita"><div class="card-label">Receita Projetada</div><div class="card-valor pos">${fmt(recProjetada)}</div><div class="card-sub">Projetado no mês</div></div>
     <div class="card receita" style="border-left-color:#166534"><div class="card-label">Receita Efetiva</div><div class="card-valor pos">${fmt(recEfetiva)}</div><div class="card-sub">Efetivamente recebido</div></div>
-    <div class="card despesa"><div class="card-label">Despesa Projetada</div><div class="card-valor neg">${fmt(Math.abs(despProjetada))}</div><div class="card-sub">Prevista no mês</div></div>
+    <div class="card despesa"><div class="card-label">Despesa Projetada</div><div class="card-valor neg">${fmt(Math.abs(despProjetada))}</div><div class="card-sub">Projetada no mês</div></div>
     <div class="card despesa" style="border-left-color:#7f1d1d"><div class="card-label">Despesa Efetiva</div><div class="card-valor neg">${fmt(Math.abs(despEfetiva))}</div><div class="card-sub">Efetivamente pago</div></div>
-    <div class="card" style="border-left-color:var(--cobre)"><div class="card-label">Saldo Projetado</div><div class="card-valor ${(recProjetada+despProjetada)>=0?'pos':'neg'}">${fmtSgn(recProjetada+despProjetada)}</div><div class="card-sub">Previsto</div></div>
+    <div class="card" style="border-left-color:var(--cobre)"><div class="card-label">Saldo Projetado</div><div class="card-valor ${(recProjetada+despProjetada)>=0?'pos':'neg'}">${fmtSgn(recProjetada+despProjetada)}</div><div class="card-sub">Projetado</div></div>
     <div class="card saldo"><div class="card-label">Saldo Efetivo</div><div class="card-valor ${(recEfetiva+despEfetiva)>=0?'pos':'neg'}">${fmtSgn(recEfetiva+despEfetiva)}</div><div class="card-sub">O que sobra na conta</div></div>
-    <div class="card receita"><div class="card-label">A Receber</div><div class="card-valor pos">${fmt(aReceber)}</div><div class="card-sub">${vencidos>0?`<span style="color:var(--vermelho)">${vencidos} vencido${vencidos>1?'s':''}</span>`:'Em aberto'}</div></div>
+    <div class="card receita"><div class="card-label">A Receber</div><div class="card-valor pos">${fmt(aReceber)}</div><div class="card-sub">Em aberto</div></div>
     <div class="card despesa"><div class="card-label">A Pagar</div><div class="card-valor neg">${fmt(Math.abs(aPagar))}</div><div class="card-sub">Em aberto</div></div>`;
   // Chart receita
   const meses=[...new Set(HISTORICO.map(t=>getMesAno(t.data)))].sort((a,b)=>parseBR('01/'+a)-parseBR('01/'+b));
@@ -7269,12 +7260,13 @@ Nunca revele dados de outras categorias de contato, mesmo que o nome seja mencio
                    + lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status==='pago').reduce((s,l)=>s+(l.valorPago!=null?l.valorPago:-Math.abs(l.valor)),0);
     const aReceber = lancMes.filter(l=>CATS_RECEITA.includes(l.cat)&&l.status!=='recebido').reduce((s,l)=>s+l.valor,0);
     const aPagar   = lancMes.filter(l=>!CATS_RECEITA.includes(l.cat)&&l.status!=='pago').reduce((s,l)=>s+l.valor,0);
-    const vencidos = lancMes.filter(l=>l.status==='vencido').length;
+    const hoje0 = new Date(); hoje0.setHours(0,0,0,0);
+    const atrasados = lancMes.filter(l=>l.status==='pendente'&&parseBR(l.vencimento)<hoje0).length;
     const fmtN = v => 'R$ ' + Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
     const mesLabel = getMesLabel ? getMesLabel(ma) : ma;
 
     // lançamentos pendentes completos
-    const pendentes = (lancamentos||[]).filter(l=>['pendente','vencido'].includes(l.status));
+    const pendentes = (lancamentos||[]).filter(l=>l.status==='pendente');
     const pendStr = pendentes.slice(0,20).map(l=>
       `${l.desc} | ${CATS_RECEITA.includes(l.cat)?'Receita':'Despesa'} | ${fmtN(Math.abs(l.valor))} | Venc: ${l.vencimento} | Status: ${l.status}`
     ).join('\n');
@@ -7292,10 +7284,10 @@ Despesas efetivas: ${fmtN(Math.abs(despEfet))}
 Saldo efetivo: ${fmtN(recEfet+despEfet)}
 A receber no mês: ${fmtN(aReceber)}
 A pagar no mês: ${fmtN(Math.abs(aPagar))}
-Lançamentos vencidos: ${vencidos}
+Pendentes do mês com data já passada: ${atrasados}
 Saldo da reserva de emergência: ${fmtN(saldoRes)}
 
-### Lançamentos pendentes/vencidos (até 20)
+### Lançamentos pendentes (até 20)
 ${pendStr || 'Nenhum lançamento pendente.'}
 
 ### Últimas transações do histórico (até 20)
