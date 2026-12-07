@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 
-const mk = { inicio:null, canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, ocupado:false };
+const mk = { inicio:null, canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, ocupado:false, destaque:'', rolar:false };
 const BUCKET = 'marketing';
 const MAX_BYTES = 50*1024*1024;
 const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
@@ -56,7 +56,7 @@ function falta(s){
 }
 function linha(s){
   const f=falta(s);
-  return `<button type="button" class="mk-item mk-st-${s.status}" data-acao="abrir" data-id="${s.id}">
+  return `<button type="button" class="mk-item mk-st-${s.status}${mk.destaque===s.data&&s.status==='rascunho'?' mk-destaque':''}" data-acao="abrir" data-id="${s.id}">
     <span class="mk-hora">${hhmm(s.horario)}</span>
     <span class="mk-info">
       <span class="mk-chips">${chips(s)}</span>
@@ -104,6 +104,8 @@ function pintar(){
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
   el('mk-corpo').innerHTML=mk.aba==='semana'?pintarSemana():mk.aba==='acervo'?pintarAcervo():pintarGravar();
+  const alvo=mk.rolar && el('mk-corpo').querySelector('.mk-destaque');
+  if(alvo){ mk.rolar=false; alvo.scrollIntoView({block:'center'}); }
 }
 
 /* ---------- arquivos ---------- */
@@ -577,9 +579,15 @@ async function clique(e){
   }
 }
 
-/* chamado pelo Meu dia: abre a semana do story pendente */
-window.mkIrDia=function(dia){ mk.aba='semana'; mk.inicio=segunda(dataDe(dia)); window.mkAbrir(); };
+/* chamado pelo Meu dia: abre a semana e destaca o que falta aprovar naquele dia */
+window.mkIrDia=function(dia){
+  mk.aba='semana'; mk.inicio=segunda(dataDe(dia)); mk.canal='';
+  window.mkAbrir();
+  el('mk-filtro').value='';
+  mk.destaque=dia; mk.rolar=true;
+};
 window.mkAbrir=function(){
+  mk.destaque=''; mk.rolar=false;
   const raiz=el('mod-marketing');
   if(!raiz.dataset.pronto){
     raiz.dataset.pronto='1';
