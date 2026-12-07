@@ -10,7 +10,7 @@
 <title>KARIA OS</title>
 <link rel="icon" type="image/png" href="/images/favicon-karia.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="meu-dia.css?v=1">
+<link rel="stylesheet" href="meu-dia.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -606,30 +606,33 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="md-wrap">
         <div class="md-hero" id="md-hero"></div>
         <div id="md-avisos"></div>
+        <div class="md-barra"><button class="md-link" id="md-tudo" data-acao="tudo">Recolher tudo</button></div>
         <div class="md-grade">
           <div>
-            <div class="md-cartao">
-              <div class="md-titulo">Checklist de hoje <small id="md-conta"></small></div>
-              <ul class="md-lista" id="md-lista"><li class="md-vazio">Carregando seu dia...</li></ul>
-              <div class="md-nova">
-                <input class="form-control" id="md-nova" maxlength="200" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje">
-                <button class="btn btn-primary" data-acao="nova">Adicionar</button>
+            <div class="md-cartao" id="md-c-check">
+              <button class="md-titulo" data-acao="recolher" data-c="check"><span>Checklist de hoje</span><small id="md-conta"></small><i aria-hidden="true"></i></button>
+              <div class="md-corpo">
+                <ul class="md-lista" id="md-lista"><li class="md-vazio">Carregando seu dia...</li></ul>
+                <div class="md-nova">
+                  <input class="form-control" id="md-nova" maxlength="200" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje">
+                  <button class="btn btn-primary" data-acao="nova">Adicionar</button>
+                </div>
               </div>
             </div>
-            <div class="md-cartao" id="md-prox-cartao" style="display:none">
-              <div class="md-titulo">No radar <small>em andamento e próximos 7 dias</small></div>
-              <ul class="md-lista" id="md-prox"></ul>
+            <div class="md-cartao" id="md-c-radar" style="display:none">
+              <button class="md-titulo" data-acao="recolher" data-c="radar"><span>No radar</span><small id="md-radar-conta"></small><i aria-hidden="true"></i></button>
+              <div class="md-corpo">
+                <div class="md-sub md-legenda">Em andamento e próximos 7 dias</div>
+                <ul class="md-lista" id="md-prox"></ul>
+              </div>
             </div>
           </div>
           <div>
-            <div class="md-cartao">
-              <div class="md-titulo">Agenda</div>
-              <div id="md-agenda"></div>
-            </div>
-            <div class="md-cartao md-story">
-              <div class="md-titulo" style="justify-content:center">Meu dia nos stories</div>
-              <p>Só saudação, foto e números. Sem nome de cliente nem valores.</p>
-              <button class="btn btn-primary" data-acao="story" style="background:#B87333">Criar imagem</button>
+            <div class="md-cartao" id="md-c-agenda">
+              <button class="md-titulo" data-acao="recolher" data-c="agenda"><span>Agenda</span><small id="md-agenda-conta"></small><i aria-hidden="true"></i></button>
+              <div class="md-corpo">
+                <div id="md-agenda"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -7474,7 +7477,7 @@ async function kariaEnviar(){
   }
 }
 </script>
-<script src="meu-dia.js?v=1"></script>
+<script src="meu-dia.js?v=2"></script>
 <script src="roteiro.js"></script>
 <script src="conferencia.js?v=4"></script>
 </body>

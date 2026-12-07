@@ -45,14 +45,14 @@ function avisosCalendario(agora){
     const rotulo={nacional:'feriado nacional',forense:'feriado forense (confira o seu tribunal)',facultativo:'ponto facultativo'}[prox.tipo];
     const quando=dias===0?'Hoje é':dias===1?'Amanhã é':'Em '+dias+' dias:';
     const frase=dias===0?'Respira: o descanso também faz parte da entrega.':dias<=3?'Adiante o que vence perto e aproveite sem pendência.':'Dá tempo de se organizar com calma.';
-    avisos.push({icone:'🎉',texto:`${quando} ${prox.nome}, ${rotulo}. ${frase}`,curto:`${quando} ${prox.nome}`});
+    avisos.push({icone:'🎉',texto:`${quando} ${prox.nome}, ${rotulo}. ${frase}`});
   }
   const m=hoje.getMonth()+1, d=hoje.getDate();
   if((m===12&&d>=20)||(m===1&&d<=20)){
-    avisos.push({icone:'🌴',texto:'Prazos processuais suspensos até 20/01 (art. 220 do CPC). Tempo bom para arrumar a casa.',curto:'Recesso: tempo de arrumar a casa'});
+    avisos.push({icone:'🌴',texto:'Prazos processuais suspensos até 20/01 (art. 220 do CPC). Tempo bom para arrumar a casa.'});
   }else{
     const falta=diasAte(new Date(hoje.getFullYear(),11,20),hoje);
-    if(falta>0&&falta<=45) avisos.push({icone:'🎯',texto:`Faltam ${falta} dia${falta>1?'s':''} para a suspensão dos prazos (20/12). Bora fechar o ano leve.`,curto:`Faltam ${falta} dias para o recesso`});
+    if(falta>0&&falta<=45) avisos.push({icone:'🎯',texto:`Faltam ${falta} dia${falta>1?'s':''} para a suspensão dos prazos (20/12). Bora fechar o ano leve.`});
   }
   return avisos;
 }
@@ -241,7 +241,8 @@ function pintar(){
   hero.innerHTML=`${cenario(agora)}
     <button class="md-fotobtn" data-acao="abrir" data-mod="perfil" title="Meu perfil">${avatar('md-foto')}</button>
     <div class="md-texto"><h2>${p.oi}, ${escH(primeiroNome())}</h2><div class="md-data">${data}</div><p>${escH(fraseDoDia(agora))}</p></div>
-    <div class="md-anel" role="img" aria-label="${pct}% do dia concluído"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="${226.2*(1-pct/100)}" transform="rotate(-90 42 42)"/></svg><span>${pct}%</span></div>`;
+    <div class="md-anel" role="img" aria-label="${pct}% do dia concluído"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="${226.2*(1-pct/100)}" transform="rotate(-90 42 42)"/></svg><span>${pct}%</span></div>
+    <div class="md-marca"><b>KARIA OS</b> · Sistema Operacional da KARIA Gestão</div>`;
   document.getElementById('md-avisos').innerHTML=
     (md.erro?'<div class="md-aviso md-falha">Parte dos dados não carregou. A tela tenta de novo sozinha.</div>':'')+
     avisosCalendario(agora).map(a=>`<div class="md-aviso">${a.icone} ${escH(a.texto)}</div>`).join('');
@@ -250,73 +251,33 @@ function pintar(){
   document.getElementById('md-lista').innerHTML=
     (md.abertas.length?md.abertas.map((x,i)=>linha(x,'a',i)).join(''):`<li class="md-vazio">${feitas?'Tudo feito por hoje. 👏':'Nada pendente para hoje. Que tal adiantar algo?'}</li>`)+
     md.feitas.map((x,i)=>linha(x,'f',i)).join('');
-  document.getElementById('md-prox-cartao').style.display=md.proximas.length?'':'none';
+  document.getElementById('md-c-radar').style.display=md.proximas.length?'':'none';
+  document.getElementById('md-radar-conta').textContent=md.proximas.length+(md.proximas.length>1?' itens':' item');
+  const reunioes=md.agenda.filter(r=>isoDe(new Date(r.inicio))===hojeIso()).length;
+  document.getElementById('md-agenda-conta').textContent=reunioes?reunioes+' hoje':'';
   document.getElementById('md-prox').innerHTML=md.proximas.map((x,i)=>linha(x,'p',i)).join('');
   document.getElementById('md-agenda').innerHTML=htmlAgenda();
 }
 
-/* ---------- imagem para stories (sem nomes de clientes nem valores) ---------- */
+/* ---------- recolher e expandir os blocos (fica lembrado neste aparelho) ---------- */
+const BLOCOS=['check','radar','agenda'];
 const imagem = src => new Promise((ok,falha)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=falha; i.src=src; });
-function quebrar(ctx,texto,x,y,largura,alt){
-  let l='';
-  for(const palavra of texto.split(' ')){
-    if(ctx.measureText(l+palavra).width>largura && l){ ctx.fillText(l.trim(),x,y); y+=alt; l=''; }
-    l+=palavra+' ';
-  }
-  ctx.fillText(l.trim(),x,y);
-  return y;
+function recolhidos(){ try{ return JSON.parse(localStorage.getItem('mdRecolhidos'))||[]; }catch(e){ return []; } }
+function pintarRecolhidos(){
+  const r=recolhidos();
+  BLOCOS.forEach(b=>{
+    const cartao=document.getElementById('md-c-'+b), fechado=r.includes(b);
+    cartao.classList.toggle('md-recolhido',fechado);
+    cartao.querySelector('.md-titulo').setAttribute('aria-expanded',!fechado);
+  });
+  document.getElementById('md-tudo').textContent=BLOCOS.every(b=>r.includes(b))?'Expandir tudo':'Recolher tudo';
 }
-async function gerarStory(){
-  const agora=new Date(), p=PERIODOS[periodo(agora.getHours())], {feitas,total,pct}=placar();
-  await document.fonts.ready;
-  const cv=document.createElement('canvas'); cv.width=1080; cv.height=1920;
-  const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,1080,1920); g.addColorStop(0,p.ceu[0]); g.addColorStop(.6,p.ceu[1]); g.addColorStop(1,'#0D1F2D');
-  c.fillStyle=g; c.fillRect(0,0,1080,1920);
-  const bola=(x,y,r,cor,a)=>{ c.globalAlpha=a; c.fillStyle=cor; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.globalAlpha=1; };
-  bola(880,260,170,p.astro,.35);
-  if(agora.getMonth()===11||periodo(agora.getHours())==='noite') for(let i=0;i<60;i++) bola((i*211)%1080,(i*97)%700+30,i%3?3:6,agora.getMonth()===11&&i%4===0?'#E8B04B':'#fff',.7);
-  c.textAlign='center'; c.fillStyle='#fff';
-  bola(540,430,196,'#B87333',1);
-  c.save(); c.beginPath(); c.arc(540,430,180,0,7); c.clip();
-  let foto=null; if(md.perfil?.foto) try{ foto=await imagem(md.perfil.foto); }catch(e){}
-  if(foto) c.drawImage(foto,360,250,360,360);
-  else{ c.fillStyle='#fff'; c.fillRect(360,250,360,360); c.fillStyle='#0D1F2D'; c.font='600 130px Montserrat'; c.fillText(iniciais(),540,478); }
-  c.restore();
-  c.fillStyle='#fff'; c.font='700 82px Montserrat'; c.fillText(p.oi+',',540,760);
-  c.fillText(primeiroNome(),540,860);
-  c.font='400 40px Poppins'; c.fillText(agora.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),540,935);
-  c.lineWidth=34; c.lineCap='round';
-  c.strokeStyle='rgba(255,255,255,.22)'; c.beginPath(); c.arc(540,1205,190,0,7); c.stroke();
-  if(pct){ c.strokeStyle='#E8B04B'; c.beginPath(); c.arc(540,1205,190,-Math.PI/2,-Math.PI/2+Math.PI*2*pct/100); c.stroke(); }
-  c.font='700 110px Montserrat'; c.fillText(total?feitas+'/'+total:'✓',540,1230);
-  c.font='400 36px Poppins'; c.fillText(total?'entregas do dia':'dia em ordem',540,1295);
-  c.font='500 46px Poppins';
-  let y=quebrar(c,fraseDoDia(agora),540,1510,880,64);
-  const aviso=avisosCalendario(agora)[0];
-  if(aviso){ c.fillStyle='#E8B04B'; c.font='400 36px Poppins'; quebrar(c,aviso.curto,540,y+90,900,50); }
-  c.fillStyle='#fff'; c.font='700 44px Montserrat'; c.fillText('K A R I A',540,1840);
-  return cv;
+function guardarRecolhidos(r){ try{ localStorage.setItem('mdRecolhidos',JSON.stringify(r)); }catch(e){} pintarRecolhidos(); }
+function alternar(b){
+  const r=recolhidos();
+  guardarRecolhidos(r.includes(b)?r.filter(x=>x!==b):[...r,b]);
 }
-async function abrirStory(){
-  const cv=await gerarStory();
-  cv.toBlob(blob=>{
-    const url=URL.createObjectURL(blob), nome='meu-dia-'+hojeIso()+'.png';
-    const arquivo=new File([blob],nome,{type:'image/png'});
-    const podeEnviar=!!navigator.canShare?.({files:[arquivo]});
-    const fundo=document.createElement('div');
-    fundo.className='md-modal';
-    fundo.innerHTML=`<div role="dialog" aria-label="Imagem para stories"><img src="${url}" alt="Prévia da imagem para stories">
-      <div class="md-botoes">${podeEnviar?'<button class="btn btn-primary" data-s="enviar">Compartilhar</button>':''}
-      <a class="btn btn-primary" href="${url}" download="${nome}">Baixar</a><button class="btn" data-s="fechar">Fechar</button></div></div>`;
-    const fechar=()=>{ fundo.remove(); URL.revokeObjectURL(url); };
-    fundo.addEventListener('click',e=>{
-      if(e.target===fundo||e.target.dataset.s==='fechar') fechar();
-      else if(e.target.dataset.s==='enviar') navigator.share({files:[arquivo]}).catch(()=>{});
-    });
-    document.body.appendChild(fundo);
-  },'image/png');
-}
+function alternarTudo(){ guardarRecolhidos(BLOCOS.every(b=>recolhidos().includes(b))?[]:[...BLOCOS]); }
 
 /* ---------- Meu perfil ---------- */
 let fotoNova; /* undefined = não mudou; null = removida */
@@ -381,7 +342,8 @@ function aoClicar(e){
   else if(a==='abrir') switchModule(b.dataset.mod);
   else if(a==='apagar') apagarTarefa(b.dataset.id);
   else if(a==='nova') novaTarefa();
-  else if(a==='story') abrirStory();
+  else if(a==='recolher') alternar(b.dataset.c);
+  else if(a==='tudo') alternarTudo();
 }
 
 window.mdIniciar = async function(){
@@ -392,6 +354,7 @@ window.mdIniciar = async function(){
     document.getElementById('md-nova').addEventListener('keydown',e=>{ if(e.key==='Enter') novaTarefa(); });
     document.getElementById('pf-arquivo').addEventListener('change',escolherFoto);
   }
+  pintarRecolhidos();
   await carregarPerfil();
   pintar();
   await carregarDia();
