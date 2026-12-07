@@ -147,13 +147,14 @@ async function carregarDia(){
     SB.from('karia_tarefas').select('*').eq('user_id',eu).lte('data',hoje).order('created_at'),
     SB.from('karia_marcacoes').select('*').eq('user_id',eu),
     SB.rpc('karia_agenda_periodo',{p_de:ini.toISOString(),p_ate:somaDias(ini,8).toISOString()}),
-    md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]})
+    md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]}),
+    md.admin ? SB.from('karia_stories').select('data,status,formato,midia_path').in('data',[hoje,isoDe(somaDias(ini,1))]).neq('status','pulado') : Promise.resolve({data:[]})
   ];
   const [res,outlook,materiais] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8)), window.kcPendentes ? window.kcPendentes() : []]);
   if(carga!==md.carga) return;
   md.erro = res.some(r=>r.error);
   res.forEach(r=>{ if(r.error) console.error('[MEU DIA]',r.error); });
-  const [dev,pip,tar,marc,age,fin] = res.map(r=>r.data||[]);
+  const [dev,pip,tar,marc,age,fin,sto] = res.map(r=>r.data||[]);
   const marca = new Map(marc.map(m=>[m.tipo+'|'+m.ref,m]));
   const abertas=[], feitas=[], proximas=[];
 
@@ -193,6 +194,18 @@ async function carregarDia(){
     const item={tipo:'tarefa',id:t.id,titulo:t.titulo,rotulo:'Minha',data:t.data};
     if(!t.concluida_em) abertas.push(item);
     else if(isoDe(new Date(t.concluida_em))===hoje) feitas.push(item);
+  });
+
+  /* stories: uma pendência por dia, que some quando tudo está aprovado no Marketing */
+  [hoje,isoDe(somaDias(ini,1))].forEach((dia,n)=>{
+    const doDia=sto.filter(s=>s.data===dia);
+    if(!doDia.length) return;
+    const quando=n?'amanhã':'hoje', pend=doDia.filter(s=>s.status==='rascunho');
+    const gravar=pend.filter(s=>s.formato==='video'&&!s.midia_path).length;
+    const item={tipo:'story',id:dia,data:dia,rotulo:'Marketing',mod:'marketing',
+      titulo:pend.length?`Aprovar ${pend.length} ${pend.length>1?'stories':'story'} de ${quando}${gravar?` (${gravar} para gravar)`:''}`:`Stories de ${quando} aprovados`};
+    if(!pend.length){ if(!n) feitas.push(item); }
+    else (n?proximas:abertas).push(item);
   });
 
   const porData=(a,b)=>(a.data||'9999').localeCompare(b.data||'9999')||a.titulo.localeCompare(b.titulo);
@@ -259,6 +272,8 @@ async function irPara(item){
   }else if(item.mod==='crm'){
     if(!pipData.some(p=>p.id===item.id)) await pipLoad();
     if(pipData.some(p=>p.id===item.id)) pipOpenModal(item.id);
+  }else if(item.mod==='marketing'){
+    window.mkIrDia(item.data);
   }else if(item.mod==='financeiro'){
     await window.finPronto;
     await mostrarLancamento(item.id);
@@ -289,6 +304,7 @@ function linha(item,grupo,i){
   const caixa=item.tipo==='fin'
     ? `<span class="md-box md-fixa" title="${feito?'Baixado':'Dê baixa no Financeiro'}">${feito?'✓':'$'}</span>`
     : item.tipo==='kc' ? '<span class="md-box md-fixa" title="Aprove na K Controllers">!</span>'
+    : item.tipo==='story' ? `<span class="md-box md-fixa" title="${feito?'Aprovados':'Aprove no Marketing'}">${feito?'✓':'📣'}</span>`
     : `<button class="md-box" role="checkbox" aria-checked="${feito}" aria-label="${feito?'Reabrir':'Concluir'}: ${escH(item.titulo)}" data-acao="marcar" data-g="${grupo}" data-i="${i}">${feito?'✓':''}</button>`;
   return `<li class="md-item${feito?' md-feito':''}">${caixa}
     <button class="md-nome" ${item.mod?`data-acao="ir" data-g="${grupo}" data-i="${i}" title="Abrir este item"`:'tabindex="-1"'}>${escH(item.titulo)}</button>
@@ -406,7 +422,7 @@ function ligarAtualizacao(){
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) agendarCarga(); });
   if(!SB.channel) return;
   md.canal=SB.channel('meu-dia');
-  ['karia_desenvolvimento','karia_pipeline','karia_lancamentos','karia_tarefas','karia_marcacoes']
+  ['karia_desenvolvimento','karia_pipeline','karia_lancamentos','karia_tarefas','karia_marcacoes','karia_stories']
     .forEach(table=>md.canal.on('postgres_changes',{event:'*',schema:'public',table},agendarCarga));
   md.canal.subscribe();
 }

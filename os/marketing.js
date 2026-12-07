@@ -577,6 +577,8 @@ async function clique(e){
   }
 }
 
+/* chamado pelo Meu dia: abre a semana do story pendente */
+window.mkIrDia=function(dia){ mk.aba='semana'; mk.inicio=segunda(dataDe(dia)); window.mkAbrir(); };
 window.mkAbrir=function(){
   const raiz=el('mod-marketing');
   if(!raiz.dataset.pronto){
