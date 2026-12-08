@@ -155,7 +155,7 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .mka-capas input:focus-visible+img{outline:2px solid #0D1F2D}
 #mka details{margin-bottom:12px}
 #mka summary{cursor:pointer;font-weight:600;margin-bottom:8px}
-#mka .mka-principal{background:#B87333;border-color:#B87333;color:#fff}
+#mka .mka-principal,#mka-previa .mka-principal{background:#B87333;border-color:#B87333;color:#fff}
 #mka .mka-principal:disabled{opacity:.5}
 .mka-ruim{color:#DC2626}
 #mka-previa{position:fixed;inset:0;z-index:1001;background:#fff;display:flex;flex-direction:column}
