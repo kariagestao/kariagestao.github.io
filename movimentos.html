@@ -520,19 +520,16 @@ p { max-width: var(--max-prose); }
 .ev__nomes{list-style:none;margin-bottom:1.25rem;color:var(--text-mid);font-size:.9rem}
 .ev__nomes li{padding:.45rem 0;border-bottom:1px solid rgba(184,115,51,.25)}
 .ev__link{display:inline-block;margin-top:.5rem;font-size:.85rem;font-weight:600;color:var(--cobre-dark);border-bottom:1px solid var(--cobre)}
-.ev__foto,.ev__video{display:block;width:100%;padding:0;cursor:zoom-in;overflow:hidden;border-radius:var(--radius-md)}
-.ev__foto img,.ev__video img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
-.ev__foto:hover img,.ev__video:hover img{transform:scale(1.04)}
+.ev__foto{display:block;width:100%;padding:0;cursor:zoom-in;overflow:hidden;border-radius:var(--radius-md)}
+.ev__foto img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.ev__foto:hover img{transform:scale(1.04)}
 .ev__capa img{height:auto}
 .ev__arte{max-width:420px;margin:0 auto}
 .ev__galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-top:.6rem}
 .ev__galeria .ev__foto{aspect-ratio:4/3;border-radius:8px}
 .ev__galeria img{object-position:50% 30%}
-.ev__video{position:relative;aspect-ratio:16/9;cursor:pointer;background:var(--musgo)}
-.ev__play{position:absolute;top:50%;left:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:var(--cobre)}
-.ev__play::after{content:'';position:absolute;top:22px;left:28px;border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent}
-.ev__video-label{position:absolute;left:1rem;bottom:1rem;background:rgba(13,31,45,.85);color:var(--off);font-size:.8rem;padding:.35rem .8rem;border-radius:6px}
-iframe.ev__player{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius-md)}
+.ev__galeria--2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ev__clipe{display:block;width:100%;height:auto;border-radius:var(--radius-md);background:var(--musgo)}
 .ev__spotify{display:block;width:100%;height:152px;border:0;border-radius:12px;margin:.25rem 0 .75rem}
 button.ev__spotify{cursor:pointer;background:#0D1F2D;color:#F8F6F3;font:600 .95rem/1.6 Poppins,sans-serif;padding:1rem}
 button.ev__spotify small{display:block;font-weight:400;font-size:.75rem;color:#C8D4DC}
@@ -558,22 +555,22 @@ button.ev__spotify small{display:block;font-weight:400;font-size:.75rem;color:#C
 <a class="ev__link" href="https://www.instagram.com/p/DgNDlZilez_/" target="_blank" rel="noopener">Ver os insights no Instagram →</a></div>
 </div></section>
 <section class="ev" id="encontro-controllers-rs"><div class="ev__in">
-<div class="ev__media"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/encontro-1.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/encontro-1.jpg" alt="Participantes do 1º Encontro de Controllers Jurídicos do RS" width="1600" height="1200" loading="lazy"></button></div>
+<div class="ev__media"><div class="ev__arte"><video class="ev__clipe" controls playsinline preload="none" poster="/images/movimentos/encontro-capa.jpg" width="720" height="1218" aria-label="Vídeo do 1º Encontro de Controllers Jurídicos do RS"><source src="/images/movimentos/encontro.mp4" type="video/mp4"></video></div></div>
 <div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Encontro</p><h2>1º Encontro de Controllers Jurídicos do RS</h2><p class="ev__data">10 de novembro de 2026 · Rio Grande do Sul</p>
 <p>Um almoço de muito networking, com entrega de brindes e sorteio de livro.</p>
 <p>Uma organização da KARIA Gestão e de Daiana Candido, da Controller Ágil (<a href="https://www.instagram.com/controller.agil/" target="_blank" rel="noopener">@controller.agil</a>).</p></div>
 </div></section>
 <section class="ev" id="forum-legal-operations"><div class="ev__in">
-<div class="ev__media"><button type="button" class="ev__video" data-video="_ufA7p0GwYc" data-start="20400"><img src="/images/movimentos/forum-1.jpg" alt="Painel no Fórum Nacional de Legal Operations e Controladoria Jurídica" width="1600" height="1069" loading="lazy"><span class="ev__play" aria-hidden="true"></span><span class="ev__video-label">Assistir à gravação</span></button>
-<div class="ev__galeria"><button type="button" class="ev__foto" data-full="/images/movimentos/forum-2.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-2-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-3.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-3-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-4.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-4-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-5.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-5-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-6.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-6-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-7.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-7-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button></div></div>
+<div class="ev__media"><div class="ev__arte"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/forum-2.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-2.jpg" alt="Nathalya Pereira no painel do Fórum Nacional de Legal Operations" loading="lazy"></button>
+<div class="ev__galeria ev__galeria--2"><button type="button" class="ev__foto" data-full="/images/movimentos/forum-3.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-3-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/forum-7.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/forum-7-p.jpg" alt="Registro do Fórum Nacional de Legal Operations" loading="lazy"></button></div></div></div>
 <div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Palestra</p><h2>Fórum Nacional de Legal Operations e Controladoria Jurídica</h2><p class="ev__data">29 de outubro de 2026 · São Paulo</p>
 <p>Nathalya Pereira palestrou no <strong>Painel Maturidade Operacional: redesenho de processos e controladoria jurídica</strong>.</p>
 <p class="ev__com">Ao lado de Danielli Anara, Emanuele Silva e Gislene Antonio.</p>
-<a class="ev__link" href="https://www.youtube.com/live/_ufA7p0GwYc?t=20400" target="_blank" rel="noopener">Abrir no YouTube →</a></div>
+<a class="ev__link" href="https://www.youtube.com/live/_ufA7p0GwYc?t=20400" target="_blank" rel="noopener">Acesse na íntegra no YouTube →</a></div>
 </div></section>
 <section class="ev" id="lancamento-livro-fenalaw"><div class="ev__in">
 <div class="ev__media"><button type="button" class="ev__capa ev__foto" data-full="/images/movimentos/fenalaw-1.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-1.jpg" alt="Nathalya Pereira autografando o livro na Fenalaw 2026" width="1600" height="1066" loading="lazy"></button>
-<div class="ev__galeria"><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-2.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-2-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-3.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-3-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-4.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-4-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-5.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-5-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-6.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-6-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-7.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-7-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button></div></div>
+<div class="ev__galeria"><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-2.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-2-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-3.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-3-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button><button type="button" class="ev__foto" data-full="/images/movimentos/fenalaw-4.jpg" aria-label="Ampliar foto"><img src="/images/movimentos/fenalaw-4-p.jpg" alt="Lançamento do livro na Fenalaw 2026" loading="lazy"></button></div></div>
 <div class="ev__texto"><p class="mov-olho" style="color:var(--cobre);margin:0">Lançamento</p><h2>Lançamento do livro na Fenalaw 2026</h2><p class="ev__data">28 de outubro de 2026, às 14h · Vila do Conhecimento, Fenalaw 2026</p>
 <p><strong>Legal Operations: O guia completo para a transformação do mercado jurídico</strong></p>
 <p>Capítulo de Nathalya Pereira: <em>Capítulo 23 · Diagnóstico e Mapeamento de Maturidade Operacional</em>.</p>
@@ -602,15 +599,18 @@ button.ev__spotify small{display:block;font-weight:400;font-size:.75rem;color:#C
   }
 
   document.addEventListener('click', function(e){
-    var el = e.target.closest('.ev__video, button.ev__spotify, .ev__foto, .ev a[href], .mov-compartilhar, .mov-convite a');
+    var el = e.target.closest('button.ev__spotify, .ev__foto, .ev a[href], .mov-compartilhar, .mov-convite a');
     if (!el) return;
-    if (el.matches('.ev__video')) medir('movimento_video', { evento: bloco(el) });
-    else if (el.matches('.ev__spotify')) medir('movimento_spotify', { evento: bloco(el) });
+    if (el.matches('.ev__spotify')) medir('movimento_spotify', { evento: bloco(el) });
     else if (el.matches('.ev__foto')) medir('movimento_foto', { evento: bloco(el) });
     else if (el.matches('.mov-compartilhar')) medir('movimento_compartilhar');
     else if (el.matches('.mov-convite a')) medir('movimento_convite');
     else medir('movimento_link', { evento: bloco(el), destino: el.getAttribute('href') });
   }, true);
+
+  document.querySelectorAll('.ev__clipe').forEach(function(v){
+    v.addEventListener('play', function(){ medir('movimento_video', { evento: bloco(v) }); }, { once: true });
+  });
 
 })();
 </script>
@@ -632,15 +632,6 @@ button.ev__spotify small{display:block;font-weight:400;font-size:.75rem;color:#C
       var f = document.createElement('iframe');
       f.className = 'ev__spotify'; f.title = 'Episódio no Spotify'; f.src = b.dataset.src;
       f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-      b.replaceWith(f);
-    });
-  });
-  document.querySelectorAll('.ev__video').forEach(function(b){
-    b.addEventListener('click', function(){
-      var f = document.createElement('iframe');
-      f.className = 'ev__player'; f.title = 'Gravação do evento';
-      f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.video + '?autoplay=1&start=' + (b.dataset.start || 0);
-      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
       b.replaceWith(f);
     });
   });
