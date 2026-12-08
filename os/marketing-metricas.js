@@ -111,7 +111,7 @@ function oportunidades(lista){
       <p>${escH(o.porque)}</p>
       ${(o.fontes||[]).filter(link).map(u=>`<p><a href="${link(u)}" target="_blank" rel="noopener">Fonte: ${escH(new URL(u).hostname.replace(/^www\./,''))}</a></p>`).join('')}
       <details><summary>Ver rascunho</summary><div class="mkm-rascunho">${escH(o.rascunho)}</div></details>
-      <p class="mkm-acoes"><button type="button" class="btn" data-op="copiar">Copiar texto</button>
+      <p class="mkm-acoes">${o.tipo==='blog'?`<button type="button" class="btn" data-escrever="${escH(o.id)}">Escrever artigo</button>`:''}<button type="button" class="btn" data-op="copiar">Copiar texto</button>
         <button type="button" class="btn" data-op="usada"${o.status==='usada'?' disabled':''}>${o.status==='usada'?'Já usada':'Já usei'}</button>
         <button type="button" class="btn" data-op="descartada">Descartar</button></p>
     </article>`).join(''):'<div class="mk-vazio">Nenhuma sugestão por enquanto.</div>'}
@@ -140,12 +140,13 @@ function dica(e){
 
 window.mkMetricas=async function(){
   const desde=new Date(); desde.setDate(desde.getDate()-60);
-  const [d,r,o]=await Promise.all([
+  const [d,r,o,a]=await Promise.all([
     SB.from('karia_metricas').select('*').gte('dia',desde.toISOString().slice(0,10)).order('dia'),
     SB.from('karia_metricas_resumo').select('*'),
-    SB.from('karia_oportunidades').select('*').order('lote',{ascending:false}).limit(40)
+    SB.from('karia_oportunidades').select('*').order('lote',{ascending:false}).limit(40),
+    SB.from('karia_artigos').select('id,titulo,status,url').order('created_at',{ascending:false}).limit(20)
   ]);
   if(d.error||r.error) throw d.error||r.error;
-  return oportunidades(o.data||[])+montar(d.data||[],r.data||[]);
+  return (window.mkArtigos?window.mkArtigos(a.data||[]):'')+oportunidades(o.data||[])+montar(d.data||[],r.data||[]);
 };
 })();

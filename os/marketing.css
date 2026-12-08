@@ -132,3 +132,32 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .mkm-ideia summary{cursor:pointer;font-weight:600;margin-bottom:8px}
 .mkm-rascunho{white-space:pre-wrap;background:#faf7f3;border-radius:8px;padding:12px;margin-bottom:10px}
 .mkm-acoes{display:flex;flex-wrap:wrap;gap:8px}
+
+/* artigos do blog */
+.mka-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #eee7de;padding:10px 0}
+.mka-linha div{min-width:0;overflow-wrap:anywhere}
+.mka-linha small{display:block}
+#mka{position:fixed;inset:0;z-index:1000;background:rgba(13,31,45,.6);overflow:auto;padding:16px}
+.mka-caixa{max-width:760px;margin:0 auto;background:#fff;border-radius:12px;padding:16px}
+.mka-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+#mka p{margin:0 0 10px}
+#mka label{display:block;font-weight:600;margin-bottom:12px}
+#mka label small{display:block;font-weight:400}
+#mka input[type=text],#mka textarea,#mka select{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid #d9d2c8;border-radius:8px;font:inherit;font-weight:400;background:#fff}
+#mka textarea{resize:vertical;line-height:1.6}
+#mka fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}
+#mka legend{font-weight:600;margin-bottom:6px}
+.mka-capas{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+#mka .mka-capas label{flex:0 0 130px;margin:0;cursor:pointer}
+.mka-capas input{position:absolute;opacity:0}
+.mka-capas img{display:block;width:130px;height:78px;object-fit:cover;border-radius:8px;border:3px solid transparent}
+.mka-capas input:checked+img{border-color:#B87333}
+.mka-capas input:focus-visible+img{outline:2px solid #0D1F2D}
+#mka details{margin-bottom:12px}
+#mka summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+#mka .mka-principal{background:#B87333;border-color:#B87333;color:#fff}
+#mka .mka-principal:disabled{opacity:.5}
+.mka-ruim{color:#DC2626}
+#mka-previa{position:fixed;inset:0;z-index:1001;background:#fff;display:flex;flex-direction:column}
+#mka-previa .mka-topo{padding:10px 16px;margin:0;border-bottom:1px solid #e8e2da}
+#mka-previa iframe{flex:1;border:0;width:100%}
