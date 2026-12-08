@@ -3530,8 +3530,20 @@ async function pipLoad(){
       .order('created_at',{ascending:false});
     if(error) throw error;
     pipData=data||[];
+    // data da proposta mais recente de cada card (ordem de Fechado e Perdido)
+    const props=await SB.from('karia_propostas').select('pipeline_id,enviada_em,created_at');
+    (props.data||[]).forEach(p=>{
+      const r=pipData.find(x=>x.id===p.pipeline_id), em=p.enviada_em||p.created_at;
+      if(r && em && (!r._propEm || em>r._propEm)) r._propEm=em;
+    });
     pipRender();
   }catch(e){ console.error('pipLoad',e); }
+}
+// Fechado e Perdido: mais recentes primeiro. Demais etapas: follow-up do mais vencido ao mais futuro (sem data no fim).
+function pipOrdenar(cards,etapa){
+  const recente=r=>(r._propEm||r.created_at||'').slice(0,10);
+  if(etapa==='Fechado'||etapa==='Perdido') return cards.sort((a,b)=>recente(b).localeCompare(recente(a)));
+  return cards.sort((a,b)=>(a.followup||'9999').localeCompare(b.followup||'9999')||recente(b).localeCompare(recente(a)));
 }
 
 async function pipCarregarUsuarios(){
@@ -3594,7 +3606,7 @@ function pipRender(){
     const _pipCollapsed = JSON.parse(localStorage.getItem('pipCollapsed')||'[]');
     const _pipMinCards  = JSON.parse(localStorage.getItem('pipMinCards')||'[]');
     document.getElementById('crm-kanban').innerHTML=ETAPAS.map(et=>{
-      const cards=rows.filter(r=>r.etapa===et);
+      const cards=pipOrdenar(rows.filter(r=>r.etapa===et),et);
       const isCollapsed=_pipCollapsed.includes(et);
       return `<div class="kanban-col${isCollapsed?' collapsed':''}">
         <div class="kanban-col-header" onclick="pipToggleCol('${et.replace(/'/g,"\\'")}')">
@@ -3718,7 +3730,13 @@ function pipOpenModal(id){
     else _pipContatoId=r.contato_id;
   }
   document.getElementById('pip-etapa').value=r?.etapa||'Novo lead';
-  document.getElementById('pip-produto').value=r?.produto||'';
+  // produto com nome antigo (fora da lista) entra como opção, para o Salvar não apagar
+  const selProd=document.getElementById('pip-produto');
+  selProd.querySelectorAll('option[data-antigo]').forEach(o=>o.remove());
+  if(r?.produto && ![...selProd.options].some(o=>o.value===r.produto)){
+    const o=new Option(r.produto,r.produto); o.dataset.antigo='1'; selProd.add(o);
+  }
+  selProd.value=r?.produto||'';
   document.getElementById('pip-valor').value=r?.valor||'';
   document.getElementById('pip-followup').value=r?.followup||'';
   document.getElementById('pip-obs').value=r?.obs||'';
