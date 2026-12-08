@@ -1229,44 +1229,47 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <!-- STEP 1 -->
     <div class="panel active" id="p1">
-      <div class="info-box">Carregue os arquivos de cada agenda (CSV ou Excel). A ferramenta cruza automaticamente com o histórico salvo e destaca tramitações cumpridas.</div>
+      <div class="info-box">Selecione de uma vez os PDFs enviados pelo CPJ, ou carregue cada agenda no seu cartão (PDF, CSV ou Excel). A ferramenta cruza automaticamente com o histórico salvo e destaca tramitações cumpridas.</div>
       <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <label style="font-size:11px;color:#555">Data de envio:</label>
         <input type="date" id="refDate" class="date-input">
+        <button class="btn btn-copper btn-sm" onclick="document.getElementById('f-pdfs').click()">📄 Selecionar os PDFs do CPJ</button>
+        <input type="file" id="f-pdfs" accept=".pdf" multiple style="display:none" onchange="[...this.files].forEach(f=>importarPdfCpj(f));this.value=''">
       </div>
       <div class="upload-grid">
         <div class="ucard" id="card-geral" onclick="document.getElementById('f-geral').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">📋</div>
-          <div class="ctitle">Agenda Geral</div><div class="csub">CSV ou Excel</div><div class="ccount" id="cc-geral"></div>
+          <div class="ctitle">Agenda Geral</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-geral"></div>
         </div>
         <div class="ucard" id="card-validacao" onclick="document.getElementById('f-validacao').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">✅</div>
-          <div class="ctitle">Validações</div><div class="csub">CSV ou Excel</div><div class="ccount" id="cc-validacao"></div>
+          <div class="ctitle">Validações</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-validacao"></div>
         </div>
         <div class="ucard" id="card-protocolo" onclick="document.getElementById('f-protocolo').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">📨</div>
-          <div class="ctitle">Protocolos</div><div class="csub">CSV ou Excel</div><div class="ccount" id="cc-protocolo"></div>
+          <div class="ctitle">Protocolos</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-protocolo"></div>
         </div>
         <div class="ucard" id="card-busca" onclick="document.getElementById('f-busca').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">🔍</div>
-          <div class="ctitle">Busca de Bens</div><div class="csub">CSV ou Excel</div><div class="ccount" id="cc-busca"></div>
+          <div class="ctitle">Busca de Bens</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-busca"></div>
         </div>
         <div class="ucard" id="card-financeiro" onclick="document.getElementById('f-financeiro').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">💰</div>
-          <div class="ctitle">Financeiro</div><div class="csub">CSV ou Excel</div><div class="ccount" id="cc-financeiro"></div>
+          <div class="ctitle">Financeiro</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-financeiro"></div>
         </div>
         <div class="ucard" id="card-outros" onclick="document.getElementById('f-outros').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">📁</div>
-          <div class="ctitle">Outros Clientes</div><div class="csub">CSV ou Excel</div><div class="ccount" id="cc-outros"></div>
+          <div class="ctitle">Outros Clientes</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-outros"></div>
         </div>
       </div>
-      <input type="file" id="f-geral"      accept=".csv,.xlsx,.xls" onchange="loadFile(event,'geral')">
-      <input type="file" id="f-validacao"  accept=".csv,.xlsx,.xls" onchange="loadFile(event,'validacao')">
-      <input type="file" id="f-protocolo"  accept=".csv,.xlsx,.xls" onchange="loadFile(event,'protocolo')">
-      <input type="file" id="f-busca"      accept=".csv,.xlsx,.xls" onchange="loadFile(event,'busca')">
-      <input type="file" id="f-financeiro" accept=".csv,.xlsx,.xls" onchange="loadFile(event,'financeiro')">
-      <input type="file" id="f-outros"     accept=".csv,.xlsx,.xls" onchange="loadFile(event,'outros')">
+      <input type="file" id="f-geral"      accept=".pdf,.csv,.xlsx,.xls" onchange="loadFile(event,'geral')">
+      <input type="file" id="f-validacao"  accept=".pdf,.csv,.xlsx,.xls" onchange="loadFile(event,'validacao')">
+      <input type="file" id="f-protocolo"  accept=".pdf,.csv,.xlsx,.xls" onchange="loadFile(event,'protocolo')">
+      <input type="file" id="f-busca"      accept=".pdf,.csv,.xlsx,.xls" onchange="loadFile(event,'busca')">
+      <input type="file" id="f-financeiro" accept=".pdf,.csv,.xlsx,.xls" onchange="loadFile(event,'financeiro')">
+      <input type="file" id="f-outros"     accept=".pdf,.csv,.xlsx,.xls" onchange="loadFile(event,'outros')">
       <p id="loadMsg" style="font-size:11px;margin-top:8px;color:#888"></p>
+      <div id="pdfMsg" style="font-size:11px;line-height:1.7"></div>
       <div class="btn-row">
         <div style="flex:1"></div>
         <button class="btn btn-primary" id="btnProc" onclick="processarTudo()" disabled>Processar →</button>
@@ -4086,6 +4089,7 @@ function parseRows(text, origem, isExcel){
   const iFatal   = hiContains('data final prazo tarefa pai');
   const iSit     = hi('situacao');
   const iResp    = iAtrib>=0?iAtrib:iAgenda>=0?iAgenda:-1;
+  const iConf    = hi('conferir'); // só existe na importação de PDF
 
   const rows=[];
   for(let i=1;i<matrix.length;i++){
@@ -4152,6 +4156,7 @@ function parseRows(text, origem, isExcel){
     if(!numExibir) linha._v.push('processo');
     if(!parteAdv)  linha._v.push('parteAdv');
     if(!responsavel) linha._v.push('responsavel');
+    if(iConf>=0) vl(c[iConf]).split(' ').filter(Boolean).forEach(f=>{ if(!linha._v.includes(f)) linha._v.push(f); });
     rows.push(linha);
   }
   return rows;
@@ -4161,23 +4166,27 @@ function parseRows(text, origem, isExcel){
 let loaded = {};
 function loadFile(e, origem){
   const file=e.target.files[0]; if(!file)return;
+  e.target.value='';
+  if(/\.pdf$/i.test(file.name)){ importarPdfCpj(file,origem); return; }
   const isExcel=!!file.name.match(/\.(xlsx|xls)$/i);
   const reader=new FileReader();
-  reader.onload=ev=>{
-    loaded[origem]={data:ev.target.result,isExcel};
-    document.getElementById('card-'+origem).classList.add('loaded');
-    const rows=parseRows(ev.target.result,origem,isExcel);
-    document.getElementById('cc-'+origem).textContent=rows.length+' linha(s)';
-    // Guarda no banco para a Conferência com Tribunal (continua em outro computador).
-    if(window.confGuardarAgenda) confGuardarAgenda(origem,rows,file.name);
-    const n=Object.keys(loaded).length;
-    const msg=document.getElementById('loadMsg');
-    msg.textContent='✓ '+n+' arquivo(s) carregado(s).';
-    msg.style.color='#1a5c3a';
-    document.getElementById('btnProc').disabled=false;
-  };
+  reader.onload=ev=>receberAgenda(origem,ev.target.result,isExcel,file.name);
   if(isExcel) reader.readAsArrayBuffer(file);
   else reader.readAsText(file,'latin1');
+}
+
+function receberAgenda(origem,data,isExcel,nomeArquivo){
+  loaded[origem]={data,isExcel};
+  document.getElementById('card-'+origem).classList.add('loaded');
+  const rows=parseRows(data,origem,isExcel);
+  document.getElementById('cc-'+origem).textContent=rows.length+' linha(s)';
+  // Guarda no banco para a Conferência com Tribunal (continua em outro computador).
+  if(window.confGuardarAgenda) confGuardarAgenda(origem,rows,nomeArquivo);
+  const n=Object.keys(loaded).length;
+  const msg=document.getElementById('loadMsg');
+  msg.textContent='✓ '+n+' arquivo(s) carregado(s).';
+  msg.style.color='#1a5c3a';
+  document.getElementById('btnProc').disabled=false;
 }
 
 // ===== PROCESSAR =====
@@ -4205,7 +4214,7 @@ function processarTudo(){
         if(l.tramId) respPorTram[l.tramId]=l.responsavel;
         if(l.processo) respPorProc[l.processo]=l.responsavel;
       }
-      if(l._v.length) rValidar.push({...l,_ausente:false});
+      if(l._v.length) rValidar.push(l);   // a mesma linha: o que se corrige na validação vale no e-mail
       if(origem==='outros'||!l.grupo||l.grupo.trim()==='') rOutros.push(l);
       else rSicredi.push(l);
     }
@@ -4263,6 +4272,7 @@ function reiniciar(){
     if(cc) cc.textContent='';
   });
   document.getElementById('loadMsg').textContent='';
+  document.getElementById('pdfMsg').textContent='';
   document.getElementById('btnProc').disabled=true;
   goStep(1);
 }
@@ -4347,17 +4357,17 @@ function makeRow(r,i,ns,showCheck){
     ${chk}
     <td style="font-size:9px">${tramCell}</td>
     <td class="${miss('processo')}" style="white-space:nowrap"><input value="${r.processo||''}" onchange="${ns}[${i}].processo=this.value" style="min-width:110px"><button onclick="navigator.clipboard.writeText('${r.processo||''}');this.textContent='✓';setTimeout(()=>this.textContent='⎘',1200)" title="Copiar" style="background:none;border:none;cursor:pointer;font-size:11px;color:#B87333;padding:0 2px">⎘</button></td>
-    <td><input value="${r.tipoAcao||''}" onchange="${ns}[${i}].tipoAcao=this.value" style="min-width:100px"></td>
-    <td><input value="${r.parte||''}" onchange="${ns}[${i}].parte=this.value" style="min-width:90px"></td>
+    <td class="${miss('tipoAcao')}"><input value="${r.tipoAcao||''}" onchange="${ns}[${i}].tipoAcao=this.value" style="min-width:100px"></td>
+    <td class="${miss('parte')}"><input value="${r.parte||''}" onchange="${ns}[${i}].parte=this.value" style="min-width:90px"></td>
     <td class="${miss('parteAdv')}"><input value="${r.parteAdv||''}" onchange="${ns}[${i}].parteAdv=this.value" style="min-width:110px"></td>
-    <td><input value="${r.grupo||''}" onchange="${ns}[${i}].grupo=this.value" style="min-width:80px"></td>
+    <td class="${miss('grupo')}"><input value="${r.grupo||''}" onchange="${ns}[${i}].grupo=this.value" style="min-width:80px"></td>
     <td><select onchange="${ns}[${i}].setor=this.value">${setorOpts(r.setor)}</select></td>
     <td class="${miss('responsavel')}"><input value="${r.responsavel||''}" onchange="${ns}[${i}].responsavel=this.value" style="min-width:100px"></td>
     <td><input value="${r.d2||''}" oninput="let v=this.value.replace(/\D/g,'');if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);if(v.length>5)v=v.slice(0,5)+'/'+v.slice(5);if(v.length>10)v=v.slice(0,10);this.value=v" onchange="${ns}[${i}].d2=this.value" style="min-width:72px"></td>
     <td><input value="${r.dataTarefa||''}" oninput="let v=this.value.replace(/\D/g,'');if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);if(v.length>5)v=v.slice(0,5)+'/'+v.slice(5);if(v.length>10)v=v.slice(0,10);this.value=v" onchange="${ns}[${i}].dataTarefa=this.value" style="min-width:72px"></td>
-    <td><input value="${r.fatal||''}" oninput="let v=this.value.replace(/\D/g,'');if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);if(v.length>5)v=v.slice(0,5)+'/'+v.slice(5);if(v.length>10)v=v.slice(0,10);this.value=v" onchange="${ns}[${i}].fatal=this.value;recalc('${ns}',${i})" style="min-width:72px"></td>
+    <td class="${miss('fatal')}"><input value="${r.fatal||''}" oninput="let v=this.value.replace(/\D/g,'');if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);if(v.length>5)v=v.slice(0,5)+'/'+v.slice(5);if(v.length>10)v=v.slice(0,10);this.value=v" onchange="${ns}[${i}].fatal=this.value;recalc('${ns}',${i})" style="min-width:72px"></td>
     <td id="${ns}-st-${i}">${stBadge(r.status)}</td>
-    <td><input value="${r.obs||''}" onchange="${ns}[${i}].obs=this.value" style="min-width:160px;font-style:italic"></td>
+    <td class="${miss('obs')}"><input value="${r.obs||''}" onchange="${ns}[${i}].obs=this.value" style="min-width:160px;font-style:italic"></td>
     <td style="white-space:nowrap">
       <button class="del-btn" onclick="${ns}.splice(${i},1);renderStep2()">×</button>
       <button class="btn btn-sm" style="background:#B87333;color:#fff;font-size:9px;margin-top:2px" onclick="salvarLinha(${ns}[${i}])" title="Salvar no histórico">💾</button>
@@ -7655,6 +7665,7 @@ async function kariaEnviar(){
 <script src="kcontrollers-materiais.js?v=2"></script>
 <script src="kcontrollers-membros.js?v=1"></script>
 <script src="roteiro.js"></script>
+<script src="pdf-cpj.js?v=1"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
 </html>
