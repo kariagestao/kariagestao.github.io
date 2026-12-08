@@ -5,7 +5,8 @@
     1:'{saudacao}, Dr(a). {nome}, tudo bem?\n\n{quando} enviamos nossa proposta de {servico}, e gostaríamos de confirmar se o e-mail chegou até você.\n\nFicou alguma dúvida sobre o escopo ou as condições? Se preferir, podemos fazer uma conversa rápida de 15 minutos.\n\n{validade7}',
     2:'{saudacao}, Dr(a). {nome}, tudo bem?\n\nPassando para saber se conseguiu avaliar nossa proposta de {servico}.\n\n{validade} Se ainda estiver em análise, nos avise para conversarmos sobre o prazo e as condições.',
     3:'{saudacao}, Dr(a). {nome}, tudo bem?\n\nEstamos organizando nossa agenda de início dos próximos projetos e gostaríamos de saber se o escritório pretende seguir com a proposta de {servico}.\n\nSe houver algum ponto que esteja pesando na decisão, podemos conversar e avaliar juntos.',
-    4:'{saudacao}, Dr(a). {nome}, tudo bem?\n\nComo não tivemos retorno, vamos encerrar por aqui o acompanhamento da proposta de {servico}, para não ocupar sua caixa de entrada.\n\nSe o tema voltar à pauta, é só nos chamar. Será um prazer retomar a conversa.'
+    4:'{saudacao}, Dr(a). {nome}, tudo bem?\n\nComo não tivemos retorno, vamos encerrar por aqui o acompanhamento da proposta de {servico}, para não ocupar sua caixa de entrada.\n\nSe o tema voltar à pauta, é só nos chamar. Será um prazer retomar a conversa.',
+    retomada:'{saudacao}, Dr(a). {nome}, tudo bem?\n\n{quando} enviamos nossa proposta de {servico} e gostaríamos de saber se conseguiu avaliá-la.\n\nSe o tema ainda estiver em pauta, podemos fazer uma conversa rápida de 15 minutos sobre o momento do escritório e as condições.'
   };
   const SERVICOS={
     'Controladoria Terceirizada':'Controladoria Jurídica Terceirizada',
@@ -23,16 +24,16 @@
   const itens=r=>r?.followups?.itens||[];
 
   function texto(r,item){
-    const hoje=iso(new Date()), env=r.followups.enviada_em, val=mais(env,7), passou=hoje>val;
+    const hoje=iso(new Date()), env=r.followups.enviada_em, val=env?mais(env,7):'', passou=hoje>val;
     const dados={
       saudacao:saudacao(),
       nome:(r.contato?.nome||'').trim().split(/\s+/)[0]||'[nome]',
       servico:SERVICOS[r.produto]||r.produto||'Controladoria Jurídica',
-      quando:mais(segunda(env),7)===segunda(hoje)?'Na semana passada':'No dia '+curta(env),
-      validade7:'A validade de 7 dias '+(passou?'terminou':'termina')+' em '+curta(val)+'.',
-      validade:'A validade dela '+(passou?'terminou em ':'vai até ')+curta(val)+'.'
+      quando:!env?'Há algum tempo':mais(segunda(env),7)===segunda(hoje)?'Na semana passada':'No dia '+curta(env)+(env.slice(0,4)<hoje.slice(0,4)?'/'+env.slice(0,4):''),
+      validade7:env?'A validade de 7 dias '+(passou?'terminou':'termina')+' em '+curta(val)+'.':'',
+      validade:env?'A validade dela '+(passou?'terminou em ':'vai até ')+curta(val)+'.':''
     };
-    return (item.texto||MODELOS[item.n]||'').replace(/\{(\w+)\}/g,(m,k)=>dados[k]??m);
+    return (item.texto||MODELOS[item.modelo||item.n]||'').replace(/\{(\w+)\}/g,(m,k)=>dados[k]??m);
   }
 
   /* todos feitos há 7 dias ou mais e o card ainda em Proposta enviada */
@@ -56,13 +57,39 @@
     return linha;
   };
 
+  /* fim de semana e recesso (24/12 a 03/01) vão para o próximo dia útil, como no banco */
+  function util(s){
+    while([0,6].includes(data(s).getDay())||s.slice(5)>='12-24'||s.slice(5)<='01-03') s=mais(s,1);
+    return s;
+  }
+
+  /* propostas que já estavam em "Proposta enviada" antes da regra: retomada e encerramento */
+  async function criar(r,botao){
+    botao.disabled=true;
+    const {data:props,error}=await SB.from('karia_propostas').select('enviada_em').eq('pipeline_id',r.id).not('enviada_em','is',null).order('enviada_em',{ascending:false}).limit(1);
+    if(error){ botao.disabled=false; showToast('Não foi possível criar: '+error.message,'err'); return; }
+    const hoje=iso(new Date()), env=props?.[0]?iso(new Date(props[0].enviada_em)):null;
+    const passo=(n,titulo,modelo,dia)=>({n,titulo,modelo,data:util(dia),feito_em:null,texto:null});
+    const linha=await fuSalvar(r.id,{enviada_em:env,itens:[passo(1,'Retomada','retomada',hoje),passo(2,'Encerramento',4,mais(hoje,7))]});
+    if(!linha){ botao.disabled=false; return; }
+    Object.assign(r,linha);
+    pipRender();
+    if(_pipEditing===r.id){ document.getElementById('pip-followup').value=r.followup||''; fuRender(r); }
+  }
+
   window.fuRender=function(r,aberto){
     const caixa=document.getElementById('pip-fu-wrap'), campo=document.getElementById('pip-followup');
     const l=itens(r), mostra=l.length>0;
     campo.readOnly=mostra&&r.etapa==='Proposta enviada';
     campo.title=campo.readOnly?'Data do próximo follow-up da lista abaixo':'';
-    caixa.style.display=mostra?'':'none';
+    const antiga=!mostra&&r?.etapa==='Proposta enviada';
+    caixa.style.display=mostra||antiga?'':'none';
     caixa.textContent='';
+    if(antiga){
+      caixa.innerHTML='<button type="button" class="btn btn-outline btn-sm">Criar follow-ups</button><div style="font-size:12px;color:#888;margin-top:4px">Retomada hoje e encerramento em 7 dias.</div>';
+      const botao=caixa.querySelector('button');
+      botao.onclick=()=>criar(r,botao);
+    }
     if(!mostra) return;
 
     const proximo=l.find(i=>!i.feito_em);
