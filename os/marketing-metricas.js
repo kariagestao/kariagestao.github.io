@@ -64,12 +64,20 @@ function montar(linhas,resumo){
   const site=itens('site','','totais')||{};
   const buscas=itens('google','','buscas')||[];
   const ate=f=>br(periodo(f).pop());
-  return `<div class="mk-aviso">O Instagram se atualiza sozinho (até ${ate('instagram')}). Site, Google e LinkedIn ainda não: vão até ${ate('site')}.</div>
+  /* a lista de contatos só existe depois que a atualização automática do Google rodou */
+  const contatos=itens('site','','contatos');
+  const aviso=contatos
+    ? `Instagram (até ${ate('instagram')}), site (até ${ate('site')}) e Google (até ${ate('google')}) se atualizam sozinhos. O LinkedIn ainda não: vai até ${ate('linkedin')}.`
+    : `O Instagram se atualiza sozinho (até ${ate('instagram')}). Site, Google e LinkedIn ainda não: vão até ${ate('site')}.`;
+  const artigo=c=>escH(String(c).replace('/blog/posts/','').replace('.html','').replace(/-/g,' '));
+  return `<div class="mk-aviso">${aviso}</div>
     ${instagram}
     <section class="mkm-bloco"><h3>Site</h3>
       <div class="mkm-numeros">${numero('Visitantes',site.visitantes)}${numero('Visitas',site.visitas)}${numero('Páginas vistas',soma(serie('site','','paginas_vistas')))}</div>
       ${grafico('Visitas por dia','site',serie('site','','visitas'))}
       <small>Desde 07/12 o site só conta quem aceita os cookies, então os números tendem a cair.</small>
+      ${tabela('Contatos vindos do site',['Ação','Vezes'],(contatos||[]).map(([a,b])=>[escH(a),num(b)]))}
+      ${tabela('Artigos do blog',['Artigo','Vistas','Leram até o fim','Clicaram no botão'],(itens('site','','artigos')||[]).map(([a,b,c,d])=>[artigo(a),num(b),num(c),num(d)]))}
       ${tabela('Páginas mais vistas',['Página','Vistas'],(itens('site','','paginas')||[]).map(([a,b])=>[escH(a),num(b)]))}
       ${tabela('De onde vieram as visitas',['Origem','Visitas'],(itens('site','','origens')||[]).map(([a,b])=>[escH(a),num(b)]))}
     </section>
@@ -96,7 +104,7 @@ function oportunidades(lista){
       <p class="mkm-selos"><span>${TIPOS[o.tipo]||''}</span><span>${BASES[o.base]||''}</span></p>
       <h4>${escH(o.titulo)}</h4>
       <p>${escH(o.porque)}</p>
-      ${(o.fontes||[]).filter(link).map(u=>`<p><a href="${link(u)}" target="_blank" rel="noopener">Fonte: ${escH(new URL(u).hostname.replace(/^www./,''))}</a></p>`).join('')}
+      ${(o.fontes||[]).filter(link).map(u=>`<p><a href="${link(u)}" target="_blank" rel="noopener">Fonte: ${escH(new URL(u).hostname.replace(/^www\./,''))}</a></p>`).join('')}
       <details><summary>Ver rascunho</summary><div class="mkm-rascunho">${escH(o.rascunho)}</div></details>
       <p class="mkm-acoes"><button type="button" class="btn" data-op="copiar">Copiar texto</button>
         <button type="button" class="btn" data-op="usada"${o.status==='usada'?' disabled':''}>${o.status==='usada'?'Já usada':'Já usei'}</button>
