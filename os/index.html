@@ -3707,7 +3707,7 @@ function pipOpenModal(id){
   _pipContatoId=null;
   pipCntLimpar();
   const r=id?pipData.find(x=>x.id===id):null;
-  document.getElementById('pip-modal-title').textContent=r?'Editar Lead':'Novo Lead';
+  document.getElementById('pip-modal-title').textContent=r?['Editar Lead',r.numero,r.numero_proposta].filter(Boolean).join(' · '):'Novo Lead';
   if(r?.contato_id){
     const c=cntData.find(x=>x.id===r.contato_id);
     if(c) pipSelecionarContato(c.id, c.nome||'', c.empresa||'');
