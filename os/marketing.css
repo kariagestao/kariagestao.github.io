@@ -86,22 +86,22 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .em-cancelado{opacity:.55}
 .em-data{font-size:12px;color:#777}
 .em-status{font-size:11px;font-weight:600}
-#em-modal .em-modal{max-width:1080px;width:96vw;max-height:92vh;overflow:auto}
-#em-modal .em-colunas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
-#em-modal label{display:block;font-size:12px;font-weight:600;margin-bottom:10px}
-#em-modal label small,#em-modal fieldset small{font-weight:400;color:#777}
-#em-modal fieldset{border:1px solid var(--gray-light);border-radius:8px;padding:10px 12px}
-#em-modal legend{font-size:12px;font-weight:600;padding:0 4px}
-#em-modal .em-quem{font-weight:400}
-#em-previa{width:100%;height:100%;min-height:520px;border:1px solid var(--gray-light);border-radius:10px;background:#EDEAE5}
+:is(#em-modal,#nu-modal) .em-modal{max-width:1080px;width:96vw;max-height:92vh;overflow:auto}
+:is(#em-modal,#nu-modal) .em-colunas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+:is(#em-modal,#nu-modal) label{display:block;font-size:12px;font-weight:600;margin-bottom:10px}
+:is(#em-modal,#nu-modal) label small,:is(#em-modal,#nu-modal) fieldset small{font-weight:400;color:#777}
+:is(#em-modal,#nu-modal) fieldset{border:1px solid var(--gray-light);border-radius:8px;padding:10px 12px}
+:is(#em-modal,#nu-modal) legend{font-size:12px;font-weight:600;padding:0 4px}
+:is(#em-modal,#nu-modal) .em-quem{font-weight:400}
+:is(#em-previa,#nu-previa){width:100%;height:100%;min-height:520px;border:1px solid var(--gray-light);border-radius:10px;background:#EDEAE5}
 .em-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-#em-modal .btn:not(.btn-primary){background:var(--white);border:1px solid var(--gray-light);color:var(--musgo)}
-#em-modal .btn.em-nao{color:#A32D2D;margin-left:auto}
+:is(#em-modal,#nu-modal) .btn:not(.btn-primary){background:var(--white);border:1px solid var(--gray-light);color:var(--musgo)}
+:is(#em-modal,#nu-modal) .btn.em-nao{color:#A32D2D;margin-left:auto}
 @media (max-width:760px){
   .em-item{grid-template-columns:minmax(0,1fr) auto}
   .em-item .em-assunto{grid-column:1/-1;grid-row:2}
-  #em-modal .em-colunas{grid-template-columns:minmax(0,1fr)}
-  #em-modal .em-botoes .em-nao{margin-left:0}
+  :is(#em-modal,#nu-modal) .em-colunas{grid-template-columns:minmax(0,1fr)}
+  :is(#em-modal,#nu-modal) .em-botoes .em-nao{margin-left:0}
 }
 .mk-contas{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:14px;font-size:.9rem}
 .mk-contas span{display:inline-flex;align-items:center;gap:8px}
@@ -161,3 +161,10 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 #mka-previa{position:fixed;inset:0;z-index:1001;background:#fff;display:flex;flex-direction:column}
 #mka-previa .mka-topo{padding:10px 16px;margin:0;border-bottom:1px solid #e8e2da}
 #mka-previa iframe{flex:1;border:0;width:100%}
+
+/* ---------- aba Nutrição ---------- */
+.nu-pessoa{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--gray-light);border-radius:10px;padding:11px 14px;margin-bottom:8px;font-size:13px;color:var(--musgo);overflow-wrap:anywhere}
+.nu-pessoa small,.nu-detalhe{color:#777;font-size:12px}
+.nu-quente{border-left-color:#2E8B57}
+.nu-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.nu-acoes .btn{background:var(--white);border:1px solid var(--gray-light);color:var(--musgo)}

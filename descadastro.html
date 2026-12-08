@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Parar de receber e-mails | KARIA Gestão</title>
+  <link rel="icon" type="image/png" href="/images/favicon-karia.png">
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0D1F2D;font-family:Arial,Helvetica,sans-serif;color:#0D1F2D;padding:20px;box-sizing:border-box}
+    main{background:#F8F6F3;border-top:4px solid #B87333;border-radius:6px;max-width:440px;width:100%;padding:36px 30px;text-align:center}
+    h1{font-size:21px;margin:0 0 12px}
+    p{font-size:14px;line-height:1.65;color:#4A5568;margin:0 0 20px}
+    button{background:#B87333;color:#fff;border:0;border-radius:4px;font-size:14px;font-weight:700;padding:14px 26px;cursor:pointer}
+    button:disabled{opacity:.6}
+    a{color:#B87333}
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Parar de receber nossos conteúdos?</h1>
+  <p id="texto">Confirme no botão abaixo. Você não receberá mais os e-mails desta sequência.</p>
+  <button type="button" id="botao">Não quero mais receber</button>
+  <p style="margin:22px 0 0"><a href="https://www.kariagestao.com">kariagestao.com</a></p>
+</main>
+<script>
+(function () {
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var botao = document.getElementById('botao');
+  function mostrar(titulo, texto, comBotao) {
+    document.getElementById('titulo').textContent = titulo;
+    document.getElementById('texto').textContent = texto;
+    botao.style.display = comBotao ? '' : 'none';
+  }
+  var semLink = 'Para parar de receber, responda o e-mail ou escreva para contato@kariagestao.com.';
+  if (!t) mostrar('Link incompleto', semLink, false);
+  botao.addEventListener('click', function () {
+    botao.disabled = true;
+    fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/mkt-nutricao', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'sair', t: t })
+    }).then(function (r) {
+      if (!r.ok) throw new Error();
+      mostrar('Pronto', 'Você não receberá mais esses e-mails.', false);
+    }).catch(function () {
+      botao.disabled = false;
+      mostrar('Não consegui concluir', 'Tente de novo. ' + semLink, true);
+    });
+  });
+})();
+</script>
+</body>
+</html>

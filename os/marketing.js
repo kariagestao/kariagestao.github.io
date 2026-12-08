@@ -148,10 +148,11 @@ function pintar(){
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
   const emails=mk.aba==='emails';
-  const semStory=emails||mk.aba==='metricas';
+  const semStory=emails||mk.aba==='metricas'||mk.aba==='nutricao';
   el('mk-filtro').style.display=semStory?'none':'';
   document.querySelector('#mod-marketing [data-acao="novo"]').style.display=semStory?'none':'';
   if(emails) return window.mkEmails.mostrar(el('mk-corpo'));
+  if(mk.aba==='nutricao') return window.mkNutricao.mostrar(el('mk-corpo'));
   el('mk-corpo').dataset.aba=mk.aba;
   el('mk-corpo').innerHTML=mk.aba==='semana'?pintarContas()+pintarSemana():mk.aba==='acervo'?pintarAcervo():mk.aba==='metricas'?mk.metricas||'<div class="mk-vazio">Carregando…</div>':pintarGravar();
   const alvo=mk.rolar && el('mk-corpo').querySelector('.mk-destaque');
@@ -658,6 +659,7 @@ window.mkAbrir=function(){
           <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
           <button type="button" class="tab-btn" data-aba="metricas">Métricas</button>
           <button type="button" class="tab-btn" data-aba="emails">E-mails</button>
+          <button type="button" class="tab-btn" data-aba="nutricao">Nutrição</button>
         </div>
         <div id="mk-nav" class="mk-navsemana">
           <select class="form-control mk-filtro" id="mk-modo" aria-label="Ver por">${opcoes({dia:'Por dia',semana:'Por semana',mes:'Por mês'},mk.modo)}</select>
