@@ -146,7 +146,7 @@ function pintar(){
   el('mk-modo').value=mk.modo;
   el('mk-nav').style.visibility=mk.aba==='semana'?'visible':'hidden';
   el('mk-qt-gravar').textContent=mk.videos.length||'';
-  document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
+  document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
   const emails=mk.aba==='emails';
   const semStory=emails||mk.aba==='metricas';
   el('mk-filtro').style.display=semStory?'none':'';
@@ -584,7 +584,7 @@ async function acaoEditor(acao){
 }
 
 async function clique(e){
-  const b=e.target.closest('[data-acao],[data-aba]');
+  const b=e.target.closest('[data-acao],button[data-aba]');
   if(!b || mk.ocupado) return;
   if(b.dataset.aba){
     mk.aba=b.dataset.aba;
@@ -642,7 +642,7 @@ window.mkIrDia=function(dia){
 window.mkIrEmail=async function(id){
   mk.aba='emails';
   window.mkAbrir();
-  document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList?.toggle('active',b.dataset.aba==='emails'));
+  document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList?.toggle('active',b.dataset.aba==='emails'));
   await window.mkEmails.abrirPorId(id).catch(()=>aviso('Não foi possível abrir o e-mail.','err'));
 };
 window.mkAbrir=function(){

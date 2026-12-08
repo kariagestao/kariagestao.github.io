@@ -57,7 +57,7 @@ function montar(linhas,resumo){
 
   const site=itens('site','','totais')||{};
   const buscas=itens('google','','buscas')||[];
-  return `<div class="mk-aviso">De ${br(dias[0])} a ${br(ate)}. Os números não se atualizam sozinhos ainda. Os stories entram aqui quando o Instagram for conectado.</div>
+  return `<div class="mk-aviso">De ${br(dias[0])} a ${br(ate)}. Os números não se atualizam sozinhos ainda.</div>
     ${instagram}
     <section class="mkm-bloco"><h3>Site</h3>
       <div class="mkm-numeros">${numero('Visitantes',site.visitantes)}${numero('Visitas',site.visitas)}${numero('Páginas vistas',soma(serie('site','','paginas_vistas')))}</div>
@@ -77,6 +77,40 @@ function montar(linhas,resumo){
     </section>`;
 }
 
+/* ideias de conteúdo geradas toda segunda pela função mkt-oportunidades (só sugestões) */
+const TIPOS={blog:'Blog',linkedin:'LinkedIn',instagram:'Instagram'};
+const BASES={desempenho:'do que já deu certo',busca:'do que buscam no Google',mercado:'do que está em destaque'};
+function oportunidades(lista){
+  const lote=lista[0]?.lote;
+  const ideias=lista.filter(o=>o.lote===lote&&o.status!=='descartada').sort((a,b)=>a.tipo.localeCompare(b.tipo));
+  return `<section class="mkm-bloco"><h3>Oportunidades de conteúdo${lote?' · '+br(lote):''}</h3>
+    <small>Sugestões novas toda segunda. Nada é publicado sozinho: confira os fatos e ajuste antes de usar.</small>
+    ${ideias.length?ideias.map(o=>`<article class="mkm-ideia" data-ideia="${escH(o.id)}">
+      <p class="mkm-selos"><span>${TIPOS[o.tipo]||''}</span><span>${o.perfil==='comunidade'?'Comunidade K':'KARIA'}</span><span>${BASES[o.base]||''}</span></p>
+      <h4>${escH(o.titulo)}</h4>
+      <p>${escH(o.porque)}</p>
+      ${(o.fontes||[]).filter(link).map(u=>`<p><a href="${link(u)}" target="_blank" rel="noopener">Fonte: ${escH(new URL(u).hostname.replace(/^www./,''))}</a></p>`).join('')}
+      <details><summary>Ver rascunho</summary><div class="mkm-rascunho">${escH(o.rascunho)}</div></details>
+      <p class="mkm-acoes"><button type="button" class="btn" data-op="copiar">Copiar texto</button>
+        <button type="button" class="btn" data-op="usada"${o.status==='usada'?' disabled':''}>${o.status==='usada'?'Já usada':'Já usei'}</button>
+        <button type="button" class="btn" data-op="descartada">Descartar</button></p>
+    </article>`).join(''):'<div class="mk-vazio">Nenhuma sugestão por enquanto.</div>'}
+  </section>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest && e.target.closest('[data-op]'), card=b&&b.closest('[data-ideia]');
+  if(!card) return;
+  if(b.dataset.op==='copiar'){
+    const ok=await navigator.clipboard.writeText(card.querySelector('.mkm-rascunho').textContent).then(()=>true,()=>false);
+    b.textContent=ok?'Copiado':'Não copiou';
+    return setTimeout(()=>{ b.textContent='Copiar texto'; },2000);
+  }
+  b.disabled=true;
+  const {error}=await SB.from('karia_oportunidades').update({status:b.dataset.op}).eq('id',card.dataset.ideia);
+  if(error){ b.disabled=false; b.textContent='Não salvou'; return; }
+  if(b.dataset.op==='descartada') card.remove(); else b.textContent='Já usada';
+});
+
 /* mostra o valor do dia ao passar o mouse, tocar ou navegar pelo teclado */
 function dica(e){
   const b=e.target.closest && e.target.closest('.mkm-barras span');
@@ -86,11 +120,12 @@ function dica(e){
 
 window.mkMetricas=async function(){
   const desde=new Date(); desde.setDate(desde.getDate()-60);
-  const [d,r]=await Promise.all([
+  const [d,r,o]=await Promise.all([
     SB.from('karia_metricas').select('*').gte('dia',desde.toISOString().slice(0,10)).order('dia'),
-    SB.from('karia_metricas_resumo').select('*')
+    SB.from('karia_metricas_resumo').select('*'),
+    SB.from('karia_oportunidades').select('*').order('lote',{ascending:false}).limit(40)
   ]);
   if(d.error||r.error) throw d.error||r.error;
-  return montar(d.data||[],r.data||[]);
+  return oportunidades(o.data||[])+montar(d.data||[],r.data||[]);
 };
 })();

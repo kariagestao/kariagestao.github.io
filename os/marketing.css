@@ -124,3 +124,11 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .mkm-tabela th,.mkm-tabela td{text-align:right;padding:6px 8px;border-bottom:1px solid #eee7de;white-space:nowrap}
 .mkm-tabela th:first-child,.mkm-tabela td:first-child{text-align:left;white-space:normal;word-break:break-word}
 .mk-abas{flex-wrap:wrap}
+.mkm-ideia{border-top:1px solid #eee7de;padding:14px 0 4px;margin-top:12px;overflow-wrap:anywhere}
+.mkm-ideia h4{font-size:14px;margin:6px 0}
+.mkm-ideia p{margin:0 0 6px}
+.mkm-selos{display:flex;flex-wrap:wrap;gap:6px;font-size:11px}
+.mkm-selos span{background:#f4eee6;border-radius:999px;padding:2px 9px}
+.mkm-ideia summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+.mkm-rascunho{white-space:pre-wrap;background:#faf7f3;border-radius:8px;padding:12px;margin-bottom:10px}
+.mkm-acoes{display:flex;flex-wrap:wrap;gap:8px}
