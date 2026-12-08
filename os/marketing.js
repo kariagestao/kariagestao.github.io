@@ -103,6 +103,11 @@ function pintar(){
   el('mk-nav').style.visibility=mk.aba==='semana'?'visible':'hidden';
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
+  const emails=mk.aba==='emails';
+  el('mk-filtro').style.display=emails?'none':'';
+  document.querySelector('#mod-marketing [data-acao="novo"]').style.display=emails?'none':'';
+  if(emails) return window.mkEmails.mostrar(el('mk-corpo'));
+  el('mk-corpo').dataset.aba=mk.aba;
   el('mk-corpo').innerHTML=mk.aba==='semana'?pintarSemana():mk.aba==='acervo'?pintarAcervo():pintarGravar();
   const alvo=mk.rolar && el('mk-corpo').querySelector('.mk-destaque');
   if(alvo){ mk.rolar=false; alvo.scrollIntoView({block:'center'}); }
@@ -586,6 +591,12 @@ window.mkIrDia=function(dia){
   el('mk-filtro').value='';
   mk.destaque=dia; mk.rolar=true;
 };
+window.mkIrEmail=async function(id){
+  mk.aba='emails';
+  window.mkAbrir();
+  document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList?.toggle('active',b.dataset.aba==='emails'));
+  await window.mkEmails.abrirPorId(id).catch(()=>aviso('Não foi possível abrir o e-mail.','err'));
+};
 window.mkAbrir=function(){
   mk.destaque=''; mk.rolar=false;
   const raiz=el('mod-marketing');
@@ -597,6 +608,7 @@ window.mkAbrir=function(){
           <button type="button" class="tab-btn" data-aba="semana">Semana</button>
           <button type="button" class="tab-btn" data-aba="gravar">Para gravar <span id="mk-qt-gravar" class="mk-qt"></span></button>
           <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
+          <button type="button" class="tab-btn" data-aba="emails">E-mails</button>
         </div>
         <div id="mk-nav" class="mk-navsemana">
           <button type="button" class="btn" data-acao="semana" data-n="-7" aria-label="Semana anterior">‹</button>

@@ -77,3 +77,29 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .mk-item.mk-destaque{box-shadow:inset 0 0 0 2px #B87333;background:#FBF0E4;animation:mk-pisca 1.1s ease-in-out 3}
 @keyframes mk-pisca{50%{background:#F3D9BC}}
 @media (prefers-reduced-motion:reduce){.mk-item.mk-destaque{animation:none}}
+
+/* ---------- aba E-mails ---------- */
+.em-titulo{font-family:'Montserrat',sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cobre);margin:18px 0 8px}
+.em-item{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--cobre);border-radius:10px;padding:11px 14px;margin-bottom:8px;font-family:inherit;font-size:13px;color:var(--musgo);cursor:pointer}
+.em-aprovado,.em-enviado{border-left-color:#2E8B57}
+.em-falhou{border-left-color:#A32D2D}
+.em-cancelado{opacity:.55}
+.em-data{font-size:12px;color:#777}
+.em-status{font-size:11px;font-weight:600}
+#em-modal .em-modal{max-width:1080px;width:96vw;max-height:92vh;overflow:auto}
+#em-modal .em-colunas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+#em-modal label{display:block;font-size:12px;font-weight:600;margin-bottom:10px}
+#em-modal label small,#em-modal fieldset small{font-weight:400;color:#777}
+#em-modal fieldset{border:1px solid var(--gray-light);border-radius:8px;padding:10px 12px}
+#em-modal legend{font-size:12px;font-weight:600;padding:0 4px}
+#em-modal .em-quem{font-weight:400}
+#em-previa{width:100%;height:100%;min-height:520px;border:1px solid var(--gray-light);border-radius:10px;background:#EDEAE5}
+.em-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#em-modal .btn:not(.btn-primary){background:var(--white);border:1px solid var(--gray-light);color:var(--musgo)}
+#em-modal .btn.em-nao{color:#A32D2D;margin-left:auto}
+@media (max-width:760px){
+  .em-item{grid-template-columns:minmax(0,1fr) auto}
+  .em-item .em-assunto{grid-column:1/-1;grid-row:2}
+  #em-modal .em-colunas{grid-template-columns:minmax(0,1fr)}
+  #em-modal .em-botoes .em-nao{margin-left:0}
+}

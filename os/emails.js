@@ -1,0 +1,174 @@
+/* ========= MARKETING — aba E-mails (karia_emails) =========
+   Nada é enviado sem "Aprovar". Quem envia é a função mkt-emails, na data marcada. */
+(function(){
+'use strict';
+
+const em={ lista:[], clientes:[], aberto:null, alvo:null, ocupado:false };
+const STATUS={rascunho:'A aprovar',aprovado:'Aprovado',enviando:'Enviando',enviado:'Enviado',falhou:'Falhou',cancelado:'Cancelado'};
+
+const hojeIso=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const br=s=>s.slice(8,10)+'/'+s.slice(5,7)+(s.slice(0,4)!==hojeIso().slice(0,4)?'/'+s.slice(0,4):'');
+const dias=s=>Math.round((new Date(s+'T00:00:00')-new Date(hojeIso()+'T00:00:00'))/86400000);
+const el=id=>document.getElementById(id);
+const paraRevisar=e=>e.status==='falhou'||(e.status==='rascunho'&&dias(e.enviar_em)<=e.revisar_dias);
+
+async function carregar(){
+  const [e,c]=await Promise.all([
+    SB.from('karia_emails').select('*').order('enviar_em').limit(500),
+    SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(nome,email)').eq('status','Ativo')
+  ]);
+  if(e.error) throw e.error;
+  em.lista=e.data||[];
+  const vistos=new Set();
+  em.clientes=(c.data||[]).map(x=>({email:(x.contato?.email||x.email||'').trim().toLowerCase(),nome:x.contato?.nome||'',empresa:x.razao_social||''}))
+    .filter(x=>x.email&&!vistos.has(x.email)&&vistos.add(x.email));
+  em.semClientes=!!c.error;
+}
+
+/* ---------- lista ---------- */
+function linha(e){
+  const n=dias(e.enviar_em);
+  const quando=e.status==='enviado'?'enviado em '+br(String(e.enviado_em||e.enviar_em).slice(0,10)):
+    (n<0?'era para '+br(e.enviar_em):n===0?'envia hoje':n===1?'envia amanhã':'envia em '+br(e.enviar_em));
+  return `<button type="button" class="em-item em-${e.status}" data-em="abrir" data-id="${e.id}">
+    <span class="em-data">${quando}</span><span class="em-assunto">${escH(e.assunto)}</span><span class="em-status">${STATUS[e.status]}</span></button>`;
+}
+function pintarLista(){
+  const alvo=em.alvo; if(!alvo||!alvo.isConnected||alvo.dataset.aba!=='emails') return;
+  const grupo=(titulo,itens,vazio)=>itens.length||vazio?`<h4 class="em-titulo">${titulo}</h4>${itens.length?itens.map(linha).join(''):`<div class="mk-vazio">${vazio}</div>`}`:'';
+  const fim=['enviado','cancelado'];
+  alvo.innerHTML=`<div class="mk-aviso">Nada é enviado sem a sua aprovação. Os e-mails saem entre 9h e 18h do dia marcado.<button type="button" class="btn btn-primary" data-em="novo">+ Novo e-mail</button></div>`+
+    grupo('Para aprovar',em.lista.filter(paraRevisar),'Nada esperando por você agora.')+
+    grupo('Aprovados, aguardando a data',em.lista.filter(e=>e.status==='aprovado'||e.status==='enviando'))+
+    grupo('Programados',em.lista.filter(e=>e.status==='rascunho'&&!paraRevisar(e)))+
+    grupo('Histórico',em.lista.filter(e=>fim.includes(e.status)&&!(e.status==='cancelado'&&dias(e.enviar_em)<0)).reverse());
+}
+async function mostrar(alvo){
+  em.alvo=alvo; alvo.dataset.aba='emails';
+  if(!em.lista.length) alvo.innerHTML='<div class="mk-vazio">Carregando…</div>';
+  try{ await carregar(); pintarLista(); }
+  catch(err){ console.error('[E-MAILS]',err); alvo.innerHTML='<div class="mk-vazio">Não foi possível carregar os e-mails. Tente de novo.</div>'; }
+}
+
+/* ---------- um e-mail ---------- */
+const modal=document.createElement('div');
+modal.className='modal-overlay'; modal.id='em-modal';
+document.body.appendChild(modal);
+
+function abrir(id){
+  em.aberto=id?em.lista.find(x=>x.id===id):{assunto:'',titulo:'',texto:'Olá, {nome}.\n\n',enviar_em:hojeIso(),status:'rascunho',destinatarios:[]};
+  const e=em.aberto; if(!e) return;
+  const editavel=['rascunho','falhou','cancelado'].includes(e.status), trava=editavel?'':'disabled';
+  /* rascunho sem escolha salva: todos os clientes ativos */
+  const salvos=e.destinatarios||[];
+  const marcado=c=>salvos.length?salvos.some(d=>d.email===c.email):true;
+  const extras=salvos.filter(d=>!em.clientes.some(c=>c.email===d.email)).map(d=>d.email);
+  const falhas=e.resultado?.falhas||[];
+  modal.innerHTML=`<div class="modal em-modal">
+    <div class="modal-title"><span>${e.id?'E-mail':'Novo e-mail'} · ${STATUS[e.status]}</span><button type="button" class="md-x" data-em="fechar" aria-label="Fechar">×</button></div>
+    <div class="em-colunas">
+      <div>
+        <label>Enviar em<input type="date" class="form-control" id="em-data" value="${e.enviar_em}" min="${hojeIso()}" ${trava}></label>
+        <label>Assunto<input class="form-control" id="em-assunto" maxlength="150" value="${escH(e.assunto)}" ${trava}></label>
+        <label>Título na arte<input class="form-control" id="em-tit" maxlength="100" value="${escH(e.titulo)}" ${trava}></label>
+        <label>Texto <small>{nome} vira o primeiro nome de quem recebe</small><textarea class="form-control" id="em-texto" rows="11" maxlength="5000" ${trava}>${escH(e.texto)}</textarea></label>
+        <fieldset ${trava}><legend>Quem recebe (clientes ativos)</legend>
+          ${em.clientes.length?em.clientes.map(c=>`<label class="em-quem"><input type="checkbox" value="${escH(c.email)}" ${marcado(c)?'checked':''}> ${escH(c.nome||c.empresa)} <small>${escH(c.email)}</small></label>`).join(''):`<small>${em.semClientes?'Não consegui ler os clientes.':'Nenhum cliente ativo com e-mail.'}</small>`}
+          <label>Outros e-mails <small>separe por vírgula</small><input class="form-control" id="em-extras" value="${escH(extras.join(', '))}"></label>
+        </fieldset>
+        ${falhas.length?`<div class="mk-aviso">Não chegou a: ${escH(falhas.map(f=>f.email).join(', '))}</div>`:''}
+      </div>
+      <div><iframe id="em-previa" title="Como o e-mail vai chegar" sandbox=""></iframe></div>
+    </div>
+    <div class="em-botoes">
+      ${editavel?`<button type="button" class="btn btn-primary" data-em="aprovar">Aprovar envio</button>
+        <button type="button" class="btn" data-em="salvar">Salvar sem aprovar</button>`:''}
+      ${e.status==='aprovado'?'<button type="button" class="btn" data-em="voltar">Cancelar a aprovação para editar</button>':''}
+      ${e.id&&e.status!=='enviando'?'<button type="button" class="btn" data-em="teste">Mandar teste para contato@</button>':''}
+      ${e.id&&['rascunho','falhou','aprovado'].includes(e.status)?'<button type="button" class="btn em-nao" data-em="cancelar">Não enviar</button>':''}
+    </div></div>`;
+  modal.classList.add('open');
+  previa();
+}
+const fechar=()=>{ modal.classList.remove('open'); modal.innerHTML=''; };
+
+let espera, pedido=0;
+async function previa(){
+  const quadro=el('em-previa'); if(!quadro) return;
+  const n=++pedido;
+  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,nome:em.clientes[0]?.nome||''}});
+  if(n===pedido&&quadro.isConnected) quadro.srcdoc=error||!data?.html?'<p style="font-family:sans-serif">Não consegui montar a prévia.</p>':data.html;
+}
+
+function ler(){
+  const marcados=[...modal.querySelectorAll('.em-quem input:checked')].map(i=>em.clientes.find(c=>c.email===i.value)).filter(Boolean).map(c=>({email:c.email,nome:c.nome}));
+  const extras=el('em-extras').value.split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const ruim=extras.find(s=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
+  if(ruim) throw new Error('E-mail inválido: '+ruim);
+  const dados={enviar_em:el('em-data').value,assunto:el('em-assunto').value.trim(),titulo:el('em-tit').value.trim(),texto:el('em-texto').value.trim(),
+    destinatarios:[...marcados,...extras.filter(x=>!marcados.some(m=>m.email===x)).map(email=>({email,nome:''}))]};
+  if(!dados.enviar_em||!dados.assunto||!dados.titulo||!dados.texto) throw new Error('Preencha data, assunto, título e texto.');
+  return dados;
+}
+async function gravar(dados,filtro){
+  const e=em.aberto;
+  let q=SB.from('karia_emails');
+  q=e.id?q.update(dados).eq('id',e.id).in('status',filtro||['rascunho','falhou','cancelado']):q.insert(dados);
+  const {data,error}=await q.select('*');
+  if(error) throw error;
+  if(!data?.length) throw new Error('Este e-mail mudou de situação. Abra de novo.');
+  em.aberto=data[0];
+  return data[0];
+}
+async function atualizar(){ await carregar(); pintarLista(); window.mdAtualizar?.(); }
+
+async function acao(nome,id){
+  if(nome==='abrir') return abrir(id);
+  if(nome==='novo') return abrir(null);
+  if(nome==='fechar') return fechar();
+  if(nome==='salvar'){
+    await gravar({...ler(),status:'rascunho',aprovado_em:null});
+    showToast('Salvo. Ainda falta aprovar.');
+  }else if(nome==='aprovar'){
+    const dados=ler();
+    if(!dados.destinatarios.length) throw new Error('Escolha ao menos uma pessoa para receber.');
+    if(/\[.*\]/s.test(dados.texto)) throw new Error('O texto ainda tem um trecho entre colchetes para preencher.');
+    if(dados.enviar_em<hojeIso()) throw new Error('A data de envio já passou. Escolha outra.');
+    const quando=dados.enviar_em===hojeIso()?'hoje (se já passou das 18h, amanhã às 9h)':'em '+br(dados.enviar_em);
+    if(!confirm(`Aprovar o envio para ${dados.destinatarios.length} ${dados.destinatarios.length>1?'pessoas':'pessoa'} ${quando}?\n\n${dados.destinatarios.map(d=>d.email).join('\n')}`)) return;
+    await gravar({...dados,status:'aprovado',aprovado_em:new Date().toISOString()});
+    showToast('Aprovado. Será enviado '+quando+'.');
+  }else if(nome==='voltar'){
+    await gravar({status:'rascunho',aprovado_em:null},['aprovado']);
+    await atualizar(); return abrir(em.aberto.id);
+  }else if(nome==='cancelar'){
+    if(!confirm('Não enviar este e-mail?')) return;
+    await gravar({status:'cancelado',aprovado_em:null},['rascunho','falhou','aprovado']);
+  }else if(nome==='teste'){
+    if(['rascunho','falhou','cancelado'].includes(em.aberto.status)) await gravar(ler());
+    const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'teste',id:em.aberto.id}});
+    if(error||!data?.ok) throw new Error('Não consegui mandar o teste.');
+    showToast('Teste enviado para '+data.para);
+    return atualizar();
+  }
+  fechar();
+  await atualizar();
+}
+async function clique(ev){
+  const b=ev.target.closest('[data-em]');
+  if(!b||em.ocupado) return;
+  em.ocupado=true; b.disabled=true;
+  try{ await acao(b.dataset.em,b.dataset.id); }
+  catch(err){ console.error('[E-MAILS]',err); showToast(err.message||'Não foi possível concluir.','err'); }
+  finally{ em.ocupado=false; b.disabled=false; }
+}
+modal.addEventListener('click',clique);
+modal.addEventListener('input',ev=>{ if(['em-assunto','em-tit','em-texto'].includes(ev.target.id)){ clearTimeout(espera); espera=setTimeout(previa,600); } });
+document.addEventListener('click',ev=>{ if(ev.target.closest('#mk-corpo [data-em]')) clique(ev); });
+
+window.mkEmails={
+  mostrar,
+  /* chamado pelo Meu dia */
+  async abrirPorId(id){ await carregar(); pintarLista(); abrir(id); }
+};
+})();
