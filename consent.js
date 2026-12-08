@@ -105,6 +105,34 @@
     if (escolha) fechar();
   });
 
+  /* Além das visitas, medimos contatos e leitura do blog. Sem "Aceitar todos", nada é enviado. */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a,[data-cal-link]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    if (a.hasAttribute('data-cal-link') || /\/\/(www\.)?cal\.com\//.test(href)) window.gtag('event', 'contato_agendar');
+    else if (/wa\.me\/|api\.whatsapp\.com/.test(href)) window.gtag('event', 'contato_whatsapp');
+    else if (/\.(pdf|docx|xlsx|pptx)($|\?)/i.test(href)) window.gtag('event', 'baixar_material', { arquivo: href.split('?')[0].split('/').pop() });
+    if (a.closest('.article-cta')) window.gtag('event', 'artigo_cta');
+  }, true);
+
+  // Artigo lido: chegou ao fim do texto depois de pelo menos 30 segundos na página.
+  function leitura() {
+    var corpo = document.querySelector('.article-body');
+    if (!corpo || location.pathname.indexOf('/blog/') !== 0) return;
+    var inicio = Date.now();
+    var relogio = setInterval(ver, 5000);
+    window.addEventListener('scroll', ver, { passive: true });
+    function ver() {
+      if (Date.now() - inicio < 30000 || corpo.getBoundingClientRect().bottom > window.innerHeight * 1.2) return;
+      clearInterval(relogio);
+      window.removeEventListener('scroll', ver);
+      window.gtag('event', 'artigo_lido');
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', leitura);
+  else leitura();
+
   function iniciar() { if (!escolha) abrir(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
