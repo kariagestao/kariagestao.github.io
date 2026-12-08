@@ -134,7 +134,7 @@ nav.scrolled{background:rgba(13,31,45,0.96);backdrop-filter:blur(12px);padding:1
 .form-check input{margin-top:3px;flex-shrink:0;accent-color:var(--cobre);}
 .form-isca{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
 .form-privacy{text-align:center;font-size:11px;color:var(--gray-light);margin-top:12px;display:flex;align-items:center;justify-content:center;gap:5px;}
-.form-privacy svg{width:11px;height:11px;stroke:var(--gray-light);fill:none;stroke-width:2;}
+.form-privacy svg{width:11px;height:11px;flex-shrink:0;stroke:var(--gray-light);fill:none;stroke-width:2;}
 
 /* Progress bar */
 .fc-progress{height:3px;background:rgba(13,31,45,0.08);}
@@ -361,12 +361,12 @@ body { padding-top: 0 !important; }
           <label class="form-label">WhatsApp</label>
           <input type="tel" id="f-whatsapp" class="form-input" placeholder="(00) 00000-0000 (opcional)" autocomplete="tel">
         </div>
-        <label class="form-check"><input type="checkbox" id="f-autoriza"><span>Quero receber conteúdos e contato da KARIA Gestão por e-mail e, se eu informar, por WhatsApp. Posso cancelar quando quiser.</span></label>
+        <label class="form-check"><input type="checkbox" id="f-autoriza"><span>Aceito ser contatado(a) pela KARIA Gestão também por WhatsApp.</span></label>
         <input type="text" id="f-site" class="form-isca" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn-avancar" onclick="startQuiz()">Iniciar diagnóstico →</button>
-        <p class="form-privacy">
+        <p class="form-privacy" style="color:var(--gray)">
           <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
-          Seus dados estão seguros. Sem spam.
+          Ao receber o material, você passa a receber nossos conteúdos por e-mail e pode cancelar quando quiser. Seus dados não são vendidos.
         </p>
       </div>
 
@@ -727,7 +727,7 @@ body { padding-top: 0 !important; }
       <h2>1. Quais dados coletamos</h2>
       <ul><li><strong>Formulários:</strong> nome, e-mail e, opcionalmente, nome do escritório, cargo e WhatsApp; no Guia, também as respostas da autoavaliação.</li><li><strong>Navegação:</strong> IP, tipo de navegador e páginas visitadas via Google Analytics (GA4), somente quando você aceita os cookies analíticos.</li><li><strong>Comunicações diretas:</strong> mensagens por e-mail ou WhatsApp.</li></ul>
       <h2>2. Como utilizamos seus dados</h2>
-      <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação, quando autorizado, para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
+      <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados e, a quem os baixa, conteúdos por e-mail, com cancelamento a qualquer momento.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação, quando autorizado, para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
       <h2>3. Base legal</h2>
       <ul><li><strong>Consentimento</strong> (Art. 7º, I): dados fornecidos voluntariamente e cookies analíticos aceitos no aviso.</li><li><strong>Legítimo interesse</strong> (Art. 7º, IX): melhoria dos serviços.</li><li><strong>Execução de contrato</strong> (Art. 7º, V): prestação dos serviços contratados.</li></ul>
       <h2>4. Cookies</h2>
@@ -946,7 +946,7 @@ function submitQuiz() {
   var pontos = [];
   for (var k = 1; k <= 10; k++) pontos.push(gRespostas[k] ? gRespostas[k].pts : 0);
   var whatsapp = document.getElementById('f-whatsapp').value.trim();
-  var autoriza = document.getElementById('f-autoriza').checked;
+  var autorizaZap = document.getElementById('f-autoriza').checked;
 
   // Reserva: se o nosso sistema falhar, o aviso sai pelo Web3Forms
   function reserva() {
@@ -963,7 +963,7 @@ function submitQuiz() {
       escritorio: gEscritorio || '(não informado)',
       pontuacao: total + ' de 30 — ' + nivel,
       whatsapp: whatsapp || '(não informado)',
-      autorizou_conteudos: autoriza ? 'sim' : 'não',
+      autorizou_whatsapp: autorizaZap ? 'sim' : 'não',
       respostas: resumo
     })
     }).catch(function(){});
@@ -975,7 +975,7 @@ function submitQuiz() {
     keepalive: true,
     body: JSON.stringify({
       material: 'guia', nome: gNome, email: gEmail, escritorio: gEscritorio,
-      whatsapp: whatsapp, autoriza: autoriza, respostas: pontos,
+      whatsapp: whatsapp, aviso: true, autoriza_whatsapp: autorizaZap, respostas: pontos,
       site: document.getElementById('f-site').value
     })
   }).then(function(r){ if (!r.ok) return reserva(); }).catch(reserva);

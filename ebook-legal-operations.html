@@ -535,14 +535,14 @@
             <label for="whatsapp">WhatsApp (opcional)</label>
             <input type="tel" id="whatsapp" placeholder="(00) 00000-0000" autocomplete="tel">
           </div>
-          <label style="display:flex;align-items:flex-start;gap:9px;margin:0 0 1rem;font-size:0.76rem;line-height:1.5;text-transform:none;letter-spacing:0;font-weight:400;color:rgba(248,246,243,0.8);cursor:pointer;"><input type="checkbox" id="autoriza" style="width:auto;margin:3px 0 0;flex-shrink:0;"><span>Quero receber conteúdos e contato da KARIA Gestão por e-mail e, se eu informar, por WhatsApp. Posso cancelar quando quiser.</span></label>
+          <label style="display:flex;align-items:flex-start;gap:9px;margin:0 0 1rem;font-size:0.76rem;line-height:1.5;text-transform:none;letter-spacing:0;font-weight:400;color:rgba(248,246,243,0.8);cursor:pointer;"><input type="checkbox" id="autoriza" style="width:auto;margin:3px 0 0;flex-shrink:0;"><span>Aceito ser contatado(a) pela KARIA Gestão também por WhatsApp.</span></label>
           <input type="text" id="site-isca" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
           <button type="submit" class="btn-download">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Baixar e-book agora
           </button>
         </form>
-        <p class="form-card__privacy">Seus dados não serão compartilhados. Você pode cancelar o recebimento de e-mails a qualquer momento.</p>
+        <p class="form-card__privacy" style="color:rgba(248,246,243,0.8)">Ao receber o material, você passa a receber nossos conteúdos por e-mail e pode cancelar quando quiser. Seus dados não são vendidos.</p>
       </div>
 
       <div class="success-state" id="success-state">
@@ -586,7 +586,7 @@
       <h2>1. Quais dados coletamos</h2>
       <ul><li><strong>Formulários:</strong> nome, e-mail e, opcionalmente, nome do escritório, cargo e WhatsApp; no Guia, também as respostas da autoavaliação.</li><li><strong>Navegação:</strong> IP, tipo de navegador e páginas visitadas via Google Analytics (GA4).</li><li><strong>Comunicações diretas:</strong> mensagens por e-mail ou WhatsApp.</li></ul>
       <h2>2. Como utilizamos seus dados</h2>
-      <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
+      <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados e, a quem os baixa, conteúdos por e-mail, com cancelamento a qualquer momento.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
       <h2>3. Base legal</h2>
       <ul><li><strong>Consentimento</strong> (Art. 7º, I): dados fornecidos voluntariamente.</li><li><strong>Legítimo interesse</strong> (Art. 7º, IX): análise de navegação.</li><li><strong>Execução de contrato</strong> (Art. 7º, V): prestação dos serviços contratados.</li></ul>
       <h2>4. Compartilhamento</h2>
@@ -713,7 +713,7 @@
     btn.disabled = true;
 
     var whatsapp = document.getElementById('whatsapp').value.trim();
-    var autoriza = document.getElementById('autoriza').checked;
+    var autorizaZap = document.getElementById('autoriza').checked;
     var registrado = false;
 
     try {
@@ -724,7 +724,7 @@
         signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
         body: JSON.stringify({
           material: 'ebook', nome: nome, email: email, cargo: cargo,
-          whatsapp: whatsapp, autoriza: autoriza,
+          whatsapp: whatsapp, aviso: true, autoriza_whatsapp: autorizaZap,
           site: document.getElementById('site-isca').value
         })
       });
@@ -743,7 +743,7 @@
           email: email,
           cargo: cargo || '(não informado)',
           whatsapp: whatsapp || '(não informado)',
-          autorizou_conteudos: autoriza ? 'sim' : 'não',
+          autorizou_whatsapp: autorizaZap ? 'sim' : 'não',
           from_name: 'KARIA Gestão — E-book'
         })
       });
