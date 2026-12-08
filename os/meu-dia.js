@@ -143,7 +143,7 @@ async function carregarDia(){
   const ini=dataDe(hoje);
   const pedidos=[
     SB.from('karia_desenvolvimento').select('id,numero,titulo,status,vencimento,updated_at').eq('responsavel_id',eu),
-    SB.from('karia_pipeline').select('id,numero,etapa,followup,responsavel_id,user_id,produto,contato:karia_contatos(nome,empresa)').not('followup','is',null),
+    SB.from('karia_pipeline').select('id,numero,etapa,followup,followups,responsavel_id,user_id,produto,contato:karia_contatos(nome,empresa)').or('followup.not.is.null,followups.not.is.null'),
     SB.from('karia_tarefas').select('*').eq('user_id',eu).lte('data',hoje).order('created_at'),
     SB.from('karia_marcacoes').select('*').eq('user_id',eu),
     SB.rpc('karia_agenda_periodo',{p_de:ini.toISOString(),p_ate:somaDias(ini,8).toISOString()}),
@@ -173,6 +173,17 @@ async function carregarDia(){
     if(['Fechado','Perdido'].includes(p.etapa)) return;
     if(!(p.responsavel_id===eu || (!p.responsavel_id && p.user_id===eu))) return;
     const quem=p.contato?.nome||p.contato?.empresa||p.numero||'lead';
+    /* proposta enviada com a lista de follow-ups: marcar aqui marca o passo no card */
+    const passos=p.etapa==='Proposta enviada' ? p.followups?.itens : null;
+    if(passos){
+      const passo=i=>({tipo:'followup',id:p.id,n:i.n,followups:p.followups,titulo:`Follow-up ${i.n}/${passos.length}: ${quem}`,rotulo:'Comercial',data:i.data,mod:'crm'});
+      passos.filter(i=>i.feito_em===hoje).forEach(i=>feitas.push(passo(i)));
+      const prox=passos.find(i=>!i.feito_em);
+      if(prox && prox.data<=hoje) abertas.push(passo(prox));
+      else if(prox && prox.data<=limite) proximas.push(passo(prox));
+      return;
+    }
+    if(!p.followup) return;
     const item={tipo:'followup',id:p.id,ref:p.id+'|'+p.followup,titulo:'Follow-up: '+quem,rotulo:'Comercial',data:p.followup,mod:'crm'};
     const m=marca.get('followup|'+item.ref);
     if(m){ if(m.dia===hoje) feitas.push(item); }
@@ -229,6 +240,9 @@ async function marcar(item,feito){
   let r={};
   if(item.tipo==='tarefa'){
     r=await SB.from('karia_tarefas').update({concluida_em:feito?new Date().toISOString():null}).eq('id',item.id);
+  }else if(item.tipo==='followup' && item.followups){
+    const itens=item.followups.itens.map(i=>i.n===item.n?{...i,feito_em:feito?hoje:null}:i);
+    r=await SB.from('karia_pipeline').update({followups:{...item.followups,itens}}).eq('id',item.id);
   }else if(item.tipo==='followup'){
     r=feito ? await SB.from('karia_marcacoes').upsert({user_id:eu,tipo:'followup',ref:item.ref,dia:hoje})
             : await SB.from('karia_marcacoes').delete().eq('user_id',eu).eq('tipo','followup').eq('ref',item.ref);

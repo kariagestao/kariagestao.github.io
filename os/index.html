@@ -2014,6 +2014,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <input class="form-control" type="date" id="pip-followup">
       </div>
     </div>
+    <div class="form-group" id="pip-fu-wrap" style="display:none"></div>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Responsável</label>
@@ -3616,6 +3617,7 @@ function pipRender(){
                 ${r.produto?`<span class="card__tag prod">${r.produto}</span>`:''}
                 ${r.followup?`<span class="card__tag fu${isAlertFollowup(r.followup)?' alert':''}">${isAlertFollowup(r.followup)?'🔔 ':''} ${fmtDate(r.followup)}</span>`:''}
                 ${r.valor?`<span class="card__tag">${fmtBRL(r.valor)}</span>`:''}
+                ${window.fuTag?fuTag(r):''}
               </div>
             </div>`;
           }).join('')}
@@ -3719,6 +3721,7 @@ function pipOpenModal(id){
     if(sel) sel.value=r?.responsavel_id||currentUser.id||'';
   });
   pipCarregarDossie(_pipContatoId);
+  if(window.fuRender) fuRender(r);
   document.getElementById('pip-del-btn').style.display=r?'inline-block':'none';
   const rb=document.getElementById('pip-rot-btn'); if(rb) rb.style.display=r?'inline-block':'none';
   const cb=document.getElementById('pip-conv-btn');
@@ -3745,9 +3748,7 @@ async function pipSave(){
       const {error}=await SB.from('karia_pipeline').update(payload).eq('id',_pipEditing);
       if(error) throw error;
     }else{
-      // gera número sequencial PIP-XXX
-      const count=(pipData.length||0)+1;
-      payload.numero=`PIP-${String(count).padStart(3,'0')}`;
+      // o número PIP-XXX é gerado pelo banco
       const {error}=await SB.from('karia_pipeline').insert([payload]);
       if(error) throw error;
     }
@@ -7658,7 +7659,8 @@ async function kariaEnviar(){
 }
 </script>
 <script src="calendario.js?v=1"></script>
-<script src="meu-dia.js?v=9"></script>
+<script src="followups.js?v=1"></script>
+<script src="meu-dia.js?v=10"></script>
 <script src="emails.js?v=1"></script>
 <script src="marketing.js?v=7"></script>
 <script src="kcontrollers.js?v=4"></script>
