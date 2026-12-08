@@ -103,3 +103,5 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
   #em-modal .em-colunas{grid-template-columns:minmax(0,1fr)}
   #em-modal .em-botoes .em-nao{margin-left:0}
 }
+.mk-contas{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:14px;font-size:.9rem}
+.mk-contas span{display:inline-flex;align-items:center;gap:8px}

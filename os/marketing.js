@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 
-const mk = { inicio:null, canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, ocupado:false, destaque:'', rolar:false };
+const mk = { inicio:null, modo:'semana', canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, contas:[], ocupado:false, destaque:'', rolar:false };
 const BUCKET = 'marketing';
 const MAX_BYTES = 50*1024*1024;
 const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
@@ -17,6 +17,23 @@ const soma = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 const br = t => t.slice(8,10)+'/'+t.slice(5,7);
 const segunda = d => soma(d, -((d.getDay()+6)%7));
 const hhmm = t => String(t||'').slice(0,5);
+/* período na tela: um dia, uma semana (começa na segunda) ou um mês */
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const inicioDe = d => mk.modo==='mes' ? new Date(d.getFullYear(),d.getMonth(),1) : mk.modo==='dia' ? soma(d,0) : segunda(d);
+const diasNoPeriodo = () => mk.modo==='mes' ? new Date(mk.inicio.getFullYear(),mk.inicio.getMonth()+1,0).getDate() : mk.modo==='dia' ? 1 : 7;
+const andar = n => mk.modo==='mes' ? new Date(mk.inicio.getFullYear(),mk.inicio.getMonth()+n,1) : soma(mk.inicio,n*(mk.modo==='dia'?1:7));
+function rotuloPeriodo(){
+  if(mk.modo==='mes') return MESES[mk.inicio.getMonth()]+' de '+mk.inicio.getFullYear();
+  if(mk.modo==='dia') return DIAS[mk.inicio.getDay()]+', '+br(iso(mk.inicio));
+  return br(iso(mk.inicio))+' a '+br(iso(soma(mk.inicio,6)));
+}
+function mudarModo(modo){
+  /* se hoje está na tela, o novo período parte de hoje */
+  const hoje=new Date(), fim=iso(soma(mk.inicio,diasNoPeriodo()-1));
+  const base=iso(hoje)>=iso(mk.inicio) && iso(hoje)<=fim ? hoje : mk.inicio;
+  mk.modo=modo; mk.inicio=inicioDe(base);
+  carregar();
+}
 const el = id => document.getElementById(id);
 const acha = id => mk.stories.find(s=>s.id===id) || mk.videos.find(s=>s.id===id);
 const aviso = (t,tipo) => showToast(t,tipo);
@@ -24,14 +41,15 @@ const aviso = (t,tipo) => showToast(t,tipo);
 /* ---------- carga ---------- */
 async function carregar(){
   const carga=++mk.carga;
-  const de=iso(mk.inicio), ate=iso(soma(mk.inicio,6));
-  const [semana,videos] = await Promise.all([
+  const de=iso(mk.inicio), ate=iso(soma(mk.inicio,diasNoPeriodo()-1));
+  const [semana,videos,contas] = await Promise.all([
     SB.from('karia_stories').select('*').gte('data',de).lte('data',ate).order('data').order('horario').order('canal').order('ordem'),
-    SB.from('karia_stories').select('*').eq('formato','video').is('midia_path',null).in('status',['rascunho','aprovado']).gte('data',iso(new Date())).order('data').order('ordem').limit(60)
+    SB.from('karia_stories').select('*').eq('formato','video').is('midia_path',null).in('status',['rascunho','aprovado']).gte('data',iso(new Date())).order('data').order('ordem').limit(60),
+    SB.from('karia_ig_contas').select('canal,usuario,ligado').order('canal',{ascending:false})
   ]);
   if(carga!==mk.carga) return;
   if(semana.error){ el('mk-corpo').innerHTML='<div class="mk-vazio">Não foi possível carregar os stories. Tente de novo.</div>'; return; }
-  mk.stories=semana.data||[]; mk.videos=videos.data||[];
+  mk.stories=semana.data||[]; mk.videos=videos.data||[]; mk.contas=contas.data||[];
   pintar();
 }
 function ouvir(){
@@ -40,6 +58,29 @@ function ouvir(){
     clearTimeout(mk.espera);
     mk.espera=setTimeout(()=>{ if(_curMod==='marketing' && !mk.ocupado) carregar(); },800);
   }).subscribe();
+}
+
+/* ---------- publicação automática ---------- */
+const ligado = canal => mk.contas.some(c=>c.canal===canal && c.ligado);
+/* mesma regra do mkt-publicar: perfil ligado, sem figurinha */
+const saiSozinho = s => ligado(s.canal) && !s.figurinha;
+function pintarContas(){
+  if(!mk.contas.length) return '';
+  return `<div class="mk-contas"><strong>Publicação automática</strong>${mk.contas.map(c=>`<span>
+    ${CANAIS[c.canal]}${c.usuario?` <small>@${escH(c.usuario)}</small>`:''}
+    ${c.usuario?`<button type="button" class="btn${c.ligado?' btn-primary':''}" data-acao="ligar" data-id="${c.canal}" aria-pressed="${c.ligado}">${c.ligado?'Ligada':'Desligada'}</button>`
+      :'<small>Instagram ainda não conectado</small>'}</span>`).join('')}</div>`;
+}
+async function ligarConta(canal){
+  const c=mk.contas.find(x=>x.canal===canal);
+  if(!c) return;
+  const pergunta=c.ligado
+    ? `Desligar a publicação automática de ${CANAIS[canal]}? Os próximos stories voltam a chegar no Telegram para você postar.`
+    : `Ligar a publicação automática de ${CANAIS[canal]} (@${c.usuario})? Os stories aprovados e sem figurinha passam a sair sozinhos no horário.`;
+  if(!confirm(pergunta)) return;
+  const {error}=await SB.from('karia_ig_contas').update({ligado:!c.ligado,updated_at:new Date().toISOString()}).eq('canal',canal);
+  if(error) throw error;
+  await carregar();
 }
 
 /* ---------- tela ---------- */
@@ -62,16 +103,17 @@ function linha(s){
       <span class="mk-chips">${chips(s)}</span>
       <span class="mk-texto">${escH(s.texto||s.producao||'(sem texto)')}</span>
     </span>
-    <span class="mk-lado"><span class="mk-status">${STATUS[s.status]}</span>${f?`<span class="mk-falta">${f}</span>`:''}</span>
+    <span class="mk-lado"><span class="mk-status">${STATUS[s.status]}</span>${s.status==='aprovado'&&s.erro?'<span class="mk-falta">Poste à mão</span>':s.status==='aprovado'&&saiSozinho(s)?'<small>Sai sozinho</small>':''}${f?`<span class="mk-falta">${f}</span>`:''}</span>
   </button>`;
 }
 function pintarSemana(){
   const lista=mk.stories.filter(s=>!mk.canal||s.canal===mk.canal);
   const hoje=iso(new Date());
   let html='';
-  for(let i=0;i<7;i++){
+  for(let i=0;i<diasNoPeriodo();i++){
     const d=soma(mk.inicio,i), dia=iso(d), itens=lista.filter(s=>s.data===dia);
-    if(!itens.length && (d.getDay()===0||d.getDay()===6)) continue;
+    if(!itens.length && mk.modo==='semana' && (d.getDay()===0||d.getDay()===6)) continue;
+    if(!itens.length && mk.modo==='mes') continue;
     const pend=itens.filter(s=>s.status==='rascunho').length;
     html+=`<section class="mk-dia${dia===hoje?' mk-hoje':''}">
       <header><div><strong>${DIAS[d.getDay()]}, ${br(dia)}</strong>${dia===hoje?' <em>hoje</em>':''}
@@ -81,7 +123,8 @@ function pintarSemana(){
       ${itens.length?itens.map(linha).join(''):'<div class="mk-vazio">Nada neste dia.</div>'}
     </section>`;
   }
-  const semKaria=!mk.stories.some(s=>s.canal==='karia') && iso(soma(mk.inicio,4))>=hoje;
+  if(!html) html='<div class="mk-vazio">Nenhum story neste período.</div>';
+  const semKaria=mk.modo==='semana' && !mk.stories.some(s=>s.canal==='karia') && iso(soma(mk.inicio,4))>=hoje;
   const semFoto=lista.some(s=>s.formato==='foto' && s.status==='rascunho' && !s.midia_path && s.data>=hoje);
   return (semFoto?'<div class="mk-aviso">Há stories esperando foto.<button type="button" class="btn btn-primary" data-acao="preencher">✨ Preencher com o acervo</button></div>':'')+(semKaria?`<div class="mk-aviso">Esta semana ainda não tem os stories da KARIA Gestão.
     <button type="button" class="btn btn-primary" data-acao="gerar">Gerar a partir do roteiro semanal</button></div>`:'')+html;
@@ -99,7 +142,8 @@ function pintarGravar(){
     </article>`).join('');
 }
 function pintar(){
-  el('mk-periodo').textContent=br(iso(mk.inicio))+' a '+br(iso(soma(mk.inicio,6)));
+  el('mk-periodo').textContent=rotuloPeriodo();
+  el('mk-modo').value=mk.modo;
   el('mk-nav').style.visibility=mk.aba==='semana'?'visible':'hidden';
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
@@ -108,7 +152,7 @@ function pintar(){
   document.querySelector('#mod-marketing [data-acao="novo"]').style.display=emails?'none':'';
   if(emails) return window.mkEmails.mostrar(el('mk-corpo'));
   el('mk-corpo').dataset.aba=mk.aba;
-  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarSemana():mk.aba==='acervo'?pintarAcervo():pintarGravar();
+  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarContas()+pintarSemana():mk.aba==='acervo'?pintarAcervo():pintarGravar();
   const alvo=mk.rolar && el('mk-corpo').querySelector('.mk-destaque');
   if(alvo){ mk.rolar=false; alvo.scrollIntoView({block:'center'}); }
 }
@@ -452,6 +496,7 @@ async function abrir(id){
   el('mk-modal-corpo').innerHTML=`
     <div class="modal-title"><span>${novo?'Novo story':escH(s.tema||'Story')}</span><button type="button" class="mk-x" data-acao="fechar" aria-label="Fechar">×</button></div>
     ${s.nota?`<div class="mk-aviso">Nota do planejamento: ${escH(s.nota)}</div>`:''}
+    ${aprovado&&s.erro?`<div class="mk-aviso">${escH(s.erro)}</div>`:''}
     <div class="mk-editor"><div class="mk-form">
       <label>Perfil<select class="form-control" id="mk-f-canal">${opcoes(CANAIS,s.canal)}</select></label>
       <label>Data<input class="form-control" type="date" id="mk-f-data" value="${s.data}"></label>
@@ -521,7 +566,7 @@ async function acaoEditor(acao){
     const atual=await salvar();
     const motivo=await aprovar(atual,true);
     if(motivo) throw new Error('Salvo, mas não aprovado: '+motivo+'.');
-    aviso('Aprovado. O lembrete chega no Telegram no horário.');
+    aviso(saiSozinho(atual)?'Aprovado. Sai sozinho no horário marcado.':'Aprovado. O lembrete chega no Telegram no horário.');
   }
   else if(acao==='desfazer'){ await gravarStory(s.id,{status:'rascunho',aviso_em:null}); aviso('Voltou para aprovação.'); }
   else if(acao==='publicado'){ await gravarStory(s.id,{status:'publicado',publicado_em:new Date().toISOString()}); aviso('Marcado como publicado.'); }
@@ -550,7 +595,7 @@ async function clique(e){
   if(acao==='abrir') return abrir(b.dataset.id);
   if(acao==='novo') return abrir(null);
   if(acao==='artes') return verArtes(b.dataset.dia);
-  if(acao==='semana'){ const n=+b.dataset.n; mk.inicio=n?soma(mk.inicio,n):segunda(new Date()); return carregar(); }
+  if(acao==='periodo'){ const n=+b.dataset.n; mk.inicio=n?andar(n):inicioDe(new Date()); return carregar(); }
   if(acao==='copiar'){
     try{ await navigator.clipboard.writeText(mk.aberto.texto); aviso('Texto copiado.'); }catch(err){ aviso('Não consegui copiar.','err'); }
     return;
@@ -559,6 +604,7 @@ async function clique(e){
   try{
     if(acao==='aprovar-dia') await aprovarDia(b.dataset.dia);
     else if(acao==='gerar') await gerarSemana();
+    else if(acao==='ligar') await ligarConta(b.dataset.id);
     else if(acao==='preencher') await preencherFotos();
     else if(acao.startsWith('foto-')) await acaoFoto(acao,b.dataset.id);
     else if(acao==='escolher') await mostrarEscolha();
@@ -586,7 +632,7 @@ async function clique(e){
 
 /* chamado pelo Meu dia: abre a semana e destaca o que falta aprovar naquele dia */
 window.mkIrDia=function(dia){
-  mk.aba='semana'; mk.inicio=segunda(dataDe(dia)); mk.canal='';
+  mk.aba='semana'; mk.modo='semana'; mk.inicio=segunda(dataDe(dia)); mk.canal='';
   window.mkAbrir();
   el('mk-filtro').value='';
   mk.destaque=dia; mk.rolar=true;
@@ -605,15 +651,16 @@ window.mkAbrir=function(){
     raiz.innerHTML=`
       <div class="mk-barra">
         <div class="mk-abas">
-          <button type="button" class="tab-btn" data-aba="semana">Semana</button>
+          <button type="button" class="tab-btn" data-aba="semana">Stories</button>
           <button type="button" class="tab-btn" data-aba="gravar">Para gravar <span id="mk-qt-gravar" class="mk-qt"></span></button>
           <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
           <button type="button" class="tab-btn" data-aba="emails">E-mails</button>
         </div>
         <div id="mk-nav" class="mk-navsemana">
-          <button type="button" class="btn" data-acao="semana" data-n="-7" aria-label="Semana anterior">‹</button>
-          <button type="button" class="btn" data-acao="semana" data-n="0">Esta semana</button>
-          <button type="button" class="btn" data-acao="semana" data-n="7" aria-label="Próxima semana">›</button>
+          <select class="form-control mk-filtro" id="mk-modo" aria-label="Ver por">${opcoes({dia:'Por dia',semana:'Por semana',mes:'Por mês'},mk.modo)}</select>
+          <button type="button" class="btn" data-acao="periodo" data-n="-1" aria-label="Anterior">‹</button>
+          <button type="button" class="btn" data-acao="periodo" data-n="0">Hoje</button>
+          <button type="button" class="btn" data-acao="periodo" data-n="1" aria-label="Próximo">›</button>
           <strong id="mk-periodo"></strong>
         </div>
         <select class="form-control mk-filtro" id="mk-filtro">${opcoes(CANAIS,'','Os dois perfis')}</select>
@@ -628,7 +675,8 @@ window.mkAbrir=function(){
       adicionarFotos([...e.target.files]).catch(err=>aviso(err.message||'Não foi possível enviar.','err'));
     });
     el('mk-filtro').addEventListener('change',e=>{ mk.canal=e.target.value; pintar(); });
-    mk.inicio=segunda(new Date());
+    el('mk-modo').addEventListener('change',e=>mudarModo(e.target.value));
+    mk.inicio=inicioDe(new Date());
   }
   ouvir();
   carregar();
