@@ -7,7 +7,7 @@
 <title>KARIA OS</title>
 <link rel="icon" type="image/png" href="/images/favicon-karia.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="meu-dia.css?v=4">
+<link rel="stylesheet" href="meu-dia.css?v=5">
 <link rel="stylesheet" href="calendario.css?v=1">
 <link rel="stylesheet" href="marketing.css?v=5">
 <link rel="stylesheet" href="kcontrollers.css?v=4">
@@ -623,6 +623,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
                 <div class="md-nova">
                   <input class="form-control" id="md-nova" maxlength="200" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje">
                   <button class="btn btn-primary" data-acao="nova">Adicionar</button>
+                  <label class="md-opfixa"><input type="checkbox" id="md-nova-fixa"> 📌 Fixa (seg a sex)</label>
                 </div>
               </div>
             </div>
@@ -7670,7 +7671,7 @@ async function kariaEnviar(){
 </script>
 <script src="calendario.js?v=1"></script>
 <script src="followups.js?v=3"></script>
-<script src="meu-dia.js?v=10"></script>
+<script src="meu-dia.js?v=11"></script>
 <script src="emails.js?v=1"></script>
 <script src="marketing.js?v=7"></script>
 <script src="kcontrollers.js?v=4"></script>

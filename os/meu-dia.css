@@ -46,7 +46,13 @@
 .md-tag{font-size:10px;padding:2px 8px;border-radius:10px;background:#f0f0f0;color:#666;white-space:nowrap}
 .md-atraso{background:#FCEBEB;color:#A32D2D}
 .md-x{border:0;background:none;color:#aaa;font-size:18px;cursor:pointer;padding:0 2px}
-.md-nova{display:flex;gap:8px;margin-top:12px}
+.md-nova{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.md-nova .form-control{flex:1;min-width:180px;width:auto}
+.md-opfixa{display:flex;align-items:center;gap:6px;width:100%;font-size:12px;color:#666;cursor:pointer}
+.md-opfixa input{accent-color:#B87333}
+.md-pino{border:0;background:none;font-size:13px;cursor:pointer;padding:0 2px;filter:grayscale(1);opacity:.35}
+.md-pino:hover{opacity:.8}
+.md-pino[aria-pressed="true"]{filter:none;opacity:1}
 .md-vazio{font-size:13px;color:#777;padding:10px 0;list-style:none}
 .md-agenda li{font-size:13px;padding:6px 0}
 .md-agenda b{color:#B87333;font-weight:600}

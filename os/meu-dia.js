@@ -37,6 +37,11 @@ function feriados(ano){
     f(11,20,'Consciência Negra'), f(12,8,'Dia da Justiça','forense'), f(12,25,'Natal')
   ].sort((a,b)=>a.data-b.data);
 }
+/* tarefa fixa repete de segunda a sexta, menos em feriado nacional (forense e facultativo contam como dia de trabalho) */
+function diaUtil(d){
+  if(d.getDay()===0||d.getDay()===6) return false;
+  return !feriados(d.getFullYear()).some(f=>f.tipo==='nacional' && f.data.getMonth()===d.getMonth() && f.data.getDate()===d.getDate());
+}
 function avisosCalendario(agora){
   const hoje=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()), avisos=[];
   const prox=[...feriados(hoje.getFullYear()),...feriados(hoje.getFullYear()+1)].find(f=>f.data>=hoje);
@@ -204,9 +209,12 @@ async function carregarDia(){
   });
 
   tar.forEach(t=>{
-    const item={tipo:'tarefa',id:t.id,titulo:t.titulo,rotulo:'Minha',data:t.data};
-    if(!t.concluida_em) abertas.push(item);
-    else if(isoDe(new Date(t.concluida_em))===hoje) feitas.push(item);
+    const item={tipo:'tarefa',id:t.id,titulo:t.titulo,rotulo:t.fixa?'Fixa':'Minha',data:t.data,fixa:!!t.fixa};
+    const feitaHoje=t.concluida_em && isoDe(new Date(t.concluida_em))===hoje;
+    if(feitaHoje) feitas.push(item);
+    /* a fixa volta desmarcada a cada dia útil e nunca fica atrasada */
+    else if(t.fixa){ if(diaUtil(ini)) abertas.push({...item,data:hoje}); }
+    else if(!t.concluida_em) abertas.push(item);
   });
 
   /* stories: uma pendência por dia, que some quando tudo está aprovado no Marketing */
@@ -261,13 +269,25 @@ async function marcar(item,feito){
 async function novaTarefa(){
   const campo=document.getElementById('md-nova'), titulo=campo.value.trim();
   if(!titulo){ campo.focus(); return; }
+  const opcao=document.getElementById('md-nova-fixa'), fixa=opcao.checked;
   campo.value='';
-  const {error}=await SB.from('karia_tarefas').insert({user_id:currentUser.id,titulo:titulo.slice(0,200),data:hojeIso()});
+  const {error}=await SB.from('karia_tarefas').insert({user_id:currentUser.id,titulo:titulo.slice(0,200),data:hojeIso(),fixa});
   if(error){ campo.value=titulo; showToast('Não foi possível salvar: '+error.message,'err'); return; }
+  opcao.checked=false;
+  if(fixa && !diaUtil(new Date())) showToast('Tarefa fixa salva: aparece no próximo dia útil');
+  await carregarDia();
+}
+/* ao deixar de ser fixa, a tarefa continua na lista de hoje como comum */
+async function fixarTarefa(item,feitaHoje){
+  const campos=item.fixa ? {fixa:false,data:hojeIso(),...(feitaHoje?{}:{concluida_em:null})} : {fixa:true};
+  const {error}=await SB.from('karia_tarefas').update(campos).eq('id',item.id);
+  if(error) showToast('Não foi possível salvar: '+error.message,'err');
+  else showToast(item.fixa?'Não repete mais':'Fixada: repete de segunda a sexta');
   await carregarDia();
 }
 async function apagarTarefa(id){
-  if(!confirm('Apagar esta tarefa?')) return;
+  const fixa=[...md.abertas,...md.feitas].some(i=>i.tipo==='tarefa' && i.id===id && i.fixa);
+  if(!confirm(fixa?'Apagar esta tarefa fixa? Ela deixa de se repetir.':'Apagar esta tarefa?')) return;
   const {error}=await SB.from('karia_tarefas').delete().eq('id',id);
   if(error) showToast('Não foi possível apagar: '+error.message,'err');
   await carregarDia();
@@ -336,6 +356,7 @@ function linha(item,grupo,i){
     <button class="md-nome" ${item.mod?`data-acao="ir" data-g="${grupo}" data-i="${i}" title="Abrir este item"`:'tabindex="-1"'}>${escH(item.titulo)}</button>
     ${atraso?`<span class="md-tag md-atraso">atrasada · ${br(item.data)}</span>`:grupo==='p'&&item.data?`<span class="md-tag">${br(item.data)}</span>`:''}
     <span class="md-tag">${item.rotulo}</span>
+    ${item.tipo==='tarefa'?`<button class="md-pino" data-acao="fixar" data-g="${grupo}" data-i="${i}" aria-pressed="${item.fixa}" title="${item.fixa?'Parar de repetir':'Repetir de segunda a sexta'}">📌</button>`:''}
     ${item.tipo==='tarefa'?`<button class="md-x" data-acao="apagar" data-id="${item.id}" aria-label="Apagar tarefa">×</button>`:''}</li>`;
 }
 function htmlAgenda(){
@@ -464,6 +485,7 @@ function aoClicar(e){
   else if(a==='abrir') switchModule(b.dataset.mod);
   else if(a==='ir'){ const item=lista(b.dataset.g)[+b.dataset.i]; if(item) irPara(item); }
   else if(a==='apagar') apagarTarefa(b.dataset.id);
+  else if(a==='fixar'){ const item=lista(b.dataset.g)[+b.dataset.i]; if(item){ b.disabled=true; fixarTarefa(item,b.dataset.g==='f'); } }
   else if(a==='aniversario'){ switchModule('kc'); kcAbrirMembros(); }
   else if(a==='nova') novaTarefa();
   else if(a==='recolher') alternar(b.dataset.c);
