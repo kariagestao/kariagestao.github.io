@@ -1271,6 +1271,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <p id="loadMsg" style="font-size:11px;margin-top:8px;color:#888"></p>
       <div id="pdfMsg" style="font-size:11px;line-height:1.7"></div>
       <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" onclick="envioSemAnexo()">Nenhum relatório veio com anexo hoje</button>
         <div style="flex:1"></div>
         <button class="btn btn-primary" id="btnProc" onclick="processarTudo()" disabled>Processar →</button>
       </div>
@@ -1308,21 +1309,22 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <!-- STEP 3 -->
     <div class="panel" id="p3">
-      <div class="inst-box">
-        <h4>Como colar no Outlook mantendo o layout:</h4>
-        <ol>
-          <li>Clique em <strong>"Baixar SICREDI/ALTIS"</strong> ou <strong>"Baixar Outros Clientes"</strong></li>
-          <li>Abra o arquivo no <strong>Chrome ou Edge</strong></li>
-          <li>Pressione <strong>Ctrl+A</strong> → <strong>Ctrl+C</strong></li>
-          <li>No Outlook, novo e-mail → <strong>Ctrl+V</strong></li>
-        </ol>
-      </div>
       <div class="btn-row" style="margin-bottom:10px">
         <button class="btn btn-ghost btn-sm" onclick="goStep(2)">← Voltar</button>
         <button class="btn btn-ghost btn-sm" onclick="reiniciar()">↺ Novo e-mail</button>
         <div style="flex:1"></div>
-        <button class="btn btn-primary" onclick="dlEmail('sicredi')">⬇ Baixar SICREDI/ALTIS (.html)</button>
-        <button class="btn btn-copper" onclick="dlEmail('outros')">⬇ Baixar Outros Clientes (.html)</button>
+        <button class="btn btn-ghost btn-sm" onclick="dlEmail('sicredi')">⬇ Baixar SICREDI/ALTIS</button>
+        <button class="btn btn-ghost btn-sm" onclick="dlEmail('outros')">⬇ Baixar Outros Clientes</button>
+      </div>
+      <div class="inst-box">
+        <h4>Aprovar e enviar (um e-mail de cada vez: escolha a aba abaixo)</h4>
+        <div id="envioDados" style="font-size:11px;color:#555;line-height:1.8"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-sm" id="btnTeste" onclick="envioMandar('teste')" disabled>✉ Enviar teste para mim</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-primary" id="btnEnviar" onclick="envioMandar('enviar')" disabled>Aprovar e enviar</button>
+        </div>
+        <div id="envioMsg" style="font-size:11px;margin-top:6px"></div>
       </div>
       <div class="tabs-email">
         <div class="tab-e active" onclick="switchTab('sicredi')">SICREDI/ALTIS</div>
@@ -4311,7 +4313,7 @@ function goStep(n){
     else if(i===n)s.classList.add('active');
   });
   if(n===2) renderStep2();
-  if(n===3) renderPreviews();
+  if(n===3){ renderPreviews(); envioAtualizar(); }
 }
 
 // ===== RENDER STEP 2 =====
@@ -4669,7 +4671,11 @@ function buildEmail(rows, equipe){
     </td></tr>
     ${makeLinhas(futuros,'#ffffff','#faf8f5')}`:'' ;
 
-  const linhasHTML=secCriticos+secFuturos;
+  const linhasHTML=secCriticos+secFuturos
+    ||`<tr><td colspan="11" bgcolor="#e8f4ee" align="center" style="padding:14px 8px;background:#e8f4ee;font-size:11px;color:#1a5c3a;font-family:Arial">Sem pendências nesta data.</td></tr>`;
+  const abertura=total
+    ?`Prezados, bom dia. Seguem <strong style="color:#cc3333">${total} tarefas</strong> em D-2, D-1, fatais e vencidas, de modo a garantir maior previsibilidade e acompanhamento da agenda.`
+    :`Prezados, bom dia. Informamos que <strong>não há pendências</strong> em D-2, D-1, fatais ou vencidas na agenda de hoje.`;
 
   return`<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Agenda ${equipe} · KARIA</title></head>
@@ -4695,7 +4701,7 @@ function buildEmail(rows, equipe){
   </tr></table>
 </td></tr>
 <tr><td style="padding:14px 22px 8px">
-  <p style="font-size:12px;color:#444444;margin:0;font-family:Arial"><font color="#444444">Prezados, bom dia. Seguem <strong style="color:#cc3333">${total} tarefas</strong> em D-2, D-1, fatais e vencidas, de modo a garantir maior previsibilidade e acompanhamento da agenda.</font></p>
+  <p style="font-size:12px;color:#444444;margin:0;font-family:Arial"><font color="#444444">${abertura}</font></p>
 </td></tr>
 <tr><td style="padding:4px 18px">
   <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -4731,6 +4737,7 @@ function switchTab(t){
   document.querySelectorAll('.tab-e').forEach((el,i)=>el.classList.toggle('active',i===(t==='sicredi'?0:1)));
   document.getElementById('prev-sicredi').style.display=t==='sicredi'?'block':'none';
   document.getElementById('prev-outros').style.display=t==='outros'?'block':'none';
+  envioMostrar(t);
 }
 function dlEmail(tipo){
   const html=tipo==='sicredi'?buildEmail(rSicredi,'SICREDI/ALTIS'):buildEmail(rOutros,'Outros Clientes');
@@ -7668,6 +7675,7 @@ async function kariaEnviar(){
 <script src="kcontrollers-membros.js?v=1"></script>
 <script src="roteiro.js"></script>
 <script src="pdf-cpj.js?v=1"></script>
+<script src="enviar-agenda.js?v=1"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
 </html>
