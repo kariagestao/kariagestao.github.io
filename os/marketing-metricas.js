@@ -66,9 +66,14 @@ function montar(linhas,resumo){
   const ate=f=>br(periodo(f).pop());
   /* a lista de contatos só existe depois que a atualização automática do Google rodou */
   const contatos=itens('site','','contatos');
-  const aviso=contatos
+  /* o Google só conta como automático se foi gravado na mesma rodada do site */
+  const quando=(f,tipo)=>Date.parse(resumo.find(r=>r.fonte===f&&r.tipo===tipo)?.atualizado_em||0);
+  const googleAuto=Math.abs(quando('site','contatos')-quando('google','buscas'))<3600000;
+  const aviso=!contatos
+    ? `O Instagram se atualiza sozinho (até ${ate('instagram')}). Site, Google e LinkedIn ainda não: vão até ${ate('site')}.`
+    : googleAuto
     ? `Instagram (até ${ate('instagram')}), site (até ${ate('site')}) e Google (até ${ate('google')}) se atualizam sozinhos. O LinkedIn ainda não: vai até ${ate('linkedin')}.`
-    : `O Instagram se atualiza sozinho (até ${ate('instagram')}). Site, Google e LinkedIn ainda não: vão até ${ate('site')}.`;
+    : `Instagram (até ${ate('instagram')}) e site (até ${ate('site')}) se atualizam sozinhos. Google (até ${ate('google')}) e LinkedIn (até ${ate('linkedin')}) ainda não.`;
   const artigo=c=>escH(String(c).replace('/blog/posts/','').replace('.html','').replace(/-/g,' '));
   return `<div class="mk-aviso">${aviso}</div>
     ${instagram}
