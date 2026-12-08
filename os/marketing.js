@@ -148,11 +148,12 @@ function pintar(){
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing [data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
   const emails=mk.aba==='emails';
-  el('mk-filtro').style.display=emails?'none':'';
-  document.querySelector('#mod-marketing [data-acao="novo"]').style.display=emails?'none':'';
+  const semStory=emails||mk.aba==='metricas';
+  el('mk-filtro').style.display=semStory?'none':'';
+  document.querySelector('#mod-marketing [data-acao="novo"]').style.display=semStory?'none':'';
   if(emails) return window.mkEmails.mostrar(el('mk-corpo'));
   el('mk-corpo').dataset.aba=mk.aba;
-  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarContas()+pintarSemana():mk.aba==='acervo'?pintarAcervo():pintarGravar();
+  el('mk-corpo').innerHTML=mk.aba==='semana'?pintarContas()+pintarSemana():mk.aba==='acervo'?pintarAcervo():mk.aba==='metricas'?mk.metricas||'<div class="mk-vazio">Carregando…</div>':pintarGravar();
   const alvo=mk.rolar && el('mk-corpo').querySelector('.mk-destaque');
   if(alvo){ mk.rolar=false; alvo.scrollIntoView({block:'center'}); }
 }
@@ -588,6 +589,7 @@ async function clique(e){
   if(b.dataset.aba){
     mk.aba=b.dataset.aba;
     if(mk.aba==='acervo') await carregarAcervo().catch(()=>aviso('Não foi possível abrir o acervo.','err'));
+    if(mk.aba==='metricas') mk.metricas=await window.mkMetricas().catch(()=>'<div class="mk-vazio">Não foi possível carregar as métricas.</div>');
     return pintar();
   }
   const acao=b.dataset.acao;
@@ -654,6 +656,7 @@ window.mkAbrir=function(){
           <button type="button" class="tab-btn" data-aba="semana">Stories</button>
           <button type="button" class="tab-btn" data-aba="gravar">Para gravar <span id="mk-qt-gravar" class="mk-qt"></span></button>
           <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
+          <button type="button" class="tab-btn" data-aba="metricas">Métricas</button>
           <button type="button" class="tab-btn" data-aba="emails">E-mails</button>
         </div>
         <div id="mk-nav" class="mk-navsemana">

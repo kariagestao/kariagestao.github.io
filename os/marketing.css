@@ -105,3 +105,22 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 }
 .mk-contas{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:14px;font-size:.9rem}
 .mk-contas span{display:inline-flex;align-items:center;gap:8px}
+.mkm-bloco{background:#fff;border:1px solid #e8e2da;border-radius:12px;padding:16px;margin-bottom:14px}
+.mkm-bloco h3{font-size:15px;margin:0 0 12px}
+.mkm-numeros{display:flex;flex-wrap:wrap;gap:10px 32px;margin-bottom:14px}
+.mkm-numero small{display:block;opacity:.7}
+.mkm-numero strong{font-size:24px}
+.mkm-grafico{margin:0 0 10px}
+.mkm-grafico figcaption{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.mkm-barras{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #d9d2c8}
+.mkm-barras span{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.mkm-barras i{display:block;width:100%;background:#B87333;border-radius:4px 4px 0 0}
+.mkm-barras span:hover i,.mkm-barras span:focus i{background:#0D1F2D}
+.mkm-eixo{display:flex;justify-content:space-between;font-size:11px;margin-top:4px;min-height:16px}
+.mkm-eixo output{font-weight:600}
+.mkm-tabela h4{font-size:13px;margin:14px 0 6px}
+.mkm-tabela>div{overflow-x:auto}
+.mkm-tabela table{width:100%;border-collapse:collapse;font-size:12px}
+.mkm-tabela th,.mkm-tabela td{text-align:right;padding:6px 8px;border-bottom:1px solid #eee7de;white-space:nowrap}
+.mkm-tabela th:first-child,.mkm-tabela td:first-child{text-align:left;white-space:normal;word-break:break-word}
+.mk-abas{flex-wrap:wrap}
