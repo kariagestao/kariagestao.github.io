@@ -1233,11 +1233,13 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <label style="font-size:11px;color:#555">Data de envio:</label>
         <input type="date" id="refDate" class="date-input">
+        <button class="btn btn-primary btn-sm" onclick="agendasDoDia(true)">🤖 Buscar agendas de hoje</button>
         <button class="btn btn-copper btn-sm" onclick="document.getElementById('f-pdfs').click()">📄 Selecionar os PDFs do CPJ</button>
         <input type="file" id="f-pdfs" accept=".pdf" multiple style="display:none" onchange="[...this.files].forEach(f=>importarPdfCpj(f));this.value=''">
       </div>
+      <div id="roboMsg" style="display:none;font-size:11px;line-height:1.8;background:#fff;border:.5px solid #ccc;border-radius:8px;padding:8px 14px;margin-bottom:10px"></div>
       <div class="upload-grid">
-        <div class="ucard" id="card-geral" onclick="document.getElementById('f-geral').click()">
+        <div class="ucard" id="card-geral"onclick="document.getElementById('f-geral').click()">
           <span class="chk">✓</span><div style="font-size:20px;color:#B87333">📋</div>
           <div class="ctitle">Agenda Geral</div><div class="csub">PDF, CSV ou Excel</div><div class="ccount" id="cc-geral"></div>
         </div>
@@ -2249,7 +2251,8 @@ function switchModule(mod,el){
   closeSidebar();
   if(mod==='meudia') mdAbrir();
   if(mod==='perfil') mdPerfilAbrir();
-  if(mod==='linzmeyer') linzInit();
+  // ao abrir a Linzmeyer, o KA Controller carrega as agendas que o robô já pegou hoje
+  if(mod==='linzmeyer'){ linzInit(); if(window.agendasDoDia) agendasDoDia(false); }
   if(mod==='pessoas') cntLoad();
   if(mod==='marketing') mkAbrir();
   if(mod==='kc') kcAbrir();
@@ -7676,6 +7679,7 @@ async function kariaEnviar(){
 <script src="roteiro.js"></script>
 <script src="pdf-cpj.js?v=1"></script>
 <script src="enviar-agenda.js?v=1"></script>
+<script src="agendas-robo.js?v=1"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
 </html>
