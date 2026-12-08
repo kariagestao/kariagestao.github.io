@@ -1,144 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- Google Analytics 4 -->
-<script src="/consent.js?v=20261207"></script>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Seu Guia chegou - KARIA Gestão</title>
-<meta name="robots" content="noindex, nofollow">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-  :root{--azul:#0D1F2D;--azul-mid:#1A3347;--cobre:#B87333;--cobre-light:#D4956A;--offwhite:#F8F6F3;--offwhite-2:#EDE9E3;--gray:#6B7280;}
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-  html,body{width:100%;max-width:100%;}
-  html{scroll-behavior:smooth;}
-  body{font-family:'Poppins',sans-serif;background:var(--azul);color:var(--offwhite);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:72px 16px 48px;overflow-x:hidden;}
-
-  /* Fundo decorativo — fixed para não inflar o body */
-  .geo{position:fixed;border-radius:50%;pointer-events:none;z-index:0;}
-  .geo-1{top:-100px;right:-100px;width:500px;height:500px;border:1px solid rgba(184,115,51,0.08);animation:spin 50s linear infinite;}
-  .geo-2{bottom:-80px;left:-80px;width:360px;height:360px;border:1px solid rgba(184,115,51,0.06);animation:spin 35s linear infinite reverse;}
-  @keyframes spin{to{transform:rotate(360deg);}}
-
-  /* Logo — fixed no topo para não criar overflow horizontal */
-  .logo{position:fixed;top:20px;left:50%;transform:translateX(-50%);font-family:'Montserrat',sans-serif;font-weight:900;font-size:15px;letter-spacing:0.04em;color:var(--offwhite);text-decoration:none;white-space:nowrap;z-index:10;}
-  .logo span{color:var(--cobre);}
-
-  .card{background:rgba(248,246,243,0.04);border:1px solid rgba(184,115,51,0.18);border-radius:8px;padding:48px 44px;max-width:580px;width:100%;text-align:center;position:relative;z-index:2;animation:fadeUp 0.8s 0.1s both;margin:auto 0;}
-  .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--cobre),var(--cobre-light));border-radius:8px 8px 0 0;}
-
-  @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
-
-  .check-wrap{width:64px;height:64px;background:rgba(39,174,96,0.1);border:2px solid rgba(39,174,96,0.35);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 28px;}
-  .check-wrap svg{width:28px;height:28px;stroke:#27AE60;fill:none;stroke-width:2.5;}
-
-  .tag{display:inline-flex;align-items:center;gap:7px;background:rgba(184,115,51,0.1);border:1px solid rgba(184,115,51,0.25);color:var(--cobre);font-family:'Montserrat',sans-serif;font-weight:700;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;padding:5px 13px;border-radius:2px;margin-bottom:20px;}
-  .tag-dot{width:5px;height:5px;background:var(--cobre);border-radius:50%;animation:pulse 2s infinite;}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
-
-  h1{font-family:'Montserrat',sans-serif;font-weight:900;font-size:clamp(22px,5vw,32px);line-height:1.15;margin-bottom:14px;}
-  h1 span{color:var(--cobre);}
-
-  .subtitle{font-size:14px;line-height:1.72;color:rgba(248,246,243,0.55);max-width:440px;margin:0 auto 36px;}
-
-  .divider{width:48px;height:2px;background:var(--cobre);border-radius:1px;margin:0 auto 32px;}
-
-  .steps{display:flex;flex-direction:column;gap:3px;margin-bottom:36px;}
-  .step{display:flex;align-items:center;gap:16px;background:rgba(248,246,243,0.04);border:1px solid rgba(184,115,51,0.1);border-radius:4px;padding:16px 18px;text-align:left;transition:border-color 0.2s,background 0.2s;}
-  .step:hover{background:rgba(184,115,51,0.06);border-color:rgba(184,115,51,0.22);}
-  .step-num{font-family:'Montserrat',sans-serif;font-weight:900;font-size:13px;color:var(--cobre);background:rgba(184,115,51,0.1);border:1px solid rgba(184,115,51,0.25);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-  .step-text{font-size:13px;color:rgba(248,246,243,0.65);line-height:1.5;}
-  .step-text strong{color:var(--offwhite);font-weight:600;display:block;margin-bottom:2px;font-size:14px;}
-
-  .btn-main{display:block;background:var(--cobre);color:var(--azul);font-family:'Montserrat',sans-serif;font-weight:900;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;padding:17px 24px;border-radius:3px;text-decoration:none;margin-bottom:12px;transition:background 0.2s,transform 0.2s,box-shadow 0.2s;}
-  .btn-main:hover{background:var(--cobre-light);transform:translateY(-2px);box-shadow:0 8px 24px rgba(184,115,51,0.3);}
-
-  .btn-secondary{display:block;background:transparent;color:rgba(248,246,243,0.55);font-family:'Montserrat',sans-serif;font-weight:600;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;padding:13px 24px;border-radius:3px;text-decoration:none;border:1px solid rgba(248,246,243,0.12);transition:border-color 0.2s,color 0.2s;}
-  .btn-secondary:hover{border-color:rgba(184,115,51,0.4);color:var(--cobre);}
-
-  .footer-note{margin-top:32px;font-size:11.5px;color:rgba(248,246,243,0.28);line-height:1.6;}
-  .footer-note a{color:rgba(184,115,51,0.6);text-decoration:none;}
-  .footer-note a:hover{color:var(--cobre);}
-
-  @media(max-width:600px){
-    body{padding:64px 12px 40px;}
-    .card{padding:32px 18px;}
-    h1{font-size:20px;}
-    .subtitle{font-size:13px;}
-    .step{padding:14px 14px;gap:12px;}
-    .step-text{font-size:12px;}
-    .step-text strong{font-size:13px;}
-    .btn-main{font-size:11.5px;padding:15px 16px;}
-    .btn-secondary{font-size:11px;padding:12px 16px;}
-  }
-.wpp-float { position: fixed; bottom: 2rem; right: 2rem; z-index: 999; width: 52px; height: 52px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(37,211,102,0.35); transition: transform 0.2s; } .wpp-float:hover { transform: scale(1.08); } .wpp-float svg { width: 26px; height: 26px; fill: #fff; }
-</style>
-
-  <meta property="og:image" content="https://www.kariagestao.com/images/og-cover.jpg"/>
-  <meta property="og:image:width" content="1200"/>
-  <meta property="og:image:height" content="630"/>
-  <meta name="twitter:image" content="https://www.kariagestao.com/images/og-cover.jpg"/>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://www.kariagestao.com/guia.html">
+<meta http-equiv="refresh" content="0; url=/guia.html">
+<title>Redirecionando...</title>
 </head>
 <body>
-
-<div class="geo geo-1"></div>
-<div class="geo geo-2"></div>
-
-<a href="https://www.kariagestao.com" class="logo"><span>KARIA</span> Gestão</a>
-
-<div class="card">
-  <div class="check-wrap">
-    <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-  </div>
-
-  <div class="tag"><div class="tag-dot"></div>Material disponível agora</div>
-
-  <h1>Seu guia está <span>pronto</span> para acessar</h1>
-  <p class="subtitle">Clique abaixo para abrir o Guia de Maturidade em Gestão Jurídica. Depois de ler, dê o próximo passo e descubra exatamente em qual nível está o seu escritório.</p>
-
-  <div class="divider"></div>
-
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">01</div>
-      <div class="step-text">
-        <strong>Acesse o Guia de Maturidade</strong>
-        Leia o material completo com os 3 níveis, os sinais de cada estágio e o caminho para evoluir.
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">02</div>
-      <div class="step-text">
-        <strong>Faça o Diagnóstico Gratuito</strong>
-        Descubra exatamente em qual nível está o seu escritório com base nas suas respostas.
-      </div>
-    </div>
-  </div>
-
-  <a href="/downloads/guia-maturidade-juridica.pdf" download class="btn-main">
-    ⬇ Baixar o Guia Agora
-  </a>
-  <a href="/diagnostico-autoavaliacao.html" class="btn-secondary">
-    Fazer a Autoavaliação Gratuita →
-  </a>
-
-  <p class="footer-note">
-    Dúvidas? Entre em contato: <a href="mailto:contato@kariagestao.com">contato@kariagestao.com</a><br>
-    <a href="https://www.kariagestao.com">www.kariagestao.com</a> · <a href="https://instagram.com/kariagestao">@kariagestao</a>
-  </p>
-</div>
-<script>
-  // Proteção: redirecionar se não veio do formulário
-  const params = new URLSearchParams(window.location.search);
-  const nome = params.get('nome') || '';
-  const email = params.get('email') || '';
-  if (!email || !nome) {
-    window.location.replace('/guia.html');
-  }
-  // Link já aponta para /diagnostico-autoavaliacao.html — sem prefill necessário
-</script>
-<a href="https://wa.me/555133765996?text=Ol%C3%A1%2C%20vim%20atrav%C3%A9s%20do%20site%20e%20gostaria%20de%20saber%20como%20a%20KARIA%20pode%20ajudar%20meu%20escrit%C3%B3rio." class="wpp-float" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>
+<p>Redirecionando para <a href="/guia.html">o Guia de Maturidade</a>.</p>
 </body>
 </html>
