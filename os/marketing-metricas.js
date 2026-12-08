@@ -86,7 +86,7 @@ function oportunidades(lista){
   return `<section class="mkm-bloco"><h3>Oportunidades de conteúdo${lote?' · '+br(lote):''}</h3>
     <small>Sugestões novas toda segunda. Nada é publicado sozinho: confira os fatos e ajuste antes de usar.</small>
     ${ideias.length?ideias.map(o=>`<article class="mkm-ideia" data-ideia="${escH(o.id)}">
-      <p class="mkm-selos"><span>${TIPOS[o.tipo]||''}</span><span>${o.perfil==='comunidade'?'Comunidade K':'KARIA'}</span><span>${BASES[o.base]||''}</span></p>
+      <p class="mkm-selos"><span>${TIPOS[o.tipo]||''}</span><span>${BASES[o.base]||''}</span></p>
       <h4>${escH(o.titulo)}</h4>
       <p>${escH(o.porque)}</p>
       ${(o.fontes||[]).filter(link).map(u=>`<p><a href="${link(u)}" target="_blank" rel="noopener">Fonte: ${escH(new URL(u).hostname.replace(/^www./,''))}</a></p>`).join('')}
