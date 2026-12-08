@@ -52,7 +52,7 @@ async function abrir(id){
   if(error||!a){ j.innerHTML=moldura('<p>Não consegui abrir o artigo.</p>'); return; }
   atual=a;
   if(a.status==='escrevendo'||a.status==='publicando'){
-    j.innerHTML=moldura(`<p>${a.status==='escrevendo'?'Escrevendo o artigo. Leva de 1 a 2 minutos; pode fechar e voltar depois.':'Publicando…'}</p>`);
+    j.innerHTML=moldura(`<p>${a.status==='escrevendo'?'Escrevendo o artigo. Leva de 2 a 4 minutos; pode fechar e voltar depois.':'Publicando…'}</p>`);
     espera=setTimeout(()=>abrir(id),6000);
     return;
   }
