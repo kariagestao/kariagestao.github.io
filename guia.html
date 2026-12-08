@@ -130,6 +130,9 @@ nav.scrolled{background:rgba(13,31,45,0.96);backdrop-filter:blur(12px);padding:1
 .form-input:focus{border-color:var(--cobre);box-shadow:0 0 0 3px rgba(184,115,51,0.1);}
 .btn-avancar{width:100%;padding:15px;background:var(--cobre);color:var(--azul);border:none;cursor:pointer;font-family:'Montserrat',sans-serif;font-weight:900;font-size:12.5px;letter-spacing:0.1em;text-transform:uppercase;border-radius:3px;margin-top:6px;transition:transform 0.2s,box-shadow 0.2s;}
 .btn-avancar:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(184,115,51,0.35);}
+.form-check{display:flex;align-items:flex-start;gap:9px;font-size:11.5px;line-height:1.5;color:var(--gray);margin:2px 0 12px;cursor:pointer;}
+.form-check input{margin-top:3px;flex-shrink:0;accent-color:var(--cobre);}
+.form-isca{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
 .form-privacy{text-align:center;font-size:11px;color:var(--gray-light);margin-top:12px;display:flex;align-items:center;justify-content:center;gap:5px;}
 .form-privacy svg{width:11px;height:11px;stroke:var(--gray-light);fill:none;stroke-width:2;}
 
@@ -354,6 +357,12 @@ body { padding-top: 0 !important; }
           <label class="form-label">Escritório</label>
           <input type="text" id="f-escritorio" class="form-input" placeholder="Nome do escritório (opcional)">
         </div>
+        <div class="form-group">
+          <label class="form-label">WhatsApp</label>
+          <input type="tel" id="f-whatsapp" class="form-input" placeholder="(00) 00000-0000 (opcional)" autocomplete="tel">
+        </div>
+        <label class="form-check"><input type="checkbox" id="f-autoriza"><span>Quero receber conteúdos e contato da KARIA Gestão por e-mail e, se eu informar, por WhatsApp. Posso cancelar quando quiser.</span></label>
+        <input type="text" id="f-site" class="form-isca" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn-avancar" onclick="startQuiz()">Iniciar diagnóstico →</button>
         <p class="form-privacy">
           <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
@@ -716,7 +725,7 @@ body { padding-top: 0 !important; }
     <div class="privacy-modal__body">
       <p>A KARIA Gestão, empresa registrada sob a razão social NATHALYA DA SILVA PEREIRA LTDA (CNPJ 60.942.073/0001-24), está comprometida com a proteção dos dados pessoais dos seus usuários, em conformidade com a LGPD (Lei nº 13.709/2018).</p>
       <h2>1. Quais dados coletamos</h2>
-      <ul><li><strong>Formulários:</strong> nome, e-mail e, opcionalmente, nome do escritório.</li><li><strong>Navegação:</strong> IP, tipo de navegador e páginas visitadas via Google Analytics (GA4), somente quando você aceita os cookies analíticos.</li><li><strong>Comunicações diretas:</strong> mensagens por e-mail ou WhatsApp.</li></ul>
+      <ul><li><strong>Formulários:</strong> nome, e-mail e, opcionalmente, nome do escritório, cargo e WhatsApp; no Guia, também as respostas da autoavaliação.</li><li><strong>Navegação:</strong> IP, tipo de navegador e páginas visitadas via Google Analytics (GA4), somente quando você aceita os cookies analíticos.</li><li><strong>Comunicações diretas:</strong> mensagens por e-mail ou WhatsApp.</li></ul>
       <h2>2. Como utilizamos seus dados</h2>
       <ul><li>Responder solicitações de contato.</li><li>Enviar materiais solicitados.</li><li>Comunicar sobre serviços, quando há interesse expresso.</li><li>Analisar navegação, quando autorizado, para melhoria do site.</li><li>Cumprir obrigações legais.</li></ul>
       <h2>3. Base legal</h2>
@@ -916,16 +925,16 @@ function submitQuiz() {
   // Monta resumo das respostas para o e-mail
   var resumo = '';
   var perguntas = [
-    'Processos internos',
-    'Controle financeiro',
-    'Indicadores de desempenho',
-    'Gestão de prazos',
-    'Delegação de tarefas',
-    'Precificação dos serviços',
-    'Tomada de decisões estratégicas',
-    'Gestão de pessoas',
-    'Rentabilidade por cliente',
-    'Planejamento de crescimento'
+    'Fluxos de trabalho documentados',
+    'Revisões de processos internos',
+    'Uso de sistemas jurídicos',
+    'Automações no dia a dia',
+    'Controle de prazos',
+    'Comunicação sobre prazos',
+    'Gestão da equipe jurídica',
+    'Comunicação interna',
+    'Avaliação da qualidade das entregas',
+    'Iniciativas de melhoria contínua'
   ];
   for (var j = 1; j <= 10; j++) {
     var r = gRespostas[j];
@@ -934,8 +943,14 @@ function submitQuiz() {
 
   var nivel = total <= 10 ? 'Base Operacional' : (total <= 20 ? 'Em Desenvolvimento' : 'Alta Maturidade');
 
-  // Envia por Web3Forms
-  fetch('https://api.web3forms.com/submit', {
+  var pontos = [];
+  for (var k = 1; k <= 10; k++) pontos.push(gRespostas[k] ? gRespostas[k].pts : 0);
+  var whatsapp = document.getElementById('f-whatsapp').value.trim();
+  var autoriza = document.getElementById('f-autoriza').checked;
+
+  // Reserva: se o nosso sistema falhar, o aviso sai pelo Web3Forms
+  function reserva() {
+    return fetch('https://api.web3forms.com/submit', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
@@ -947,9 +962,23 @@ function submitQuiz() {
       email: gEmail,
       escritorio: gEscritorio || '(não informado)',
       pontuacao: total + ' de 30 — ' + nivel,
+      whatsapp: whatsapp || '(não informado)',
+      autorizou_conteudos: autoriza ? 'sim' : 'não',
       respostas: resumo
     })
-  }).catch(function(){});
+    }).catch(function(){});
+  }
+
+  fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/lead-material', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    keepalive: true,
+    body: JSON.stringify({
+      material: 'guia', nome: gNome, email: gEmail, escritorio: gEscritorio,
+      whatsapp: whatsapp, autoriza: autoriza, respostas: pontos,
+      site: document.getElementById('f-site').value
+    })
+  }).then(function(r){ if (!r.ok) return reserva(); }).catch(reserva);
 
   setTimeout(function(){
     document.getElementById('fcLoading').classList.remove('active');
