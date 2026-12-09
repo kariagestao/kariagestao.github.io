@@ -1319,16 +1319,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <button class="btn btn-ghost btn-sm" onclick="dlEmail('sicredi')">⬇ Baixar SICREDI/ALTIS</button>
         <button class="btn btn-ghost btn-sm" onclick="dlEmail('outros')">⬇ Baixar Outros Clientes</button>
       </div>
-      <div class="inst-box">
-        <h4>Aprovar e enviar (um e-mail de cada vez: escolha a aba abaixo)</h4>
-        <div id="envioDados" style="font-size:11px;color:#555;line-height:1.8"></div>
-        <div class="btn-row">
-          <button class="btn btn-ghost btn-sm" id="btnTeste" onclick="envioMandar('teste')" disabled>✉ Enviar teste para mim</button>
-          <div style="flex:1"></div>
-          <button class="btn btn-primary" id="btnEnviar" onclick="envioMandar('enviar')" disabled>Aprovar e enviar</button>
-        </div>
-        <div id="envioMsg" style="font-size:11px;margin-top:6px"></div>
-      </div>
+      <div id="envioCaixa"></div>
       <div class="tabs-email">
         <div class="tab-e active" onclick="switchTab('sicredi')">SICREDI/ALTIS</div>
         <div class="tab-e" onclick="switchTab('outros')">Outros Clientes</div>
@@ -1444,7 +1435,8 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
       <!-- PUB STEP 1 -->
       <div class="panel active" id="pp1">
-        <div class="info-box">Importe a Agenda da Controladoria (CSV). O sistema cruza automaticamente com as publicações já tratadas pelo ID da tramitação.</div>
+        <div class="info-box">A Agenda da Controladoria que o CPJ manda por e-mail é carregada sozinha pelo KA Controller (PDF); também dá para importar PDF, CSV ou Excel à mão. O sistema cruza automaticamente com as publicações já tratadas pelo ID da tramitação. O relatório é sempre do dia anterior.</div>
+        <div style="margin-bottom:10px"><button class="btn btn-ghost btn-sm" onclick="agendaControladoria(true)">🤖 Buscar agenda de hoje</button></div>
         <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px">
           <label style="font-size:11px;color:#555">Data de referência:</label>
           <input type="date" id="pubDate" class="date-input">
@@ -1453,11 +1445,11 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <div class="ucard" id="card-agenda-ctrl" onclick="document.getElementById('f-agenda-ctrl').click()">
             <span class="chk">✓</span><div style="font-size:20px;color:#B87333">📋</div>
             <div class="ctitle">Agenda da Controladoria</div>
-            <div class="csub">CSV ou Excel</div>
+            <div class="csub">PDF, CSV ou Excel</div>
             <div class="ccount" id="cc-agenda-ctrl"></div>
           </div>
         </div>
-        <input type="file" id="f-agenda-ctrl" accept=".csv,.xlsx,.xls" onchange="pubLoadAgenda(event)">
+        <input type="file" id="f-agenda-ctrl" accept=".pdf,.csv,.xlsx,.xls" onchange="pubLoadAgenda(event)">
         <input type="file" id="f-planilha-pub" accept=".csv,.xlsx,.xls" onchange="pubLoadPlanilha(event)" style="display:none">
         <p id="pubLoadMsg" style="font-size:11px;margin-top:8px;color:#888"></p>
         <div class="btn-row">
@@ -1517,8 +1509,9 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <!-- PUB STEP 3 -->
     <div class="panel" id="pp3">
+      <div id="pubEnvioCaixa"></div>
       <div class="inst-box">
-        <h4>Como colar no Outlook mantendo o layout:</h4>
+        <h4>Para enviar pelo seu Outlook, em vez do botão acima:</h4>
         <ol>
           <li>Clique em <strong>"Baixar e-mail (.html)"</strong></li>
           <li>Abra no <strong>Chrome ou Edge</strong></li>
@@ -5451,7 +5444,7 @@ function pubGoStep(n){
     else if(i===n)s.classList.add('active');
   });
   if(n===2) pubRenderStep2();
-  if(n===3) pubRenderEmail();
+  if(n===3){ pubRenderEmail(); if(window.envioPub) envioPub.atualizar(); }
 }
 
 function pubReiniciar(){
@@ -5468,6 +5461,19 @@ function pubReiniciar(){
 
 function pubLoadAgenda(e){
   const file=e.target.files[0]; if(!file) return;
+  if(/\.pdf$/i.test(file.name)){
+    // PDF do CPJ (o mesmo que chega por e-mail): lido pelo pdf-cpj.js e entregue no formato do CSV
+    const msg=document.getElementById('pubLoadMsg');
+    msg.style.color='#555'; msg.textContent='Lendo o PDF…';
+    lerAgendaControladoria(file).then(r=>{
+      pubCSVData=r.csv;
+      if(r.dia) document.getElementById('pubDate').value=r.dia;
+      document.getElementById('card-agenda-ctrl').classList.add('loaded');
+      document.getElementById('cc-agenda-ctrl').textContent='PDF · '+r.total+' tarefa(s)';
+      pubCheckReady();
+    }).catch(err=>{ msg.style.color='#8b1a1a'; msg.textContent='Não consegui ler o PDF ('+err.message+'). Importe o CSV ou o Excel.'; });
+    return;
+  }
   const isExcel=/\.(xlsx|xls)$/i.test(file.name);
   const reader=new FileReader();
   reader.onload=ev=>{
@@ -6009,6 +6015,18 @@ async function pubCarregarCadastros(){
   return n;
 }
 
+// Quantas linhas cada e-mail de Publicações leva (mesmos filtros de pubBuildEmail), para a confirmação do envio.
+function pubResumo(grupo){
+  const isSicredi=grupo==='sicredi';
+  const sic=g=>/sicredi|altis/i.test(g||'');
+  const doGrupo=r=>isSicredi?sic(r.grupo):!sic(r.grupo);
+  const n={tratadas:pubConcl.filter(doGrupo).length, semPrazo:pubSemPrazo.filter(doGrupo).length,
+    pendentes:pubPend.filter(r=>r.proc&&doGrupo(r)).length, cadastros:pubCad.filter(doGrupo).length};
+  n.total=n.tratadas+n.semPrazo+n.pendentes+n.cadastros;
+  n.texto=n.tratadas+' tratada(s), '+n.semPrazo+' sem prazo, '+n.pendentes+' pendente(s), '+n.cadastros+' p/ cadastro';
+  return n;
+}
+
 function pubBuildEmail(grupo){
   const isSicredi = grupo==='sicredi';
   const dv=document.getElementById('pubDate').value;
@@ -6161,6 +6179,7 @@ function pubSwitchPreview(grupo){
     btn.style.fontWeight=ativo?'600':'400';
   });
   document.getElementById('previewContent').innerHTML=pubBuildEmail(grupo);
+  if(window.envioPub) envioPub.mostrar(grupo);
   const btn=document.getElementById('btnDlEmail');
   if(btn){ btn.onclick=()=>pubDlEmail(grupo); btn.textContent=`⬇ Baixar ${grupo==='sicredi'?'SICREDI/ALTIS':'Outros Clientes'} (.html)`; }
 }
@@ -6185,6 +6204,7 @@ linzSwitchNav=function(tab){
   document.getElementById('linz-tab-'+tab).classList.add('active');
   if(tab==='faturamento') fatCarregarLista();
   if(tab==='base') baseCarregar();
+  if(tab==='publicacoes' && window.agendaControladoria) agendaControladoria(false);
 };
 
 
@@ -7720,9 +7740,9 @@ async function kariaEnviar(){
 <script src="kcontrollers-materiais.js?v=2"></script>
 <script src="kcontrollers-membros.js?v=1"></script>
 <script src="roteiro.js"></script>
-<script src="pdf-cpj.js?v=1"></script>
-<script src="enviar-agenda.js?v=1"></script>
-<script src="agendas-robo.js?v=1"></script>
+<script src="pdf-cpj.js?v=2"></script>
+<script src="enviar-agenda.js?v=2"></script>
+<script src="agendas-robo.js?v=2"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
 </html>

@@ -114,6 +114,55 @@ function linhasDoPdf(itens){
   return linhas.join('\n');
 }
 
+/* ---------- Agenda da Controladoria (base do Relatório de Publicações) ---------- */
+// A primeira linha de cada registro traz, em colunas de posição fixa: Andamento, Situação, Status (cortado) e
+// Justificativa. O texto corrido mistura tudo; a posição horizontal de cada pedaço separa os campos.
+// Situação = Concluído, Sem prazo, Devolver publicação, Descartar, Não pertence ao escritório, Pendente...
+function colunasDoPdf(itens){
+  const mapa = {};
+  const comTexto = itens.filter(it => it.str && it.str.trim());
+  for(const idItem of comTexto){
+    const x0 = idItem.transform[4], y0 = idItem.transform[5];
+    if(!/^\d{3,9}$/.test(idItem.str.trim()) || x0 < 100 || x0 > 135) continue;
+    const mesmaLinha = comTexto.filter(it => Math.abs(it.transform[5] - y0) <= 3);
+    if(!mesmaLinha.some(it => new RegExp(`^${DATA}$`).test(it.str.trim()) && it.transform[4] < 30)) continue;
+    const faixa = (de, ate) => mesmaLinha.filter(it => it.transform[4] >= de && it.transform[4] < ate)
+      .sort((a, b) => a.transform[4] - b.transform[4]).map(it => it.str.trim()).filter(Boolean).join(' ');
+    mapa[idItem.str.trim()] = { sit: faixa(270, 360), status: faixa(360, 438), justif: faixa(438, 100000) };
+  }
+  return mapa;
+}
+
+/* texto: linhasDoPdf das páginas; colunas: colunasDoPdf de todas as páginas */
+function lerPublicacoes(texto, colunas){
+  const rel = lerRelatorio(texto);
+  const registros = rel.registros.map(r => {
+    const k = colunas[r.tramId] || {};
+    const avisos = r.avisos.filter(a => a !== 'situação');
+    if(!k.sit) avisos.push('situação');
+    return { ...r, sit: k.sit || '', status: k.status || '', justif: k.justif || '', avisos };
+  });
+  return { ...rel, registros };
+}
+
+// Mesmo formato do CSV que o Relatório de Publicações já lê (pubParseCSV).
+const COLUNAS_PUB = ['Agendado para', 'Numero da Tramitação', 'Situação', 'Status', 'Justificativa/Motivo', 'Sigla do Evento',
+  'Grupo de Trabalho', 'Ação', 'Número do processo', 'PJ - Protocolo Jurídico', 'Primeiro Autor', 'Primeiro Réu'];
+function paraCsvPublicacoes(registros){
+  const limpar = v => String(v || '').replace(/[;"\r\n]+/g, ' ').trim();
+  const linhas = registros.map(r => [r.agendado, r.tramId, r.sit, r.status, r.justif, r.sigla, r.grupo, r.acao,
+    r.processo.startsWith('PJ ') ? '' : r.processo, r.pj, r.autor, r.reu].map(limpar).join(';'));
+  return [COLUNAS_PUB.join(';'), ...linhas].join('\n');
+}
+
+// Dia a que a agenda se refere: o "Agendado para" mais frequente (aaaa-mm-dd), ou '' se não houver registros.
+function diaDaAgenda(registros){
+  const cont = {};
+  registros.forEach(r => { cont[r.agendado] = (cont[r.agendado] || 0) + 1; });
+  const top = Object.entries(cont).sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0].split('/').reverse().join('-') : '';
+}
+
 /* ---------- nomes cortados ---------- */
 const SICREDI = 'Cooperativa de Crédito, Poupança e Investimento do Norte e Nordeste de Santa Catarina';
 const simples = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -162,7 +211,7 @@ function origemDaAgenda(agenda){
   return achada ? achada[0] : '';
 }
 
-const api = { lerRelatorio, linhasDoPdf, completar, paraCsv, origemDaAgenda };
+const api = { lerRelatorio, linhasDoPdf, completar, paraCsv, origemDaAgenda, colunasDoPdf, lerPublicacoes, paraCsvPublicacoes, diaDaAgenda };
 if(typeof module !== 'undefined' && module.exports){ module.exports = api; return; }
 
 /* ===================== NO NAVEGADOR ===================== */
@@ -178,13 +227,15 @@ async function abrirPdf(file){
   }
   const doc = await biblioteca.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
   const paginas = [];
+  let colunas = {};
   for(let n = 1; n <= doc.numPages; n++){
     const conteudo = await (await doc.getPage(n)).getTextContent();
     paginas.push(linhasDoPdf(conteudo.items));
+    colunas = { ...colunas, ...colunasDoPdf(conteudo.items) };
   }
   const info = (await doc.getMetadata()).info || {};
   const d = String(info.CreationDate || '').match(/^D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
-  return { texto: paginas.join('\n'), gerado: d ? new Date(+d[1], d[2] - 1, +d[3], +d[4], +d[5]) : null };
+  return { texto: paginas.join('\n'), colunas, gerado: d ? new Date(+d[1], d[2] - 1, +d[3], +d[4], +d[5]) : null };
 }
 
 async function buscarNaBase(registros){
@@ -239,6 +290,21 @@ async function importar(file, cartao){
   if(gerado && gerado.toDateString() !== new Date().toDateString())
     avisar(`⚠ ${file.name} foi gerado em ${gerado.toLocaleString('pt-BR')}, não é de hoje.`, '#8b1a1a');
 }
+
+// Agenda da Controladoria em PDF → { csv, total, dia (aaaa-mm-dd), gerado }. Lança erro se a contagem não bater.
+raiz.lerAgendaControladoria = async (file) => {
+  const { texto, colunas, gerado } = await abrirPdf(file);
+  const rel = lerPublicacoes(texto, colunas);
+  if(!rel.registros.length || !rel.completo) throw new Error(`li ${rel.registros.length} de ${rel.esperado ?? '?'} tarefas`);
+  let base = new Map();
+  try{ base = await buscarNaBase(rel.registros); }catch(e){ /* sem a Base, valem os nomes do PDF */ }
+  const registros = rel.registros.map(r => {
+    const mesmoPj = base.get(String(Number(r.pj))) || [];
+    const b = r.processo.startsWith('PJ ') ? (mesmoPj.length === 1 ? mesmoPj[0] : null) : mesmoPj.find(x => x.proc === r.processo);
+    return completar(r, b || null);
+  });
+  return { csv: paraCsvPublicacoes(registros), total: registros.length, dia: diaDaAgenda(registros), gerado };
+};
 
 raiz.importarPdfCpj = (file, cartao) => {
   fila = fila.then(() => importar(file, cartao))
