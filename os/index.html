@@ -1503,7 +1503,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="pubAddRow('pend')">+ Linha</button></div>
 
       <div class="sec-title" style="margin-top:1rem">Processos recebidos para cadastro</div>
-      <div class="info-box" style="font-size:10px">Preencha manualmente os processos recebidos por e-mail para cadastro.</div>
+      <div class="info-box" style="font-size:10px">Os processos novos do dia anterior vêm sozinhos da pasta Distribuições (robô KA Controller), com data e grupo. Preencha o Tipo de Ação; dá para editar, apagar ou acrescentar linhas.</div>
       <div style="overflow-x:auto"><table class="et">
         <thead><tr><th>Data</th><th>Processo</th><th>Tipo de Ação</th><th>Grupo</th><th></th></tr></thead>
         <tbody id="pub-body-cad"></tbody>
@@ -5805,7 +5805,9 @@ async function pubProcessar(){
   document.getElementById('pubDate')._monOutros=monOutros;
   document.getElementById('pubDate')._soExcel=pubSoExcel;
   await pubCarregarPendentes();
+  const nCad=await pubCarregarCadastros();
   pubGoStep(2);
+  if(nCad) showToast(nCad+' processo(s) novo(s) trazido(s) da pasta Distribuições. Preencha o Tipo de Ação.','ok');
 }
 
 function pubRenderStep2(){
@@ -5986,6 +5988,25 @@ async function pubCarregarPendentes(){
     }
     pubPend.push({tramId,d2:r.fatal||'',proc:r.processo||'',parte:'',parteAdv:r.parte_adv||'',tipoAcao:r.tipo_acao||'',grupo,prazo:'Pendente',obs:r.obs||''});
   }
+}
+
+// Processos novos que o robô KA Controller leu na pasta Distribuições da operacao@: sempre os do dia anterior
+// (na segunda-feira, de sexta a domingo). Entram no quadro "Processos recebidos para cadastro"; o Tipo de Ação é preenchido à mão.
+async function pubCarregarCadastros(){
+  if(!SB) return 0;
+  const hoje=new Date(); hoje.setHours(12,0,0,0);
+  const iso=d=>d.toLocaleDateString('en-CA');
+  const fim=new Date(hoje); fim.setDate(fim.getDate()-1);
+  const ini=new Date(hoje); ini.setDate(ini.getDate()-(hoje.getDay()===1?3:1));
+  const {data,error}=await SB.from('os_cadastros_recebidos').select('processo,data_envio,grupo').gte('data_envio',iso(ini)).lte('data_envio',iso(fim)).order('data_envio').order('processo');
+  if(error||!data) return 0;
+  let n=0;
+  for(const r of data){
+    if(pubCad.some(c=>c.proc===r.processo)) continue;
+    pubCad.push({data:r.data_envio.split('-').reverse().join('/'),proc:r.processo,tipo:'',grupo:r.grupo||'',auto:true});
+    n++;
+  }
+  return n;
 }
 
 function pubBuildEmail(grupo){
