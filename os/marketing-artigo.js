@@ -3,7 +3,7 @@
 'use strict';
 
 /* toda gravação passa pela função mkt-artigo; nada é publicado sem o botão de aprovar */
-const CTAS={diagnostico:'Diagnóstico Estruturado',implantacao:'Consultoria de Implantação',acompanhamento:'Acompanhamento Estratégico',conversa:'Conversar no WhatsApp'};
+const CTAS={diagnostico:'Diagnóstico Estruturado',implantacao:'Consultoria de Implantação',acompanhamento:'Acompanhamento Estratégico',comunidade:'Comunidade K Controllers',conversa:'Conversar no WhatsApp'};
 const SITUACAO={escrevendo:'escrevendo…',rascunho:'para você revisar',publicando:'publicando…',publicado:'publicado',erro:'não deu certo'};
 const link=u=>/^https:\/\//.test(u||'')?escH(u):'';
 let atual=null, capas=[], podePublicar=false, espera=null, mexeu=false;
