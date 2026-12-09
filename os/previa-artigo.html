@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Prévia do artigo | KARIA Gestão</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#0D1F2D;background:#F8F6F3}
+  header{padding:.7rem 1rem;border-bottom:1px solid #EDE9E3;font-size:.85rem;line-height:1.5}
+  header a{color:#9A5F28;word-break:break-all}
+  summary{cursor:pointer;color:#9A5F28}
+  iframe{flex:1;width:100%;border:0;background:#fff}
+</style>
+</head>
+<body>
+<header id="topo">Abrindo a prévia…</header>
+<script>
+(async()=>{
+  const topo=document.getElementById('topo');
+  // o código vai depois do # para não ficar registrado em servidor
+  const [id,chave]=location.hash.slice(1).split('.');
+  try{
+    const r=await fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/mkt-artigo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'ver',id,chave})});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.erro||'Não consegui abrir.');
+    if(j.status==='publicado'){ location.replace(j.url); return; }
+    topo.textContent='Prévia, ainda não publicada. Para aprovar, volte ao Telegram.';
+    if(j.fontes.length){
+      const d=document.createElement('details'), s=document.createElement('summary');
+      s.textContent='Fontes para conferir ('+j.fontes.length+')'; d.appendChild(s);
+      for(const u of j.fontes){
+        const p=document.createElement('p'), a=document.createElement('a');
+        a.href=u; a.textContent=u; a.target='_blank'; a.rel='noopener noreferrer'; p.appendChild(a); d.appendChild(p);
+      }
+      topo.appendChild(d);
+    }
+    const f=document.createElement('iframe'); f.setAttribute('sandbox',''); f.title='Prévia do artigo';
+    f.srcdoc=j.html.replace('<head>','<head><base href="https://www.kariagestao.com/">');
+    document.body.appendChild(f);
+  }catch(e){ topo.textContent=e.message; }
+})();
+</script>
+</body>
+</html>
