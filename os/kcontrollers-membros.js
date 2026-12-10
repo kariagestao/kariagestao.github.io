@@ -75,6 +75,8 @@ function pintar(){
     todos: () => true,
     acesso: comAcesso,
     sem: m => !comAcesso(m),
+    pagantes: m => comAcesso(m) && !m.cortesia,
+    cortesias: m => comAcesso(m) && m.cortesia,
     atrasado: m => m.situacao==='atrasado',
     aniversario: m => m.mes===mes,
     aceita: m => !!(m.comunicacoes?.materiais || m.comunicacoes?.novidades),
