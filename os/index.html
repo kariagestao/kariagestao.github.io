@@ -4410,7 +4410,11 @@ async function salvarLinha(r){
   if(errorLinha){ alert('Erro ao salvar: '+errorLinha.message); return; }
   tramDB[r.tramId]=row;
   r._nova=false;
+  // Salvou, está conferido: sai da lista de validação (continua na agenda e no e-mail).
+  const iv=rValidar.indexOf(r);
+  if(iv>=0) rValidar.splice(iv,1);
   renderStep2();
+  showToast('✓ Salvo no histórico');
 }
 
 async function marcarCumprido(tramId, i){
