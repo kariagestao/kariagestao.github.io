@@ -10,6 +10,21 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const somaDias = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
+  // Observação livre para o cliente: uma por e-mail (tipo + equipe), vale só no dia em que foi escrita.
+  const notas = {};
+  const lerNota = (tipo, eq) => { const n = notas[tipo + ':' + eq]; return n && n.dia === hoje() ? n.texto : ''; };
+  const limparNotas = (tipo) => Object.keys(notas).forEach((k) => { if (k.startsWith(tipo + ':')) delete notas[k]; });
+  // Bloco que entra no e-mail (tabela + bgcolor porque o Outlook ignora fundo em CSS).
+  function blocoNota(tipo, eq) {
+    const t = lerNota(tipo, eq).trim();
+    if (!t) return '';
+    return '<tr><td style="padding:6px 22px 10px"><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+      '<td bgcolor="#FFF8E1" style="background:#FFF8E1;border-left:3px solid #B87333;padding:10px 14px">' +
+      '<p style="margin:0 0 4px;font-size:9px;font-weight:bold;letter-spacing:1px;color:#B87333;font-family:Arial"><font color="#B87333">OBSERVAÇÕES</font></p>' +
+      '<p style="margin:0;font-size:12px;line-height:1.6;color:#333333;font-family:Arial"><font color="#333333">' + esc(t).replace(/\r?\n/g, '<br>') + '</font></p>' +
+      '</td></tr></table></td></tr>';
+  }
+
   // c = { tipo, prefixo, api, titulo, equipes, financeiro(eq), total(eq), html(eq), detalhes(eq), validarData(), dataRef() }
   function criar(c) {
     let atual = Object.keys(c.equipes)[0];
@@ -26,6 +41,9 @@
         '<div class="inst-box">' +
         '<h4>' + c.titulo + '</h4>' +
         '<div id="' + c.prefixo + 'Dados" style="font-size:11px;color:#555;line-height:1.8"></div>' +
+        '<label style="display:block;font-size:11px;color:#555;margin:6px 0">Observações para o cliente (opcional; entram no e-mail da aba escolhida)' +
+        '<textarea id="' + c.prefixo + 'Nota" rows="3" oninput="' + a + '.anotar(this.value)" placeholder="Ex.: Processo 0000000-00.0000.0.00.0000: favor verificar..." ' +
+        'style="display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:6px 8px;border:.5px solid #ccc;border-radius:4px;font-size:12px;font-family:inherit;resize:vertical"></textarea></label>' +
         '<div class="btn-row" style="align-items:center;flex-wrap:wrap;gap:6px">' +
         '<button class="btn btn-ghost btn-sm" id="' + c.prefixo + 'Teste" onclick="' + a + '.mandar(\'teste\')" disabled>✉ Enviar teste para mim</button>' +
         '<div style="flex:1"></div>' +
@@ -52,7 +70,21 @@
 
     function dataRefCorpo() { return c.tipo === 'publicacoes' ? { data_ref: c.dataRef() } : {}; }
 
+    function preencherNota() {
+      const t = el('Nota');
+      if (t && t.value !== lerNota(c.tipo, atual)) t.value = lerNota(c.tipo, atual);
+    }
+
+    function anotar(texto) {
+      notas[c.tipo + ':' + atual] = { texto, dia: hoje() };
+      c.redesenhar(atual);
+      const p = previas[atual];
+      if (p && p.agendado) aviso('O e-mail já agendado não muda sozinho: clique em "Aprovar e agendar" de novo para incluir a observação.', '#8b1a1a');
+      else aviso('');
+    }
+
     function desenhar() {
+      preencherNota();
       const p = previas[atual];
       const dados = el('Dados');
       if (!dados) return;
@@ -121,7 +153,7 @@
         const cabeca = p.enviado ? 'ATENÇÃO: este e-mail já saiu hoje. ' + (acao === 'agendar' ? 'Agendar' : 'Enviar') + ' DE NOVO?\n\n'
           : acao === 'agendar' ? 'Agendar o envio ao cliente para as ' + horario + ' de hoje?\n\n' : 'Enviar ao cliente agora?\n\n';
         const texto = cabeca + 'Para: ' + p.para.join('; ') + (p.copia.length ? '\nCópia: ' + p.copia.join('; ') : '') +
-          '\nAssunto: ' + p.assunto + '\nConteúdo: ' + c.detalhes(equipe).replace(/<[^>]+>/g, '') + (c.confirmacao ? '\n\n' + c.confirmacao(equipe) : '') +
+          '\nAssunto: ' + p.assunto + '\nConteúdo: ' + c.detalhes(equipe).replace(/<[^>]+>/g, '') + (lerNota(c.tipo, equipe).trim() ? '\nSua observação: ' + lerNota(c.tipo, equipe).trim() : '') + (c.confirmacao ? '\n\n' + c.confirmacao(equipe) : '') +
           (acao === 'agendar' ? '\n\nO sistema envia nesse horário (margem de até 5 minutos). Você pode cancelar antes.' : '');
         if (!confirm(texto)) return;
       }
@@ -154,7 +186,7 @@
     }
 
     montar();
-    return { atualizar, mostrar, mandar, cancelar };
+    return { atualizar, mostrar, mandar, cancelar, anotar };
   }
 
   // ---------- Controle de Prazos ----------
@@ -166,6 +198,7 @@
     financeiro: (eq) => eq === 'sicredi' && rSicredi.some((r) => r.origem === 'financeiro' && !/conclu/i.test(r.sit || '')),
     total: (eq) => linhas(eq).length,
     html: (eq) => buildEmail(linhas(eq), eq === 'sicredi' ? 'SICREDI/ALTIS' : 'Outros Clientes'),
+    redesenhar: (eq) => { document.getElementById('prev-' + eq).innerHTML = buildEmail(linhas(eq), eq === 'sicredi' ? 'SICREDI/ALTIS' : 'Outros Clientes'); },
     dataRef: () => hoje(),
     validarData: () => {
       const d = document.getElementById('refDate').value;
@@ -188,6 +221,7 @@
     financeiro: () => false,
     total: (eq) => pubResumo(eq).total,
     html: (eq) => pubBuildEmail(eq),
+    redesenhar: (eq) => { document.getElementById('previewContent').innerHTML = pubBuildEmail(eq); },
     dataRef: () => document.getElementById('pubDate').value,
     validarData: () => {
       const d = document.getElementById('pubDate').value;
@@ -210,4 +244,6 @@
   window.envioMostrar = prazos.mostrar;
   window.envioMandar = prazos.mandar;
   window.envioSemAnexo = seguirSemAnexo;
+  window.blocoNota = blocoNota;
+  window.limparNotas = limparNotas;
 })();
