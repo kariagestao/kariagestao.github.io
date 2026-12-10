@@ -69,7 +69,9 @@
       "/validate-coupon": "/"
     };
 
-    var target = redirects[p];
+    // Materiais antigos da biblioteca: agora só abrem com login
+    var m = p.match(/^\/k-controllers\/biblioteca\/([a-z0-9-]+\.(?:html|pdf|xlsx))$/);
+    var target = m ? '/k-controllers/material?f=' + m[1] : redirects[p];
     if (target) {
       window.location.replace(target);
     } else {

@@ -24,7 +24,8 @@
   <a href="/k-controllers/membros">Voltar para a área de membros</a>
 </main>
 <script>
-// Material publicado pelo painel: o arquivo fica fechado no Supabase e só abre para quem tem acesso.
+// O arquivo fica fechado no Supabase e só abre para quem tem acesso.
+// ?m= material publicado pelo painel; ?f= material antigo, guardado em materiais/fixos/.
 (async function () {
   const aviso = document.getElementById('aviso');
   try {
@@ -35,10 +36,16 @@
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return window.location.replace('/k-controllers/');
 
-    const slug = new URLSearchParams(location.search).get('m');
-    const lista = await sb.rpc('kc_biblioteca');
-    if (lista.error) throw lista.error;
-    const material = lista.data.find(m => m.slug === slug && m.disponivel);
+    const busca = new URLSearchParams(location.search);
+    const fixo = /^([a-z0-9-]+)\.(html|pdf|xlsx)$/.exec(busca.get('f') || '');
+    let material;
+    if (fixo) {
+      material = { slug: fixo[1], file_type: fixo[2], file_path: 'fixos/' + fixo[0], title: 'K Controllers' };
+    } else {
+      const lista = await sb.rpc('kc_biblioteca');
+      if (lista.error) throw lista.error;
+      material = lista.data.find(m => m.slug === busca.get('m') && m.disponivel);
+    }
     if (!material) {
       aviso.textContent = 'Este material não está disponível.';
       return;
