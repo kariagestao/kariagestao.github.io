@@ -8,7 +8,8 @@
 
 const DATA = '\\d{2}/\\d{2}/\\d{4}';
 const INICIO = new RegExp(`^(${DATA}) (\\d{3,9}) (.+)$`);
-const LANCAMENTO = new RegExp(`^[\\d.]*\\d,\\d{2} ${DATA}`);
+// 2ª linha do registro: "Hora da agenda" + data do lançamento. Prazo vem com "0,00"; audiência, com o horário ("14:00").
+const LANCAMENTO = new RegExp(`^(?:[\\d.]*\\d,\\d{2}|\\d{1,2}:\\d{2}) ${DATA}`);
 const CNJ = /^(.*?)\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})(?:\s+(?:Sim|Não))?$/;
 const FICHA = /^[A-Z]\d{6}\.\d{2}$/;
 // Grupos que o escritório usa hoje. Grupo novo gera aviso para conferência.
