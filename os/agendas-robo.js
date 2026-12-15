@@ -114,9 +114,12 @@
         const j = await SB.from('os_envios_agenda').select('id').eq('tipo', 'publicacoes').eq('data_envio', dia).eq('teste', false).not('status', 'in', '(falhou,cancelado,agendado)').limit(1);
         if (j.data && j.data.length) { msgPub('O relatório de Publicações de hoje já foi enviado; não carreguei a agenda de novo. Para carregar, clique em "Buscar agenda de hoje".'); return; }
       }
-      const { data: l, error } = await SB.from('os_agendas_cpj').select('situacao,arquivo').eq('dia', dia).eq('agenda', 'controladoria').maybeSingle();
+      // Segunda-feira: o e-mail de hoje é o de domingo (vazio); o relatório é o das publicações de sexta, que chegou no sábado.
+      const segunda = new Date(dia + 'T12:00:00Z').getUTCDay() === 1;
+      const diaAgenda = segunda ? new Date(Date.parse(dia + 'T12:00:00Z') - 2 * 86400000).toISOString().slice(0, 10) : dia;
+      const { data: l, error } = await SB.from('os_agendas_cpj').select('situacao,arquivo').eq('dia', diaAgenda).eq('agenda', 'controladoria').maybeSingle();
       if (error) throw error;
-      if (!l) { msgPub(manual ? 'A Agenda da Controladoria de hoje ainda não chegou na operacao@.' : '', manual ? '#8b1a1a' : '#555'); return; }
+      if (!l) { msgPub(manual ? (segunda ? 'A Agenda da Controladoria de sábado (publicações de sexta) não está guardada. Importe o arquivo pelo cartão abaixo.' : 'A Agenda da Controladoria de hoje ainda não chegou na operacao@.') : '', manual ? '#8b1a1a' : '#555'); return; }
 
       let csv, diaRef, quantas;
       if (l.situacao === 'sem_pendencia') {
