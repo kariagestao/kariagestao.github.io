@@ -13,12 +13,14 @@ const el=id=>document.getElementById(id);
 const paraRevisar=e=>e.status==='falhou'||(e.status==='rascunho'&&dias(e.enviar_em)<=e.revisar_dias);
 
 async function carregar(){
-  const [e,c]=await Promise.all([
+  const [e,c,p]=await Promise.all([
     SB.from('karia_emails').select('*').order('enviar_em').limit(500),
-    SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(nome,email)').eq('status','Ativo')
+    SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(nome,email)').eq('status','Ativo'),
+    SB.from('karia_contatos').select('nome,empresa,email').not('email','is',null).order('nome').limit(1000)
   ]);
   if(e.error) throw e.error;
   em.lista=e.data||[];
+  em.contatos=(p.data||[]).map(x=>({email:(x.email||'').trim().toLowerCase(),nome:x.nome||'',empresa:x.empresa||''})).filter(x=>x.email);
   const vistos=new Set();
   em.clientes=(c.data||[]).map(x=>({email:(x.contato?.email||x.email||'').trim().toLowerCase(),nome:x.contato?.nome||'',empresa:x.razao_social||''}))
     .filter(x=>x.email&&!vistos.has(x.email)&&vistos.add(x.email));
@@ -66,7 +68,13 @@ function abrir(id){
   const falhas=e.resultado?.falhas||[];
   /* newsletter (arte própria): texto, título e destinatários não se editam aqui; só a data */
   const news=!!e.html_modelo, travaNews=news?'disabled':trava;
-  const quemNews=`<fieldset disabled><legend>Quem recebe (${salvos.length} pessoas, todos os contatos e clientes)</legend><small>${escH(salvos.map(d=>d.nome||d.email).join(', '))}</small><br><small>Quem pedir para sair é pulado no envio.</small></fieldset>`;
+  if(news) em.news=salvos.map(d=>({email:d.email,nome:d.nome||(em.contatos||[]).find(c=>c.email===d.email)?.nome||'',empresa:(em.contatos||[]).find(c=>c.email===d.email)?.empresa||'',marcado:true}));
+  const quemNews=`<fieldset ${trava}><legend>Quem recebe</legend>
+    <div id="em-news-lista" class="em-news-lista"></div>
+    <label>Incluir alguém do cadastro <small>digite o nome, a empresa ou o e-mail</small><input class="form-control" id="em-busca" autocomplete="off" placeholder="Buscar no cadastro de pessoas"></label>
+    <div id="em-sugestoes"></div>
+    <label>Outro e-mail <small>fora do cadastro; separe por vírgula</small><input class="form-control" id="em-extras" placeholder="nome@escritorio.com.br"></label>
+    <small>Desmarque quem não deve receber. Quem pediu para sair da newsletter é pulado no envio.</small></fieldset>`;
   modal.innerHTML=`<div class="modal em-modal">
     <div class="modal-title"><span>${e.id?'E-mail':'Novo e-mail'} · ${STATUS[e.status]}</span><button type="button" class="md-x" data-em="fechar" aria-label="Fechar">×</button></div>
     <div class="em-colunas">
@@ -91,7 +99,33 @@ function abrir(id){
       ${e.id&&['rascunho','falhou','aprovado'].includes(e.status)?'<button type="button" class="btn em-nao" data-em="cancelar">Não enviar</button>':''}
     </div></div>`;
   modal.classList.add('open');
+  if(news) pintaNews();
   previa();
+}
+
+/* ---------- newsletter: quem recebe ---------- */
+function sincNews(){ /* guarda no estado o que está marcado na tela */
+  modal.querySelectorAll('#em-news-lista input[type=checkbox]').forEach(i=>{ const p=em.news.find(x=>x.email===i.value); if(p) p.marcado=i.checked; });
+}
+function pintaNews(){
+  const alvo=el('em-news-lista'); if(!alvo) return;
+  const n=em.news.filter(p=>p.marcado).length;
+  alvo.innerHTML=`<small><b>${n}</b> de ${em.news.length} marcados</small>`+
+    em.news.map(p=>`<label class="em-quem"><input type="checkbox" value="${escH(p.email)}" ${p.marcado?'checked':''}> ${escH(p.nome||p.email)} <small>${escH(p.empresa?p.empresa+' · ':'')}${escH(p.email)}</small></label>`).join('');
+}
+function sugerir(){
+  const alvo=el('em-sugestoes'); if(!alvo) return;
+  const q=(el('em-busca').value||'').trim().toLowerCase();
+  if(q.length<2){ alvo.innerHTML=''; return; }
+  const ja=new Set(em.news.map(p=>p.email));
+  const achados=(em.contatos||[]).filter(c=>!ja.has(c.email)&&(c.nome+' '+c.empresa+' '+c.email).toLowerCase().includes(q)).slice(0,6);
+  alvo.innerHTML=achados.length?achados.map(c=>`<button type="button" class="btn" data-em="add" data-id="${escH(c.email)}">+ ${escH(c.nome||c.email)} <small>${escH(c.empresa?c.empresa+' · ':'')}${escH(c.email)}</small></button>`).join(''):'<small>Ninguém encontrado no cadastro (ou já está na lista).</small>';
+}
+function adicionar(email){
+  sincNews();
+  const c=(em.contatos||[]).find(x=>x.email===email);
+  if(c&&!em.news.some(p=>p.email===email)) em.news.push({...c,marcado:true});
+  el('em-busca').value=''; sugerir(); pintaNews();
 }
 const fechar=()=>{ modal.classList.remove('open'); modal.innerHTML=''; };
 
@@ -108,7 +142,13 @@ function ler(){
   if(atual?.html_modelo){ /* newsletter: só a data muda; o resto fica como está no banco */
     const data=el('em-data').value;
     if(!data) throw new Error('Escolha a data de envio.');
-    return {enviar_em:data,assunto:atual.assunto,titulo:atual.titulo,texto:atual.texto,destinatarios:atual.destinatarios};
+    sincNews();
+    const dest=em.news.filter(p=>p.marcado).map(p=>({email:p.email,nome:p.nome||''}));
+    const extras=(el('em-extras').value||'').split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);
+    const ruim=extras.find(s=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
+    if(ruim) throw new Error('E-mail inválido: '+ruim);
+    extras.forEach(x=>{ if(!dest.some(d=>d.email===x)) dest.push({email:x,nome:''}); });
+    return {enviar_em:data,assunto:atual.assunto,titulo:atual.titulo,texto:atual.texto,destinatarios:dest};
   }
   const marcados=[...modal.querySelectorAll('.em-quem input:checked')].map(i=>em.clientes.find(c=>c.email===i.value)).filter(Boolean).map(c=>({email:c.email,nome:c.nome}));
   const extras=el('em-extras').value.split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);
@@ -135,6 +175,7 @@ async function acao(nome,id){
   if(nome==='abrir') return abrir(id);
   if(nome==='novo') return abrir(null);
   if(nome==='fechar') return fechar();
+  if(nome==='add') return adicionar(id);
   if(nome==='salvar'){
     await gravar({...ler(),status:'rascunho',aprovado_em:null});
     showToast('Salvo. Ainda falta aprovar.');
@@ -172,7 +213,8 @@ async function clique(ev){
   finally{ em.ocupado=false; b.disabled=false; }
 }
 modal.addEventListener('click',clique);
-modal.addEventListener('input',ev=>{ if(['em-assunto','em-tit','em-texto'].includes(ev.target.id)){ clearTimeout(espera); espera=setTimeout(previa,600); } });
+modal.addEventListener('change',ev=>{ if(ev.target.closest('#em-news-lista')){ sincNews(); pintaNews(); } });
+modal.addEventListener('input',ev=>{ if(ev.target.id==='em-busca') sugerir(); if(['em-assunto','em-tit','em-texto'].includes(ev.target.id)){ clearTimeout(espera); espera=setTimeout(previa,600); } });
 document.addEventListener('click',ev=>{ if(ev.target.closest('#mk-corpo [data-em]')) clique(ev); });
 
 window.mkEmails={

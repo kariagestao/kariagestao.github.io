@@ -196,3 +196,9 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .kas-rodape{display:block;opacity:.6;margin:6px 0 20px}
 .mkm-demo td:last-child{text-align:left;white-space:normal}
 .mkm-demo td:first-child{white-space:nowrap;font-weight:600}
+
+/* newsletter: lista de quem recebe com rolagem e sugestões do cadastro */
+#em-modal .em-news-lista{max-height:240px;overflow:auto;margin:0 0 10px;padding-right:4px}
+#em-modal .em-news-lista .em-quem{display:block;padding:3px 0}
+#em-modal #em-sugestoes{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+#em-modal #em-sugestoes .btn{text-align:left}
