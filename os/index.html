@@ -3308,7 +3308,7 @@ function cntAjustarCampos(){
   const isLeadCli=['Lead','Cliente'].includes(tipo);
   const isColab=['Colaborador CLT','Colaborador PJ'].includes(tipo);
   const isPJ=tipo==='Colaborador PJ';
-  const isForn=['Fornecedor','Parceiro'].includes(tipo);
+  const isForn=['Fornecedor','Parceiro','Cliente'].includes(tipo);
 
   document.getElementById('cnt-bloco-origem').style.display=isLeadCli?'':'none';
   document.getElementById('cnt-bloco-colab').style.display=isColab?'':'none';
@@ -3449,7 +3449,7 @@ async function cntSave(){
       if(!continuar) return;
     }
   }
-  const isForn=['Fornecedor','Parceiro'].includes(tipo);
+  const isForn=['Fornecedor','Parceiro','Cliente'].includes(tipo);
   const payload={
     nome, empresa:document.getElementById('cnt-empresa').value,
     cargo:document.getElementById('cnt-cargo').value,
@@ -7748,7 +7748,7 @@ async function kariaEnviar(){
 <script src="calendario.js?v=1"></script>
 <script src="followups.js?v=3"></script>
 <script src="meu-dia.js?v=12"></script>
-<script src="emails.js?v=1"></script>
+<script src="emails.js?v=2"></script>
 <script src="nutricao.js?v=1"></script>
 <script src="marketing-metricas.js?v=10"></script>
 <script src="marketing-artigo.js?v=4"></script>

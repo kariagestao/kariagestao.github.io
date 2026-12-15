@@ -64,18 +64,21 @@ function abrir(id){
   const marcado=c=>salvos.length?salvos.some(d=>d.email===c.email):true;
   const extras=salvos.filter(d=>!em.clientes.some(c=>c.email===d.email)).map(d=>d.email);
   const falhas=e.resultado?.falhas||[];
+  /* newsletter (arte própria): texto, título e destinatários não se editam aqui; só a data */
+  const news=!!e.html_modelo, travaNews=news?'disabled':trava;
+  const quemNews=`<fieldset disabled><legend>Quem recebe (${salvos.length} pessoas, todos os contatos e clientes)</legend><small>${escH(salvos.map(d=>d.nome||d.email).join(', '))}</small><br><small>Quem pedir para sair é pulado no envio.</small></fieldset>`;
   modal.innerHTML=`<div class="modal em-modal">
     <div class="modal-title"><span>${e.id?'E-mail':'Novo e-mail'} · ${STATUS[e.status]}</span><button type="button" class="md-x" data-em="fechar" aria-label="Fechar">×</button></div>
     <div class="em-colunas">
       <div>
         <label>Enviar em<input type="date" class="form-control" id="em-data" value="${e.enviar_em}" min="${hojeIso()}" ${trava}></label>
-        <label>Assunto<input class="form-control" id="em-assunto" maxlength="150" value="${escH(e.assunto)}" ${trava}></label>
-        <label>Título na arte<input class="form-control" id="em-tit" maxlength="100" value="${escH(e.titulo)}" ${trava}></label>
-        <label>Texto <small>{nome} vira o primeiro nome de quem recebe</small><textarea class="form-control" id="em-texto" rows="11" maxlength="5000" ${trava}>${escH(e.texto)}</textarea></label>
-        <fieldset ${trava}><legend>Quem recebe (clientes ativos)</legend>
+        <label>Assunto<input class="form-control" id="em-assunto" maxlength="150" value="${escH(e.assunto)}" ${travaNews}></label>
+        <label>Título na arte<input class="form-control" id="em-tit" maxlength="100" value="${escH(e.titulo)}" ${travaNews}></label>
+        <label>Texto <small>${news?'Newsletter com arte própria: este é só o texto simples, para quem não vê imagens':'{nome} vira o primeiro nome de quem recebe'}</small><textarea class="form-control" id="em-texto" rows="${news?6:11}" maxlength="5000" ${travaNews}>${escH(e.texto)}</textarea></label>
+        ${news?quemNews:`<fieldset ${trava}><legend>Quem recebe (clientes ativos)</legend>
           ${em.clientes.length?em.clientes.map(c=>`<label class="em-quem"><input type="checkbox" value="${escH(c.email)}" ${marcado(c)?'checked':''}> ${escH(c.nome||c.empresa)} <small>${escH(c.email)}</small></label>`).join(''):`<small>${em.semClientes?'Não consegui ler os clientes.':'Nenhum cliente ativo com e-mail.'}</small>`}
           <label>Outros e-mails <small>separe por vírgula</small><input class="form-control" id="em-extras" value="${escH(extras.join(', '))}"></label>
-        </fieldset>
+        </fieldset>`}
         ${falhas.length?`<div class="mk-aviso">Não chegou a: ${escH(falhas.map(f=>f.email).join(', '))}</div>`:''}
       </div>
       <div><iframe id="em-previa" title="Como o e-mail vai chegar" sandbox=""></iframe></div>
@@ -96,11 +99,17 @@ let espera, pedido=0;
 async function previa(){
   const quadro=el('em-previa'); if(!quadro) return;
   const n=++pedido;
-  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,nome:em.clientes[0]?.nome||''}});
+  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',id:em.aberto?.html_modelo?em.aberto.id:undefined,assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,nome:em.aberto?.html_modelo?(em.aberto.destinatarios?.[0]?.nome||''):(em.clientes[0]?.nome||'')}});
   if(n===pedido&&quadro.isConnected) quadro.srcdoc=error||!data?.html?'<p style="font-family:sans-serif">Não consegui montar a prévia.</p>':data.html;
 }
 
 function ler(){
+  const atual=em.aberto;
+  if(atual?.html_modelo){ /* newsletter: só a data muda; o resto fica como está no banco */
+    const data=el('em-data').value;
+    if(!data) throw new Error('Escolha a data de envio.');
+    return {enviar_em:data,assunto:atual.assunto,titulo:atual.titulo,texto:atual.texto,destinatarios:atual.destinatarios};
+  }
   const marcados=[...modal.querySelectorAll('.em-quem input:checked')].map(i=>em.clientes.find(c=>c.email===i.value)).filter(Boolean).map(c=>({email:c.email,nome:c.nome}));
   const extras=el('em-extras').value.split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);
   const ruim=extras.find(s=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));

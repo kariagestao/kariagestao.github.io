@@ -19,7 +19,7 @@
 <body>
 <main>
   <h1 id="titulo">Parar de receber nossos conteúdos?</h1>
-  <p id="texto">Confirme no botão abaixo. Você não receberá mais os e-mails desta sequência.</p>
+  <p id="texto">Confirme no botão abaixo. Você não receberá mais os e-mails de conteúdo da KARIA Gestão. Avisos sobre o seu atendimento, se você for cliente, continuam normalmente.</p>
   <button type="button" id="botao">Não quero mais receber</button>
   <p style="margin:22px 0 0"><a href="https://www.kariagestao.com">kariagestao.com</a></p>
 </main>
@@ -36,7 +36,8 @@
   if (!t) mostrar('Link incompleto', semLink, false);
   botao.addEventListener('click', function () {
     botao.disabled = true;
-    fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/mkt-nutricao', {
+    var news = new URLSearchParams(location.search).get('n') === '1'; /* n=1: newsletter geral (mkt-emails); sem n: sequência de nutrição */
+    fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/' + (news ? 'mkt-emails' : 'mkt-nutricao'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'sair', t: t })
     }).then(function (r) {
       if (!r.ok) throw new Error();
