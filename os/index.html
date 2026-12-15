@@ -1948,6 +1948,49 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       </div>
     </div>
 
+    <!-- Dados para pagamento (karia_dados_bancarios, só equipe) -->
+    <div id="cnt-bloco-banco" style="display:none">
+      <div style="font-size:11px;font-weight:600;color:var(--musgo);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 8px">Dados para pagamento</div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:160px">
+          <label class="form-label">Tipo de chave Pix</label>
+          <select class="form-control" id="cnt-pix-tipo">
+            <option value="">—</option><option>CPF</option><option>CNPJ</option><option>E-mail</option><option>Telefone</option><option>Aleatória</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Chave Pix</label>
+          <input class="form-control" type="text" id="cnt-pix-chave" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Banco</label>
+          <input class="form-control" type="text" id="cnt-banco" autocomplete="off">
+        </div>
+        <div class="form-group" style="max-width:100px">
+          <label class="form-label">Agência</label>
+          <input class="form-control" type="text" id="cnt-agencia" autocomplete="off">
+        </div>
+        <div class="form-group" style="max-width:140px">
+          <label class="form-label">Conta</label>
+          <input class="form-control" type="text" id="cnt-conta" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="max-width:160px">
+          <label class="form-label">Tipo de conta</label>
+          <select class="form-control" id="cnt-conta-tipo">
+            <option value="">—</option><option>Corrente</option><option>Poupança</option><option>Pagamento</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Titular (se for diferente)</label>
+          <input class="form-control" type="text" id="cnt-titular" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
     <div class="form-group" style="margin-top:8px">
       <label class="form-label">Observações</label>
       <textarea class="form-control" id="cnt-obs" rows="6" placeholder="Dossiê da pessoa: a KA registra aqui fichas de qualificação, reuniões e lembretes. Notas livres também..."></textarea>
@@ -3350,6 +3393,7 @@ function cntAjustarCampos(){
   document.getElementById('cnt-bloco-origem').style.display=isLeadCli?'':'none';
   document.getElementById('cnt-bloco-colab').style.display=isColab?'':'none';
   document.getElementById('cnt-bloco-forn').style.display=isForn?'':'none';
+  document.getElementById('cnt-bloco-banco').style.display=CNT_TIPOS_BANCO.includes(tipo)?'':'none';
   document.getElementById('cnt-doc-forn-label').textContent=tipo==='Fornecedor'?'CPF ou CNPJ':'CNPJ';
   document.getElementById('cnt-cnpj-forn').placeholder=tipo==='Fornecedor'?'CPF ou CNPJ':'00.000.000/0001-00';
   document.getElementById('cnt-bloco-sistema').style.display=isColab?'flex':'none';
@@ -3446,8 +3490,34 @@ async function cntExtrasSalvar(id){
   }
 }
 
+/* --- dados para pagamento (karia_dados_bancarios) --- */
+const CNT_TIPOS_BANCO=['Fornecedor','Parceiro','Colaborador PJ','Colaborador CLT'];
+const CNT_BANCO={pix_tipo:'cnt-pix-tipo',pix_chave:'cnt-pix-chave',banco:'cnt-banco',agencia:'cnt-agencia',conta:'cnt-conta',conta_tipo:'cnt-conta-tipo',titular:'cnt-titular'};
+let _cntBancoId=null, _cntBancoOk=false; // só grava se a leitura deu certo, para não apagar o que não foi exibido
+async function cntBancoCarregar(id){
+  _cntBancoId=id; _cntBancoOk=!id;
+  Object.values(CNT_BANCO).forEach(el=>document.getElementById(el).value='');
+  if(!id) return;
+  const {data,error}=await SB.from('karia_dados_bancarios').select('*').eq('contato_id',id).maybeSingle();
+  if(_cntBancoId!==id) return;
+  if(error){ console.error('cntBancoCarregar',error); showToast('Não consegui ler os dados para pagamento','err'); return; }
+  if(data) Object.entries(CNT_BANCO).forEach(([col,el])=>document.getElementById(el).value=data[col]||'');
+  _cntBancoOk=true;
+}
+async function cntBancoSalvar(id,tipo){
+  if(!_cntBancoOk || !CNT_TIPOS_BANCO.includes(tipo)) return;
+  const linha={};
+  Object.entries(CNT_BANCO).forEach(([col,el])=>linha[col]=document.getElementById(el).value.trim()||null);
+  const vazio=Object.values(linha).every(v=>!v);
+  const {error}=vazio
+    ? await SB.from('karia_dados_bancarios').delete().eq('contato_id',id)
+    : await SB.from('karia_dados_bancarios').upsert({contato_id:id,...linha,updated_at:new Date().toISOString()});
+  if(error) throw error;
+}
+
 function cntOpenModal(id){
   _cntEditing=id||null;
+  cntBancoCarregar(id||null);
   const r=id?cntData.find(x=>x.id===id):null;
   _cntPrincipalTemas=[...(r?.email_temas||CNT_TEMAS.map(t=>t[0]))];
   cntExtrasCarregar(id||null);
@@ -3590,6 +3660,7 @@ async function cntSave(){
       _cntEditing=data.id;
     }
     await cntExtrasSalvar(_cntEditing);
+    await cntBancoSalvar(_cntEditing,tipo);
     cntCloseModal();
     await cntLoad();
     showToast('Pessoa salva!');
