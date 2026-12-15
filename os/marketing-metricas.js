@@ -13,25 +13,54 @@ function intervalo(de,ate){
   return dias;
 }
 
+/* perfil pessoal (Nathalya): vem do relatório exportado do LinkedIn (últimos 365 dias), carga manual */
+const titulo=u=>{
+  try{
+    const t=decodeURIComponent(String(u).split('/posts/')[1]||'').replace(/^[^_]*_/,'').replace(/-(share|ugcPost|activity)-\d+.*$/,'').replace(/-/g,' ').trim();
+    return t?t.charAt(0).toUpperCase()+t.slice(1)+'…':'Publicação';
+  }catch(e){ return 'Publicação'; }
+};
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function perfilPessoal(linhas,resumo,f){
+  const P='nathalya', it=t=>f.itens('linkedin',P,t);
+  const tot=it('totais');
+  if(!tot) return '';
+  const imp=f.serie('linkedin',P,'aparicoes');
+  const ate=f.periodo('linkedin',P).pop();
+  const demo=(rot,d)=>d?`<div class="mkm-tabela mkm-demo"><h4>${rot}</h4><div><table><tbody>${Object.entries(d).map(([c,l])=>`<tr><td>${escH(c)}</td><td>${l.map(([v,p])=>escH(v)+' <b>'+escH(p)+'</b>').join(' · ')}</td></tr>`).join('')}</tbody></table></div></div>`:'';
+  const pub=x=>link(x.url)?`<a href="${link(x.url)}" target="_blank" rel="noopener">${escH(titulo(x.url))}</a>`:escH(titulo(x.url));
+  return `<section class="mkm-bloco"><h3>LinkedIn · Nathalya (perfil pessoal)</h3>
+    <div class="mkm-numeros">${f.numero('Seguidores',tot.seguidores)}${f.numero('Impressões em 30 dias',f.soma(imp))}${f.numero('Impressões em 365 dias',tot.impressoes_365)}${f.numero('Pessoas alcançadas em 365 dias',tot.alcancados_365)}${f.numero('Novos seguidores em 365 dias',tot.novos_seguidores_365)}</div>
+    ${f.grafico('Impressões por dia','linkedin',imp,P)}
+    <small>Vem do relatório exportado do LinkedIn (até ${br(ate)}). Atualiza só quando o arquivo novo é enviado.</small>
+    ${f.tabela('Por mês',['Mês','Impressões','Engajamentos','Novos seguidores'],(it('mensal')||[]).slice().reverse().map(([m,i,e,n])=>[MESES[+m.slice(5)-1]+'/'+m.slice(2,4),num(i),num(e),num(n)]))}
+    ${f.tabela('Publicações com mais impressões (365 dias)',['Publicação','Data','Impressões','Engajamentos'],(it('publicacoes')||[]).map(x=>[pub(x),br(x.data),num(x.impressoes),x.engajamentos==null?'—':num(x.engajamentos)]))}
+    ${f.tabela('Publicações mais recentes',['Publicação','Data','Impressões','Alcance','Reações'],(it('recentes')||[]).map(x=>[pub(x),br(x.data),num(x.impressoes),num(x.alcance),num(x.reacoes)]))}
+    ${demo('Quem segue (maiores grupos)',it('publico'))}
+    ${demo('Quem viu o conteúdo (maiores grupos)',it('leitores'))}
+  </section>`;
+}
+
 function montar(linhas,resumo){
   if(!linhas.length) return '<div class="mk-vazio">Ainda não há métricas guardadas.</div>';
   /* cada fonte tem o seu período: o Instagram anda sozinho, as outras param na última carga */
-  const periodo=fonte=>{
-    const ate=resumo.filter(r=>r.fonte===fonte).map(r=>r.ate).sort().pop() || linhas.filter(l=>l.fonte===fonte).map(l=>l.dia).sort().pop() || linhas.map(l=>l.dia).sort().pop();
+  const periodo=(fonte,perfil)=>{
+    const esse=x=>x.fonte===fonte&&(perfil===undefined||x.perfil===perfil);
+    const ate=resumo.filter(esse).map(r=>r.ate).sort().pop() || linhas.filter(esse).map(l=>l.dia).sort().pop() || linhas.map(l=>l.dia).sort().pop();
     const ini=new Date(ate+'T12:00:00Z'); ini.setUTCDate(ini.getUTCDate()-29);
     return intervalo(ini.toISOString().slice(0,10),ate);
   };
   const serie=(fonte,perfil,metrica)=>{
     const m=new Map(linhas.filter(l=>l.fonte===fonte&&l.perfil===perfil&&l.metrica===metrica).map(l=>[l.dia,Number(l.valor)]));
-    return periodo(fonte).map(d=>m.has(d)?m.get(d):null);
+    return periodo(fonte,perfil).map(d=>m.has(d)?m.get(d):null);
   };
   const itens=(fonte,perfil,tipo)=>resumo.find(r=>r.fonte===fonte&&r.perfil===perfil&&r.tipo===tipo)?.itens;
   const soma=v=>v.reduce((a,b)=>a+(b||0),0);
   const media=v=>{ const t=v.filter(x=>x!==null); return t.length?Math.round(soma(t)/t.length):0; };
 
   const numero=(rotulo,valor)=>valor===undefined?'':`<div class="mkm-numero"><small>${rotulo}</small><strong>${num(valor)}</strong></div>`;
-  const grafico=(titulo,fonte,valores)=>{
-    const dias=periodo(fonte);
+  const grafico=(titulo,fonte,valores,perfil)=>{
+    const dias=periodo(fonte,perfil);
     const max=Math.max(1,...valores.map(v=>v||0));
     return `<figure class="mkm-grafico">
       <figcaption>${titulo}<small>pico: ${num(max===1&&!valores.some(v=>v>0)?0:max)}</small></figcaption>
@@ -52,7 +81,7 @@ function montar(linhas,resumo){
     return `<section class="mkm-bloco"><h3>Instagram · ${nome}</h3>
       <div class="mkm-numeros">${numero('Seguidores',itens('instagram',p,'totais')?.seguidores)}
         ${numero('Novos seguidores',soma(novos))}${numero('Alcance médio por dia',media(alcance))}</div>
-      ${grafico('Contas alcançadas por dia','instagram',alcance)}
+      ${grafico('Contas alcançadas por dia','instagram',alcance,p)}
       ${tabela('Publicações com mais alcance',['Publicação','Data','Alcance','Interações','Salvos'],pubs.map(x=>[
         link(x.url)?`<a href="${link(x.url)}" target="_blank" rel="noopener">${escH(x.titulo)}</a>`:escH(x.titulo),
         br(x.data),num(x.alcance),num(x.interacoes),num(x.salvos)]))}
@@ -63,7 +92,7 @@ function montar(linhas,resumo){
 
   const site=itens('site','','totais')||{};
   const buscas=itens('google','','buscas')||[];
-  const ate=f=>br(periodo(f).pop());
+  const ate=(f,p)=>br(periodo(f,p).pop());
   /* a lista de contatos só existe depois que a atualização automática do Google rodou */
   const contatos=itens('site','','contatos');
   /* o Google só conta como automático se foi gravado na mesma rodada do site */
@@ -72,8 +101,8 @@ function montar(linhas,resumo){
   const aviso=!contatos
     ? `O Instagram se atualiza sozinho (até ${ate('instagram')}). Site, Google e LinkedIn ainda não: vão até ${ate('site')}.`
     : googleAuto
-    ? `Instagram (até ${ate('instagram')}), site (até ${ate('site')}) e Google (até ${ate('google')}) se atualizam sozinhos. O LinkedIn ainda não: vai até ${ate('linkedin')}.`
-    : `Instagram (até ${ate('instagram')}) e site (até ${ate('site')}) se atualizam sozinhos. Google (até ${ate('google')}) e LinkedIn (até ${ate('linkedin')}) ainda não.`;
+    ? `Instagram (até ${ate('instagram')}), site (até ${ate('site')}) e Google (até ${ate('google')}) se atualizam sozinhos. O LinkedIn ainda não: vai até ${ate('linkedin','')}.`
+    : `Instagram (até ${ate('instagram')}) e site (até ${ate('site')}) se atualizam sozinhos. Google (até ${ate('google')}) e LinkedIn (até ${ate('linkedin','')}) ainda não.`;
   const artigo=c=>escH(String(c).replace('/blog/posts/','').replace('.html','').replace(/-/g,' '));
   return `<div class="mk-aviso">${aviso}</div>
     ${instagram}
@@ -92,9 +121,10 @@ function montar(linhas,resumo){
       ${tabela('O que as pessoas buscaram',['Busca','Apareceu','Cliques','Posição média'],buscas.map(([q,a,c,p])=>[escH(q),num(a),num(c),num(p)]))}
     </section>
     <section class="mkm-bloco"><h3>LinkedIn (página)</h3>
-      <div class="mkm-numeros">${numero('Seguidores',itens('linkedin','','totais')?.seguidores)}${numero('Novos seguidores',soma(serie('linkedin','','novos_seguidores')))}${numero('Visualizações',soma(serie('linkedin','','aparicoes')))}</div>
-      ${grafico('Visualizações por dia','linkedin',serie('linkedin','','aparicoes'))}
-    </section>`;
+      <div class="mkm-numeros">${numero('Seguidores',itens('linkedin','','totais')?.seguidores)}${numero('Novos seguidores',soma(serie('linkedin','','novos_seguidores')))}${numero('Impressões',soma(serie('linkedin','','aparicoes')))}</div>
+      ${grafico('Impressões por dia','linkedin',serie('linkedin','','aparicoes'),'')}
+    </section>
+    ${perfilPessoal(linhas,resumo,{periodo,serie,itens,numero,grafico,tabela,soma})}`;
 }
 
 /* ideias de conteúdo geradas toda segunda pela função mkt-oportunidades (só sugestões) */
