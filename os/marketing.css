@@ -168,3 +168,29 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .nu-quente{border-left-color:#2E8B57}
 .nu-acoes{display:flex;gap:8px;flex-wrap:wrap}
 .nu-acoes .btn{background:var(--white);border:1px solid var(--gray-light);color:var(--musgo)}
+
+/* Marketing: aba KA Site */
+.kas-barra{display:flex;justify-content:flex-end;margin-bottom:10px}
+.kas-barra label{display:flex;align-items:center;gap:8px;font-size:12px}
+.kas-status{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px;font-weight:600;border:1px solid #e8e2da;background:#fff}
+.kas-status span{width:10px;height:10px;border-radius:50%;flex:none}
+.kas-ok span{background:#3d8b5a}.kas-atencao span{background:#d9a21b}.kas-parado span{background:#c0392b}
+.kas-parado{border-color:#e6b8b2;background:#fdf4f2}
+.kas-sub{font-size:13px;margin:14px 0 6px}
+.kas-mapa{overflow-x:auto}
+.kas-lin{display:grid;grid-template-columns:34px repeat(16,minmax(16px,1fr));gap:2px;align-items:center;margin-bottom:2px;min-width:360px}
+.kas-lin b{font-size:10px;font-weight:500;opacity:.7;text-align:center}
+.kas-lin i{display:block;height:16px;background:#B87333;border-radius:3px}
+.kas-tema{display:grid;grid-template-columns:minmax(120px,220px) 1fr 28px minmax(60px,auto);gap:10px;align-items:center;font-size:12px;margin-bottom:6px}
+.kas-tema>div{background:#f1ece4;border-radius:4px;height:10px}
+.kas-tema i{display:block;height:100%;background:#B87333;border-radius:4px}
+.kas-tema b{text-align:right}
+.kas-tema small{opacity:.7}
+.kas-acoes{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
+.kas-acoes li{margin-bottom:6px}
+.kas-pergunta{border-top:1px solid #eee7de;padding:8px 0;font-size:12px}
+.kas-pergunta summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.kas-pergunta summary em{font-style:normal;opacity:.65;font-size:11px}
+.kas-pergunta p{margin:6px 0 0;opacity:.85}
+.kas-lacuna summary span{border-left:3px solid #c0392b;padding-left:8px}
+.kas-rodape{display:block;opacity:.6;margin:6px 0 20px}
