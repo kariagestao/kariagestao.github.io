@@ -590,6 +590,7 @@ async function clique(e){
   if(!b || mk.ocupado) return;
   if(b.dataset.aba){
     mk.aba=b.dataset.aba;
+    try{ localStorage.setItem('kariaMkAba',mk.aba); }catch(err){}
     if(mk.aba==='acervo') await carregarAcervo().catch(()=>aviso('Não foi possível abrir o acervo.','err'));
     if(mk.aba==='metricas') mk.metricas=await window.mkMetricas().catch(()=>'<div class="mk-vazio">Não foi possível carregar as métricas.</div>');
     return pintar();
@@ -636,13 +637,13 @@ async function clique(e){
 
 /* chamado pelo Meu dia: abre a semana e destaca o que falta aprovar naquele dia */
 window.mkIrDia=function(dia){
-  mk.aba='semana'; mk.modo='semana'; mk.inicio=segunda(dataDe(dia)); mk.canal='';
+  mk.irDireto=true; mk.aba='semana'; mk.modo='semana'; mk.inicio=segunda(dataDe(dia)); mk.canal='';
   window.mkAbrir();
   el('mk-filtro').value='';
   mk.destaque=dia; mk.rolar=true;
 };
 window.mkIrEmail=async function(id){
-  mk.aba='emails';
+  mk.irDireto=true; mk.aba='emails';
   window.mkAbrir();
   document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList?.toggle('active',b.dataset.aba==='emails'));
   await window.mkEmails.abrirPorId(id).catch(()=>aviso('Não foi possível abrir o e-mail.','err'));
@@ -684,6 +685,13 @@ window.mkAbrir=function(){
     el('mk-filtro').addEventListener('change',e=>{ mk.canal=e.target.value; pintar(); });
     el('mk-modo').addEventListener('change',e=>mudarModo(e.target.value));
     mk.inicio=inicioDe(new Date());
+    /* ao atualizar a página, reabre a aba em que estava (menos quando veio de um atalho do Meu dia) */
+    let guardada=null; try{ guardada=localStorage.getItem('kariaMkAba'); }catch(err){}
+    if(guardada && !mk.irDireto && raiz.querySelector(`button[data-aba="${guardada}"]`)){
+      mk.aba=guardada;
+      if(guardada==='acervo') carregarAcervo().then(()=>{ if(mk.aba==='acervo') pintar(); },()=>{});
+      if(guardada==='metricas') window.mkMetricas().then(h=>{ mk.metricas=h; if(mk.aba==='metricas') pintar(); },()=>{ mk.metricas='<div class="mk-vazio">Não foi possível carregar as métricas.</div>'; if(mk.aba==='metricas') pintar(); });
+    }
   }
   ouvir();
   carregar();

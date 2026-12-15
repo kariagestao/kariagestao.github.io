@@ -2160,6 +2160,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   SB.auth.getSession().then(({data})=>{ if(data.session) showApp(data.session.user); });
 });
 async function logout(){
+  try{ localStorage.removeItem('kariaModulo'); localStorage.removeItem('kariaMkAba'); }catch(e){}
   if(SB) await SB.auth.signOut();
   location.reload();
 }
@@ -2214,9 +2215,14 @@ function showApp(user){
   document.getElementById('karia-fab').style.display = 'flex';
   kariaInitDrag();
   initOlhinho();
+  /* volta para o módulo em que a pessoa estava antes de atualizar a página */
+  let salvo=null; try{ salvo=localStorage.getItem('kariaModulo'); }catch(e){}
+  const volta=m=>{ const ni=document.getElementById('nav-'+m); if(m && m!=='meudia' && ni && ni.style.display!=='none' && document.getElementById('mod-'+m)) switchModule(m); };
+  if(salvo!=='config') volta(salvo);
   SB.from('karia_contatos').select('is_admin').eq('email', user.email).limit(1).then(({data})=>{
     if(data && data[0]?.is_admin){
       document.getElementById('nav-config').style.display = '';
+      if(salvo==='config' && _curMod==='meudia') volta('config');
     }
   });
 }
@@ -2242,6 +2248,7 @@ function switchModule(mod,el){
   if(el) el.classList.add('active');
   else{ const ni=document.getElementById('nav-'+mod); if(ni) ni.classList.add('active'); }
   _curMod=mod;
+  try{ localStorage.setItem('kariaModulo',mod); }catch(e){}  /* ao atualizar a página, volta para este módulo */
   document.getElementById('topBarTitle').textContent=modTitles[mod]?.[0]||mod;
   document.getElementById('topBarSub').textContent=modTitles[mod]?.[1]||'';
   closeSidebar();
@@ -7746,7 +7753,7 @@ async function kariaEnviar(){
 <script src="marketing-metricas.js?v=10"></script>
 <script src="marketing-artigo.js?v=4"></script>
 <script src="ka-site.js?v=1"></script>
-<script src="marketing.js?v=13"></script>
+<script src="marketing.js?v=14"></script>
 <script src="kcontrollers.js?v=4"></script>
 <script src="kcontrollers-materiais.js?v=2"></script>
 <script src="kcontrollers-membros.js?v=3"></script>
