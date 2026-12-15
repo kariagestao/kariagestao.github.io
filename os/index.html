@@ -1425,6 +1425,28 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <tbody id="trat-body"></tbody>
         </table>
       </div>
+
+      <!-- Processos recebidos fora da pasta Distribuições: entram no relatório do dia seguinte e somem depois que ele é enviado -->
+      <div style="background:#f8f6f3;border:.5px solid #e8e4dd;border-radius:6px;padding:12px;margin-top:1.2rem">
+        <div style="font-size:12px;font-weight:600;color:#0D1F2D;margin-bottom:2px">📥 Processos recebidos para cadastro fora das Distribuições</div>
+        <div style="font-size:10px;color:#888;margin-bottom:8px">Registre aqui no dia em que receber. Eles entram sozinhos no relatório do dia seguinte e saem desta lista assim que esse e-mail for enviado.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
+          <div><div style="font-size:9px;color:#888;margin-bottom:3px">Processo *</div>
+            <input type="text" id="cadManProc" placeholder="0000000-00.0000.0.00.0000" style="width:210px;padding:5px 8px;border:.5px solid #ccc;border-radius:4px;font-size:11px;font-family:inherit" onkeydown="if(event.key==='Enter') cadManRegistrar()"></div>
+          <div><div style="font-size:9px;color:#888;margin-bottom:3px">Tipo de Ação</div>
+            <input type="text" id="cadManTipo" placeholder="Ex: Execução" style="width:150px;padding:5px 8px;border:.5px solid #ccc;border-radius:4px;font-size:11px;font-family:inherit" onkeydown="if(event.key==='Enter') cadManRegistrar()"></div>
+          <div><div style="font-size:9px;color:#888;margin-bottom:3px">Grupo</div>
+            <select id="cadManGrupo" style="padding:5px 8px;border:.5px solid #ccc;border-radius:4px;font-size:11px;font-family:inherit">
+              <option value="">Outros Clientes</option><option value="Cooperativa Sicredi Norte SC">SICREDI</option><option value="Altis">ALTIS</option>
+            </select></div>
+          <button class="btn btn-primary btn-sm" onclick="cadManRegistrar()">Registrar</button>
+        </div>
+        <div id="cadManMsg" style="font-size:10px;margin-top:6px;min-height:12px"></div>
+        <div style="overflow-x:auto"><table class="et" style="width:100%;margin-top:4px">
+          <thead><tr><th>Recebido em</th><th>Processo</th><th>Tipo de Ação</th><th>Grupo</th><th>Entra no relatório de</th><th></th></tr></thead>
+          <tbody id="cadMan-body"></tbody>
+        </table></div>
+      </div>
     </div>
 
     <!-- MODO: IMPORTAR E GERAR EMAIL -->
@@ -5245,10 +5267,52 @@ function tratLimpar(){
   tratCache=null;
 }
 
+// ----- Cadastros recebidos fora das Distribuições (registro manual; o servidor apaga após o envio do relatório) -----
+const cadManGrupoNome=g=>g==='Cooperativa Sicredi Norte SC'?'SICREDI':g==='Altis'?'ALTIS':'Outros Clientes';
+function cadManEscape(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+// Dia em que o relatório sai: o dia útil seguinte ao recebimento (sexta/sábado/domingo → segunda)
+function cadManDiaDoRelatorio(dataISO){
+  const d=new Date(dataISO+'T12:00:00'); d.setDate(d.getDate()+1);
+  while([0,6].includes(d.getDay())) d.setDate(d.getDate()+1);
+  return d.toLocaleDateString('pt-BR');
+}
+async function cadManCarregar(){
+  const el=document.getElementById('cadMan-body');
+  if(!el||!SB) return;
+  const {data,error}=await SB.from('os_cadastros_recebidos').select('id,processo,data_envio,grupo,tipo_acao').eq('origem','manual').order('data_envio',{ascending:false}).order('id',{ascending:false});
+  if(error){ el.innerHTML='<tr><td colspan="6" style="padding:8px;color:#8b1a1a;font-size:10px">Não consegui carregar a lista.</td></tr>'; return; }
+  el.innerHTML=data.length?data.map(r=>`<tr>
+    <td>${r.data_envio.split('-').reverse().join('/')}</td><td>${cadManEscape(r.processo)}</td><td>${cadManEscape(r.tipo_acao)||'—'}</td>
+    <td>${cadManGrupoNome(r.grupo)}</td><td>${cadManDiaDoRelatorio(r.data_envio)}</td>
+    <td><button class="del-btn" title="Apagar" onclick="cadManApagar(${Number(r.id)})">×</button></td></tr>`).join('')
+    :'<tr><td colspan="6" style="padding:8px;color:#888;font-size:10px">Nada registrado no momento.</td></tr>';
+}
+async function cadManRegistrar(){
+  const msg=document.getElementById('cadManMsg');
+  const proc=document.getElementById('cadManProc').value.trim();
+  if(!proc){ msg.style.color='#8b1a1a'; msg.textContent='Digite o número do processo.'; return; }
+  const hoje=new Date().toLocaleDateString('en-CA');
+  const {data:ja}=await SB.from('os_cadastros_recebidos').select('id').eq('processo',proc).eq('data_envio',hoje).limit(1);
+  if(ja&&ja.length){ msg.style.color='#8b1a1a'; msg.textContent='Esse processo já está registrado hoje.'; return; }
+  const {error}=await SB.from('os_cadastros_recebidos').insert({processo:proc,data_envio:hoje,grupo:document.getElementById('cadManGrupo').value,
+    tipo_acao:document.getElementById('cadManTipo').value.trim(),origem:'manual',criado_por:(typeof currentUser!=='undefined'&&currentUser&&currentUser.email)||''});
+  if(error){ msg.style.color='#8b1a1a'; msg.textContent=error.code==='23505'?'Esse processo já consta nos recebidos (manual ou pela pasta Distribuições).':'Não consegui registrar ('+error.message+').'; return; }
+  document.getElementById('cadManProc').value=''; document.getElementById('cadManTipo').value='';
+  msg.style.color='#1a5c3a'; msg.textContent='✓ Registrado. Entra no relatório de '+cadManDiaDoRelatorio(hoje)+'.';
+  cadManCarregar();
+}
+async function cadManApagar(id){
+  if(!confirm('Apagar este registro?')) return;
+  const {error}=await SB.from('os_cadastros_recebidos').delete().eq('id',id).eq('origem','manual');
+  if(error){ showToast('Não consegui apagar.','err'); return; }
+  cadManCarregar();
+}
+
 async function tratCarregar(){
   const el=document.getElementById('trat-body');
   const cont=document.getElementById('tratContagem');
   if(!el||!SB) return;
+  cadManCarregar();
 
   const datEl=document.getElementById('tratData');
   if(!datEl.value) datEl.value=new Date().toLocaleDateString('en-CA');
@@ -6142,12 +6206,12 @@ async function pubCarregarCadastros(){
   const iso=d=>d.toLocaleDateString('en-CA');
   const fim=new Date(hoje); fim.setDate(fim.getDate()-1);
   const ini=new Date(hoje); ini.setDate(ini.getDate()-(hoje.getDay()===1?3:1));
-  const {data,error}=await SB.from('os_cadastros_recebidos').select('processo,data_envio,grupo').gte('data_envio',iso(ini)).lte('data_envio',iso(fim)).order('data_envio').order('processo');
+  const {data,error}=await SB.from('os_cadastros_recebidos').select('processo,data_envio,grupo,tipo_acao').gte('data_envio',iso(ini)).lte('data_envio',iso(fim)).order('data_envio').order('processo');
   if(error||!data) return 0;
   let n=0;
   for(const r of data){
     if(pubCad.some(c=>c.proc===r.processo)) continue;
-    pubCad.push({data:r.data_envio.split('-').reverse().join('/'),proc:r.processo,tipo:'',grupo:r.grupo||'',auto:true});
+    pubCad.push({data:r.data_envio.split('-').reverse().join('/'),proc:r.processo,tipo:r.tipo_acao||'',grupo:r.grupo||'',auto:true});
     n++;
   }
   return n;
