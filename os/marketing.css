@@ -202,3 +202,11 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 #em-modal .em-news-lista .em-quem{display:block;padding:3px 0}
 #em-modal #em-sugestoes{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
 #em-modal #em-sugestoes .btn{text-align:left}
+
+/* resultado do envio */
+#em-modal .em-res{margin:14px 0 0;padding:12px 14px;border:1px solid #E6E1DA;border-radius:8px;background:#F8F6F3}
+#em-modal .em-res h5{margin:12px 0 4px;font-size:13px}
+#em-modal .em-res ul{margin:0;padding-left:18px;font-size:13px}
+#em-modal .em-res-num{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+#em-modal .em-res-num span{display:flex;flex-direction:column;min-width:78px;padding:8px 10px;background:#fff;border-radius:6px;font-size:12px;text-align:center}
+#em-modal .em-res-num b{font-size:20px;color:#B87333}

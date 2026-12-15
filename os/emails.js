@@ -88,6 +88,7 @@ function abrir(id){
           <label>Outros e-mails <small>separe por vírgula</small><input class="form-control" id="em-extras" value="${escH(extras.join(', '))}"></label>
         </fieldset>`}
         ${falhas.length?`<div class="mk-aviso">Não chegou a: ${escH(falhas.map(f=>f.email).join(', '))}</div>`:''}
+        ${e.id&&['enviado','enviando','falhou'].includes(e.status)?'<div id="em-resultado" class="em-res">Carregando resultado…</div>':''}
       </div>
       <div><iframe id="em-previa" title="Como o e-mail vai chegar" sandbox=""></iframe></div>
     </div>
@@ -101,6 +102,42 @@ function abrir(id){
   modal.classList.add('open');
   if(news) pintaNews();
   previa();
+  if(el('em-resultado')) resultado(e);
+}
+
+/* ---------- resultado do envio (eventos do Resend + quem saiu) ---------- */
+async function resultado(e){
+  const alvo=el('em-resultado'); if(!alvo) return;
+  const emails=(e.destinatarios||[]).map(d=>d.email);
+  const [ev,sai]=await Promise.all([
+    SB.from('karia_emails_eventos').select('para,tipo,link,motivo,ocorrido_em').eq('email_id',e.id).order('ocorrido_em').limit(5000),
+    e.html_modelo&&emails.length?SB.from('karia_newsletter_inscritos').select('email,descadastrada_em').not('descadastrada_em','is',null).in('email',emails):Promise.resolve({data:[]})
+  ]);
+  if(!alvo.isConnected||em.aberto?.id!==e.id) return;
+  if(ev.error){ alvo.innerHTML='<small>Não consegui ler o resultado agora.</small>'; return; }
+  const nome=mail=>{ const d=(e.destinatarios||[]).find(x=>x.email===mail); return d?.nome?`${escH(d.nome)} <small>${escH(mail)}</small>`:escH(mail); };
+  const por=t=>[...new Map(ev.data.filter(x=>x.tipo===t).map(x=>[x.para,x])).values()];
+  const entregues=por('delivered'), recusados=[...new Map([...por('bounced'),...por('failed'),...por('suppressed')].map(x=>[x.para,x])).values()],
+    spam=por('complained'), cliques=ev.data.filter(x=>x.tipo==='clicked'), pessoasClique=[...new Set(cliques.map(x=>x.para))],
+    atrasados=por('delivery_delayed').filter(x=>!entregues.some(y=>y.para===x.para)&&!recusados.some(y=>y.para===x.para));
+  const enviados=(e.resultado?.enviados||[]).length, puladas=(e.resultado?.puladas||[]).length;
+  const saidas=sai.data||[];
+  const porLink={}; cliques.forEach(c=>{ (porLink[c.link||'(sem link)']=porLink[c.link||'(sem link)']||new Set()).add(c.para); });
+  const lista=(itens,fn)=>itens.length?`<ul>${itens.map(i=>`<li>${fn(i)}</li>`).join('')}</ul>`:'';
+  const semEventos=!ev.data.length;
+  alvo.innerHTML=`<h4 class="em-titulo">Resultado do envio</h4>
+    <div class="em-res-num">
+      <span><b>${enviados}</b>enviados</span><span><b>${entregues.length}</b>entregues</span><span><b>${recusados.length}</b>não chegaram</span>
+      <span><b>${pessoasClique.length}</b>clicaram</span><span><b>${saidas.length}</b>pediram para sair</span>${spam.length?`<span><b>${spam.length}</b>marcaram spam</span>`:''}
+    </div>
+    ${semEventos?'<small>Os avisos de entrega e de clique chegam em poucos minutos; este envio pode ter saído antes do acompanhamento ser ligado.</small>':''}
+    ${recusados.length?`<h5>Não chegaram</h5>${lista(recusados,x=>`${nome(x.para)}${x.motivo?' — '+escH(x.motivo):''}`)}`:''}
+    ${atrasados.length?`<h5>Ainda sem confirmação de entrega</h5>${lista(atrasados,x=>nome(x.para))}`:''}
+    ${spam.length?`<h5>Marcaram como spam</h5>${lista(spam,x=>nome(x.para))}`:''}
+    ${saidas.length?`<h5>Pediram para sair</h5>${lista(saidas,x=>`${nome(x.email)} <small>${br(String(x.descadastrada_em).slice(0,10))}</small>`)}`:''}
+    ${puladas?`<small>${puladas} ${puladas>1?'pessoas já tinham saído e foram puladas':'pessoa já tinha saído e foi pulada'} no envio.</small>`:''}
+    ${pessoasClique.length?`<h5>Cliques por link</h5>${lista(Object.entries(porLink),([l,s])=>`${escH(l)} — <b>${s.size}</b> ${s.size>1?'pessoas':'pessoa'}`)}<h5>Quem clicou</h5>${lista(pessoasClique,p=>`${nome(p)} <small>${cliques.filter(c=>c.para===p).length}x</small>`)}
+      <small>Programas de segurança de alguns escritórios abrem os links sozinhos. Um clique é sinal de interesse, não prova.</small>`:''}`;
 }
 
 /* ---------- newsletter: quem recebe ---------- */
