@@ -5565,6 +5565,25 @@ function pubLoadAgenda(e){
     return;
   }
   const isExcel=/\.(xlsx|xls)$/i.test(file.name);
+  if(isExcel&&window.lerAgendaPlanilha){
+    // Modelo novo da Agenda da Controladoria (traz o prazo lançado e a data fatal): lido por agenda-planilha.js
+    const msg=document.getElementById('pubLoadMsg');
+    window.lerAgendaPlanilha(file).then(r=>{
+      if(!r){ pubLoadAgendaExcelAntigo(file); return; }
+      pubCSVData=r.csv;
+      if(r.dia) document.getElementById('pubDate').value=r.dia;
+      document.getElementById('card-agenda-ctrl').classList.add('loaded');
+      document.getElementById('cc-agenda-ctrl').textContent='Excel · '+r.total+' tarefa(s)';
+      pubCheckReady();
+      if(r.avisos&&r.avisos.length){ msg.style.color='#7a5a00'; msg.textContent='⚠ Conferir os prazos: '+r.avisos.join('; '); }
+    }).catch(err=>{ msg.style.color='#8b1a1a'; msg.textContent='Não consegui ler o Excel ('+err.message+').'; });
+    return;
+  }
+  pubLoadAgendaExcelAntigo(file);
+}
+
+function pubLoadAgendaExcelAntigo(file){
+  const isExcel=/\.(xlsx|xls)$/i.test(file.name);
   const reader=new FileReader();
   reader.onload=ev=>{
     if(isExcel){
@@ -5608,7 +5627,10 @@ function pubCheckReady(){
   document.getElementById('btnPubProc').disabled=!ok;
   if(ok){
     const temExcel=!!pubExcelData;
-    document.getElementById('pubLoadMsg').textContent=temExcel
+    const comPrazos=/Prazos \(dias\)/.test(pubCSVData.split('\n')[0]);
+    document.getElementById('pubLoadMsg').textContent=comPrazos
+      ?'✓ Agenda com os prazos lançados carregada. O prazo (em dias) vem dela; o que você tratou no sistema entra nas observações.'
+      :temExcel
       ?'✓ CSV e Excel carregados. Prazos serão cruzados automaticamente.'
       :'✓ CSV carregado. Prazos podem ser preenchidos manualmente na revisão.';
     document.getElementById('pubLoadMsg').style.color='#1a5c3a';
@@ -5732,6 +5754,9 @@ function pubParseCSV(){
   const _iTram1=hiC('Numero da Tramitacao'); const _iTram2=hiC('Numero da Tramitação');
   const iTram   = _iTram1>=0?_iTram1:_iTram2;
   const iGrupo  = hiC('Grupo de Trabalho');
+  // Modelo novo da Agenda da Controladoria (agenda-planilha.js): prazos lançados e quantos dias cada um tem
+  const iPzTar  = hi('Prazos (tarefa)');
+  const iPzDias = hi('Prazos (dias)');
 
   const result=[];
   for(let i=1;i<lines.length;i++){
@@ -5752,7 +5777,10 @@ function pubParseCSV(){
     const tramId  = iTram>=0?vl(c[iTram]):'';
     const grupo   = iGrupo>=0?vl(c[iGrupo]):'';
     if(status.toLowerCase().includes('erro')) continue;
-    result.push({sigla,sit,status,justif,d2,proc:procExib,tipoAcao,parteAdv,parte,tramId,grupo});
+    const pzTar=iPzTar>=0?vl(c[iPzTar]).split('|').map(s=>s.trim()).filter(Boolean):[];
+    const pzDias=iPzDias>=0?vl(c[iPzDias]).split('|').map(s=>s.trim()):[];
+    const prazosPlan=pzTar.map((tarefa,k)=>({tarefa,dias:/^\d+$/.test(pzDias[k]||'')?Number(pzDias[k]):null}));
+    result.push({sigla,sit,status,justif,d2,proc:procExib,tipoAcao,parteAdv,parte,tramId,grupo,prazosPlan});
   }
   return result;
 }
@@ -5836,7 +5864,27 @@ async function pubProcessar(){
         }
       } else {
         // Concluído — gerar uma linha por prazo registrado
-        if(tratArr.length===0){
+        const tratPendente=tratArr.some(t=>/pendente/i.test((t.obs||'').replace(/\[PJ:[^\]]*\]\s*/,'').split(' | ')[0]));
+        if(r.prazosPlan&&r.prazosPlan.length&&!tratPendente){
+          // Planilha nova: o prazo vem dela (um por tarefa lançada, em dias). A tratativa manual do mesmo ID de tramitação
+          // entra com a observação especial e, se tiver outro prazo, o aviso fica na dica do campo.
+          const obsTrat=[...new Set(tratArr.map(t=>(t.obs||'').replace(/\[PJ:[^\]]*\]\s*/,'').split(' | ').slice(1).join(' | ').trim()).filter(Boolean))].join(' | ');
+          const prazoTrat=tratArr.map(t=>(t.obs||'').replace(/\[PJ:[^\]]*\]\s*/,'').split(' | ')[0].trim()).find(p=>p&&!/sem prazo/i.test(p))||'';
+          const tratado=tratArr[0]||{};
+          r.prazosPlan.forEach((pz,k)=>{
+            pubConcl.push({
+              d2:r.d2, proc:r.proc||'', tramId:r.tramId||'',
+              parte:r.parte||tratado.parte||tratado.responsavel||'',
+              parteAdv:r.parteAdv||tratado.parte_adv||'',
+              tipoAcao:r.tipoAcao||tratado.tipo_acao||'',
+              grupo:r.grupo||tratado.grupo||'',
+              situacao:'Concluído',
+              prazo:pz.dias!=null?pz.dias+' dias':'conferir',
+              obs:k===0?obsTrat:'',
+              _semTrat:false, _tarefa:pz.tarefa, _tratPrazo:prazoTrat
+            });
+          });
+        } else if(tratArr.length===0){
           // Nenhuma tratativa registrada
           pubConcl.push({
             d2:r.d2, proc:r.proc||'', tramId:r.tramId||'',
@@ -5955,7 +6003,7 @@ function pubRenderStep2(){
         <td><input value="${r.parte||''}" onchange="pubConcl[${i}].parte=this.value" style="min-width:110px"></td>
         <td><input value="${r.parteAdv}" onchange="pubConcl[${i}].parteAdv=this.value" style="min-width:130px"></td>
         <td><input value="${r.tipoAcao}" onchange="pubConcl[${i}].tipoAcao=this.value" style="min-width:110px"></td>
-        <td><input value="${r.prazo}" onchange="pubConcl[${i}].prazo=this.value" placeholder="Ex: 30 dias" style="min-width:90px;${isPend?'color:#e65100;font-weight:600':''}"></td>
+        <td><input value="${r.prazo}" onchange="pubConcl[${i}].prazo=this.value" placeholder="Ex: 30 dias" title="${(r._tarefa?'Prazo lançado: '+r._tarefa:'').replace(/"/g,'&quot;')}${r._tratPrazo&&r._tratPrazo!==r.prazo?' · Na tratativa estava: '+r._tratPrazo:''}" style="min-width:90px;${isPend?'color:#e65100;font-weight:600':''}${r._tratPrazo&&r._tratPrazo!==r.prazo?';border-color:#e6a817':''}"></td>
         <td><input value="${r.obs}" onchange="pubConcl[${i}].obs=this.value" style="min-width:130px;font-style:italic"></td>
         <td><button class="del-btn" onclick="pubConcl.splice(${i},1);pubRenderStep2()">×</button></td>
       </tr>`;
@@ -7834,8 +7882,9 @@ async function kariaEnviar(){
 <script src="kcontrollers-membros.js?v=3"></script>
 <script src="roteiro.js"></script>
 <script src="pdf-cpj.js?v=3"></script>
+<script src="agenda-planilha.js?v=1"></script>
 <script src="enviar-agenda.js?v=3"></script>
-<script src="agendas-robo.js?v=2"></script>
+<script src="agendas-robo.js?v=3"></script>
 <script src="conferencia.js?v=4"></script>
 </body>
 </html>

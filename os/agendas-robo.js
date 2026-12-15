@@ -127,8 +127,16 @@
       } else if (l.situacao === 'anexo' && l.arquivo) {
         const arq = await SB.storage.from('agendas-cpj').download(l.arquivo);
         if (arq.error) throw arq.error;
-        const r = await lerAgendaControladoria(new File([arq.data], 'Agenda da Controladoria ' + dia + '.pdf', { type: 'application/pdf' }));
+        let r;
+        if (/\.(xlsx|xls)$/i.test(l.arquivo)) {
+          // Excel (modelo novo, com o prazo lançado de cada publicação)
+          r = await lerAgendaPlanilha(await arq.data.arrayBuffer());
+          if (!r) throw new Error('o Excel não está no modelo esperado (faltam as colunas Tarefa Principal e CALC_SQL05)');
+        } else {
+          r = await lerAgendaControladoria(new File([arq.data], 'Agenda da Controladoria ' + dia + '.pdf', { type: 'application/pdf' }));
+        }
         csv = r.csv; diaRef = r.dia || diaAnteriorUtil(); quantas = r.total;
+        if (r.avisos && r.avisos.length) setTimeout(() => msgPub('⚠ Conferir os prazos: ' + r.avisos.join('; '), '#7a5a00'), 0);
       } else {
         msgPub('A Agenda da Controladoria chegou com problema. Confira o e-mail e importe o arquivo pelo cartão abaixo.', '#8b1a1a');
         return;
