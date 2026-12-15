@@ -1938,8 +1938,8 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
     <div id="cnt-bloco-forn" style="display:none">
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">CNPJ</label>
-          <input class="form-control" type="text" id="cnt-cnpj-forn" placeholder="00.000.000/0001-00" oninput="maskCNPJ(this)" maxlength="18">
+          <label class="form-label" id="cnt-doc-forn-label">CNPJ</label>
+          <input class="form-control" type="text" id="cnt-cnpj-forn" placeholder="00.000.000/0001-00" oninput="maskDocForn(this)" maxlength="18">
         </div>
         <div class="form-group">
           <label class="form-label">Site</label>
@@ -3308,6 +3308,11 @@ function maskCNPJ(el){
   v=v.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2}\.\d{3})(\d)/,'$1.$2').replace(/^(\d{2}\.\d{3}\.\d{3})(\d)/,'$1/$2').replace(/^(\d{2}\.\d{3}\.\d{3}\/\d{4})(\d)/,'$1-$2');
   el.value=v;
 }
+// Fornecedor aceita CPF (até 11 dígitos) ou CNPJ; os demais tipos, só CNPJ.
+function maskDocForn(el){
+  const forn=document.getElementById('cnt-categoria').value==='Fornecedor';
+  (forn && el.value.replace(/\D/g,'').length<=11 ? maskCPF : maskCNPJ)(el);
+}
 function maskCEP(el){
   let v=el.value.replace(/\D/g,'').slice(0,8);
   if(v.length>5) v=v.replace(/^(\d{5})(\d)/,'$1-$2');
@@ -3345,6 +3350,8 @@ function cntAjustarCampos(){
   document.getElementById('cnt-bloco-origem').style.display=isLeadCli?'':'none';
   document.getElementById('cnt-bloco-colab').style.display=isColab?'':'none';
   document.getElementById('cnt-bloco-forn').style.display=isForn?'':'none';
+  document.getElementById('cnt-doc-forn-label').textContent=tipo==='Fornecedor'?'CPF ou CNPJ':'CNPJ';
+  document.getElementById('cnt-cnpj-forn').placeholder=tipo==='Fornecedor'?'CPF ou CNPJ':'00.000.000/0001-00';
   document.getElementById('cnt-bloco-sistema').style.display=isColab?'flex':'none';
 
   if(isColab){
@@ -3477,7 +3484,7 @@ function cntOpenModal(id){
   document.getElementById('cnt-cidade').value=r?.cidade||'';
   document.getElementById('cnt-uf').value=r?.uf||'';
   // campos fornecedor
-  document.getElementById('cnt-cnpj-forn').value=r?.cnpj||'';
+  document.getElementById('cnt-cnpj-forn').value=r?.cnpj||(r?.categoria==='Fornecedor'?r?.cpf:'')||'';
   document.getElementById('cnt-site').value=r?.site||'';
   document.getElementById('cnt-del-btn').style.display=r?'inline-block':'none';
   cntAjustarCampos();
@@ -3510,12 +3517,16 @@ async function cntSave(){
   if(['Colaborador PJ','Fornecedor','Cliente','Ex-cliente','Parceiro'].includes(tipo)){
     const cnpjEl=tipo==='Colaborador PJ'?'cnt-cnpj-colab':'cnt-cnpj-forn';
     const cnpj=document.getElementById(cnpjEl).value.replace(/\D/g,'');
-    if(cnpj.length!==14){ showToast('CNPJ obrigatório para '+tipo,'err'); return; }
+    if(tipo==='Fornecedor'){
+      if(cnpj.length!==11 && cnpj.length!==14){ showToast('CPF ou CNPJ obrigatório para Fornecedor','err'); return; }
+    } else if(cnpj.length!==14){ showToast('CNPJ obrigatório para '+tipo,'err'); return; }
   }
+  const docForn=document.getElementById('cnt-cnpj-forn').value;
+  const fornPF=tipo==='Fornecedor' && docForn.replace(/\D/g,'').length===11;
   // verificação de duplicidade
   if(!_cntEditing){
-    const cpfVal=document.getElementById('cnt-cpf').value.replace(/\D/g,'');
-    const cnpjVal=(document.getElementById('cnt-cnpj-colab').value||document.getElementById('cnt-cnpj-forn').value).replace(/\D/g,'');
+    const cpfVal=(fornPF?docForn:document.getElementById('cnt-cpf').value).replace(/\D/g,'');
+    const cnpjVal=(document.getElementById('cnt-cnpj-colab').value||(fornPF?'':docForn)).replace(/\D/g,'');
     const dupes=cntData.filter(r=>{
       if(normalize(r.nome)===normalize(nome)) return true;
       if(cpfVal && r.cpf && r.cpf.replace(/\D/g,'')===cpfVal) return true;
@@ -3538,9 +3549,9 @@ async function cntSave(){
     is_usuario:document.getElementById('cnt-is-usuario').checked,
     pode_ser_responsavel:document.getElementById('cnt-pode-responsavel').checked,
     is_admin:document.getElementById('cnt-is-admin').checked,
-    cpf: isColab&&tipo==='Colaborador CLT'?document.getElementById('cnt-cpf').value:null,
-    cnpj: isColab&&tipo==='Colaborador PJ'?document.getElementById('cnt-cnpj-colab').value
-         :isForn?document.getElementById('cnt-cnpj-forn').value:null,
+    cpf: tipo==='Colaborador CLT'?document.getElementById('cnt-cpf').value:fornPF?docForn:null,
+    cnpj: tipo==='Colaborador PJ'?document.getElementById('cnt-cnpj-colab').value
+         :isForn&&!fornPF?docForn:null,
     data_nascimento: isColab?document.getElementById('cnt-nascimento').value||null:null,
     razao_social: isColab?document.getElementById('cnt-razao-social').value:null,
     acesso_modulos: document.getElementById('cnt-is-usuario').checked
