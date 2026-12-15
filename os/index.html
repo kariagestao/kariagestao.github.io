@@ -1830,6 +1830,16 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       </div>
     </div>
 
+    <!-- E-mails e temas -->
+    <div class="form-group" id="cnt-emails-wrap" style="border:1px solid #E5E0D8;border-radius:8px;padding:10px 12px;margin-bottom:12px">
+      <label class="form-label" style="margin-bottom:2px">E-mails e temas que cada um recebe</label>
+      <small style="color:#777;display:block;margin-bottom:8px">Conteúdos: newsletter e institucionais. Avisos: recesso e funcionamento. Desmarque todos no principal se ele não deve receber nada (ex.: e-mail recusado).</small>
+      <div style="font-size:13px;margin-bottom:6px"><strong>E-mail principal</strong> recebe:
+        <span id="cnt-temas-principal"></span></div>
+      <div id="cnt-emails-lista"></div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cntExtraAdd()">+ Adicionar outro e-mail</button>
+    </div>
+
     <!-- Lead / Cliente -->
     <div id="cnt-bloco-origem" style="display:none">
       <div class="form-row">
@@ -3362,9 +3372,56 @@ function cntRender(){
     </tr>`).join('')
   :'<tr><td colspan="6" style="text-align:center;color:#888;padding:32px">Nenhuma pessoa encontrada.</td></tr>';
 }
+/* --- e-mails adicionais e temas (karia_contatos_emails) --- */
+const CNT_TEMAS=[['conteudos','Conteúdos'],['avisos','Avisos'],['cobranca','Cobrança'],['contrato','Contrato']];
+let _cntExtras=[], _cntPrincipalTemas=CNT_TEMAS.map(t=>t[0]);
+function cntTemasHtml(sel,onchange){
+  return CNT_TEMAS.map(([k,n])=>`<label style="margin-right:10px;white-space:nowrap"><input type="checkbox" ${sel.includes(k)?'checked':''} onchange="${onchange(k)}"> ${n}</label>`).join('');
+}
+function cntEmailsPintar(){
+  const p=document.getElementById('cnt-temas-principal');
+  if(p) p.innerHTML=cntTemasHtml(_cntPrincipalTemas,k=>`cntPrincipalTema('${k}',this.checked)`);
+  const l=document.getElementById('cnt-emails-lista');
+  if(l) l.innerHTML=_cntExtras.map((x,i)=>`<div style="border-top:1px dashed #E5E0D8;padding:8px 0;font-size:13px">
+    <div style="display:flex;gap:6px;margin-bottom:4px">
+      <input class="form-control" type="email" placeholder="e-mail" value="${escH(x.email)}" oninput="_cntExtras[${i}].email=this.value.trim().toLowerCase()" style="flex:2">
+      <input class="form-control" placeholder="nome (opcional)" value="${escH(x.nome||'')}" oninput="_cntExtras[${i}].nome=this.value" style="flex:1">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cntExtraDel(${i})" title="Remover">✕</button>
+    </div>
+    <div>${cntTemasHtml(x.temas,k=>`cntExtraTema(${i},'${k}',this.checked)`)}</div></div>`).join('');
+}
+function cntPrincipalTema(k,on){ _cntPrincipalTemas=on?[...new Set([..._cntPrincipalTemas,k])]:_cntPrincipalTemas.filter(x=>x!==k); }
+function cntExtraTema(i,k,on){ const t=_cntExtras[i].temas; _cntExtras[i].temas=on?[...new Set([...t,k])]:t.filter(x=>x!==k); }
+function cntExtraAdd(){ _cntExtras.push({email:'',nome:'',temas:['conteudos','avisos']}); cntEmailsPintar(); }
+function cntExtraDel(i){ _cntExtras.splice(i,1); cntEmailsPintar(); }
+async function cntExtrasCarregar(id){
+  _cntExtras=[];
+  if(id){
+    const {data}=await SB.from('karia_contatos_emails').select('email,nome,temas').eq('contato_id',id).order('created_at');
+    _cntExtras=(data||[]).map(x=>({email:x.email,nome:x.nome||'',temas:x.temas||[]}));
+  }
+  cntEmailsPintar();
+}
+async function cntExtrasSalvar(id){
+  const lista=_cntExtras.filter(x=>x.email);
+  const ruim=lista.find(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email));
+  if(ruim) throw new Error('E-mail adicional inválido: '+ruim.email);
+  const {data:atuais,error:e0}=await SB.from('karia_contatos_emails').select('email').eq('contato_id',id);
+  if(e0) throw e0;
+  const manter=new Set(lista.map(x=>x.email));
+  const fora=(atuais||[]).map(x=>x.email).filter(e=>!manter.has(e));
+  if(fora.length){ const {error}=await SB.from('karia_contatos_emails').delete().eq('contato_id',id).in('email',fora); if(error) throw error; }
+  if(lista.length){
+    const {error}=await SB.from('karia_contatos_emails').upsert(lista.map(x=>({contato_id:id,email:x.email,nome:x.nome||null,temas:x.temas})),{onConflict:'contato_id,email'});
+    if(error) throw error;
+  }
+}
+
 function cntOpenModal(id){
   _cntEditing=id||null;
   const r=id?cntData.find(x=>x.id===id):null;
+  _cntPrincipalTemas=[...(r?.email_temas||CNT_TEMAS.map(t=>t[0]))];
+  cntExtrasCarregar(id||null);
   document.getElementById('cnt-modal-title').textContent=r?'Editar Pessoa':'Nova Pessoa';
   document.getElementById('cnt-nome').value=r?.nome||'';
   document.getElementById('cnt-empresa').value=r?.empresa||'';
@@ -3454,7 +3511,7 @@ async function cntSave(){
     nome, empresa:document.getElementById('cnt-empresa').value,
     cargo:document.getElementById('cnt-cargo').value,
     categoria:tipo, whatsapp:document.getElementById('cnt-whatsapp').value,
-    email, origem:document.getElementById('cnt-origem').value,
+    email, email_temas:_cntPrincipalTemas, origem:document.getElementById('cnt-origem').value,
     obs:document.getElementById('cnt-obs').value,
     is_usuario:document.getElementById('cnt-is-usuario').checked,
     pode_ser_responsavel:document.getElementById('cnt-pode-responsavel').checked,
@@ -3499,6 +3556,7 @@ async function cntSave(){
       if(error) throw error;
       _cntEditing=data.id;
     }
+    await cntExtrasSalvar(_cntEditing);
     cntCloseModal();
     await cntLoad();
     showToast('Pessoa salva!');
@@ -7764,7 +7822,7 @@ async function kariaEnviar(){
 <script src="calendario.js?v=1"></script>
 <script src="followups.js?v=3"></script>
 <script src="meu-dia.js?v=12"></script>
-<script src="emails.js?v=5"></script>
+<script src="emails.js?v=6"></script>
 <script src="nutricao.js?v=1"></script>
 <script src="marketing-metricas.js?v=10"></script>
 <script src="marketing-artigo.js?v=4"></script>

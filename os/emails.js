@@ -13,18 +13,38 @@ const el=id=>document.getElementById(id);
 const paraRevisar=e=>e.status==='falhou'||(e.status==='rascunho'&&dias(e.enviar_em)<=e.revisar_dias);
 
 async function carregar(){
-  const [e,c,p]=await Promise.all([
+  const [e,c,p,x]=await Promise.all([
     SB.from('karia_emails').select('*').order('enviar_em').limit(500),
-    SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(nome,email)').eq('status','Ativo'),
-    SB.from('karia_contatos').select('nome,empresa,email').not('email','is',null).order('nome').limit(1000)
+    SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(id,nome,email,email_temas)').eq('status','Ativo'),
+    SB.from('karia_contatos').select('id,nome,empresa,email,email_temas').order('nome').limit(1000),
+    SB.from('karia_contatos_emails').select('contato_id,email,nome,temas')
   ]);
   if(e.error) throw e.error;
   em.lista=e.data||[];
-  em.contatos=(p.data||[]).map(x=>({email:(x.email||'').trim().toLowerCase(),nome:x.nome||'',empresa:x.empresa||''})).filter(x=>x.email);
-  const vistos=new Set();
-  em.clientes=(c.data||[]).map(x=>({email:(x.contato?.email||x.email||'').trim().toLowerCase(),nome:x.contato?.nome||'',empresa:x.razao_social||''}))
-    .filter(x=>x.email&&!vistos.has(x.email)&&vistos.add(x.email));
+  /* e-mails adicionais de cada contato (pessoas do escritório) */
+  em.extras={};
+  (x.data||[]).forEach(r=>{ (em.extras[r.contato_id]=em.extras[r.contato_id]||[]).push({email:(r.email||'').trim().toLowerCase(),nome:r.nome||'',temas:r.temas||[]}); });
+  /* busca no cadastro: o principal (se recebe algo) e todos os adicionais */
+  em.contatos=[];
+  (p.data||[]).forEach(ct=>{
+    const emp=ct.empresa||'', pe=(ct.email||'').trim().toLowerCase();
+    if(pe&&(ct.email_temas||['x']).length) em.contatos.push({email:pe,nome:ct.nome||'',empresa:emp});
+    (em.extras[ct.id]||[]).forEach(r=>em.contatos.push({email:r.email,nome:r.nome||ct.nome||'',empresa:emp}));
+  });
+  em.clientesBase=(c.data||[]);
   em.semClientes=!!c.error;
+}
+/* clientes ativos que recebem o tema ("avisos" ou "conteudos"): principal (se não foi desligado) + adicionais com o tema */
+function clientesPara(tema){
+  const vistos=new Set(), out=[];
+  const poe=(email,nome,empresa)=>{ email=(email||'').trim().toLowerCase(); if(email&&!vistos.has(email)){ vistos.add(email); out.push({email,nome:nome||'',empresa:empresa||''}); } };
+  em.clientesBase.forEach(b=>{
+    const ct=b.contato||{};
+    const pe=ct.email||b.email, temas=ct.id?(ct.email_temas||['conteudos','avisos','cobranca','contrato']):['conteudos','avisos','cobranca','contrato'];
+    if(pe&&temas.includes(tema)) poe(pe,ct.nome,b.razao_social);
+    ((ct.id&&em.extras[ct.id])||[]).filter(r=>r.temas.includes(tema)).forEach(r=>poe(r.email,r.nome||ct.nome,b.razao_social));
+  });
+  return out;
 }
 
 /* ---------- lista ---------- */
@@ -52,6 +72,10 @@ async function mostrar(alvo){
   catch(err){ console.error('[E-MAILS]',err); alvo.innerHTML='<div class="mk-vazio">Não foi possível carregar os e-mails. Tente de novo.</div>'; }
 }
 
+function listaClientes(marcado){
+  return em.clientes.length?em.clientes.map(c=>`<label class="em-quem"><input type="checkbox" value="${escH(c.email)}" ${marcado(c)?'checked':''}> ${escH(c.nome||c.empresa)} <small>${escH(c.email)}</small></label>`).join(''):`<small>${em.semClientes?'Não consegui ler os clientes.':'Nenhum cliente ativo com e-mail para este tipo.'}</small>`;
+}
+
 /* ---------- um e-mail ---------- */
 const modal=document.createElement('div');
 modal.className='modal-overlay'; modal.id='em-modal';
@@ -60,6 +84,7 @@ document.body.appendChild(modal);
 function abrir(id){
   em.aberto=id?em.lista.find(x=>x.id===id):{assunto:'',titulo:'',texto:'Prezado Cliente,\n\n',tipo:'aviso',enviar_em:hojeIso(),status:'rascunho',destinatarios:[]};
   const e=em.aberto; if(!e) return;
+  em.clientes=clientesPara(e.tipo==='conteudo'?'conteudos':'avisos');
   const editavel=['rascunho','falhou','cancelado'].includes(e.status), trava=editavel?'':'disabled';
   /* rascunho sem escolha salva: todos os clientes ativos */
   const salvos=e.destinatarios||[];
@@ -85,7 +110,7 @@ function abrir(id){
         <label>Título na arte<input class="form-control" id="em-tit" maxlength="100" value="${escH(e.titulo)}" ${travaNews}></label>
         <label>Texto <small>${news?'Newsletter com arte própria: este é só o texto simples, para quem não vê imagens':'{nome} vira o primeiro nome de quem recebe'}</small><textarea class="form-control" id="em-texto" rows="${news?6:11}" maxlength="5000" ${travaNews}>${escH(e.texto)}</textarea></label>
         ${news?quemNews:`<fieldset ${trava}><legend>Quem recebe (clientes ativos)</legend>
-          ${em.clientes.length?em.clientes.map(c=>`<label class="em-quem"><input type="checkbox" value="${escH(c.email)}" ${marcado(c)?'checked':''}> ${escH(c.nome||c.empresa)} <small>${escH(c.email)}</small></label>`).join(''):`<small>${em.semClientes?'Não consegui ler os clientes.':'Nenhum cliente ativo com e-mail.'}</small>`}
+          <div id="em-clientes-lista">${listaClientes(marcado)}</div>
           <label>Outros e-mails <small>separe por vírgula</small><input class="form-control" id="em-extras" value="${escH(extras.join(', '))}"></label>
         </fieldset>`}
         ${falhas.length?`<div class="mk-aviso">Não chegou a: ${escH(falhas.map(f=>f.email).join(', '))}</div>`:''}
@@ -256,6 +281,13 @@ modal.addEventListener('change',ev=>{
   if(ev.target.id!=='em-tipo') return;
   const t=el('em-texto');
   t.value=ev.target.value==='conteudo'?t.value.replace(/^Prezado Cliente,/,'Olá, {nome}.'):t.value.replace(/^Olá, \{nome\}\./,'Prezado Cliente,');
+  /* a lista de quem recebe depende do tema (avisos x conteúdos): refaz, mantendo o que foi desmarcado */
+  const lista=el('em-clientes-lista');
+  if(lista){
+    const desmarcados=new Set([...lista.querySelectorAll('input:not(:checked)')].map(i=>i.value));
+    em.clientes=clientesPara(ev.target.value==='conteudo'?'conteudos':'avisos');
+    lista.innerHTML=listaClientes(c=>!desmarcados.has(c.email));
+  }
   previa();
 });
 modal.addEventListener('input',ev=>{ if(ev.target.id==='em-busca') sugerir(); if(['em-assunto','em-tit','em-texto'].includes(ev.target.id)){ clearTimeout(espera); espera=setTimeout(previa,600); } });
