@@ -132,17 +132,18 @@ const TIPOS={blog:'Blog',linkedin:'LinkedIn',instagram:'Instagram'};
 const BASES={desempenho:'do que já deu certo',busca:'do que buscam no Google',mercado:'do que está em destaque'};
 function oportunidades(lista){
   const lote=lista[0]?.lote;
-  const ideias=lista.filter(o=>o.lote===lote&&o.status!=='descartada').sort((a,b)=>a.tipo.localeCompare(b.tipo));
+  const ideias=lista.filter(o=>o.lote===lote&&o.status==='nova').sort((a,b)=>a.tipo.localeCompare(b.tipo));
+  const rotulo=o=>o.tipo==='linkedin'?(o.destino==='pessoal'?'LinkedIn · Perfil da Nathalya':'LinkedIn · Página da KARIA'):(TIPOS[o.tipo]||'');
   return `<section class="mkm-bloco"><h3>Oportunidades de conteúdo${lote?' · '+br(lote):''}</h3>
     <small>Sugestões novas toda segunda. Nada é publicado sozinho: confira os fatos e ajuste antes de usar.</small>
     ${ideias.length?ideias.map(o=>`<article class="mkm-ideia" data-ideia="${escH(o.id)}">
-      <p class="mkm-selos"><span>${TIPOS[o.tipo]||''}</span><span>${BASES[o.base]||''}</span></p>
+      <p class="mkm-selos"><span>${rotulo(o)}</span><span>${BASES[o.base]||''}</span></p>
       <h4>${escH(o.titulo)}</h4>
       <p>${escH(o.porque)}</p>
       ${(o.fontes||[]).filter(link).map(u=>`<p><a href="${link(u)}" target="_blank" rel="noopener">Fonte: ${escH(new URL(u).hostname.replace(/^www\./,''))}</a></p>`).join('')}
       <details><summary>Ver rascunho</summary><div class="mkm-rascunho">${escH(o.rascunho)}</div></details>
       <p class="mkm-acoes">${o.tipo==='blog'?`<button type="button" class="btn" data-escrever="${escH(o.id)}">Escrever artigo</button>`:''}<button type="button" class="btn" data-op="copiar">Copiar texto</button>
-        <button type="button" class="btn" data-op="usada"${o.status==='usada'?' disabled':''}>${o.status==='usada'?'Já usada':'Já usei'}</button>
+        <button type="button" class="btn" data-op="usada">Já usei</button>
         <button type="button" class="btn" data-op="descartada">Descartar</button></p>
     </article>`).join(''):'<div class="mk-vazio">Nenhuma sugestão por enquanto.</div>'}
   </section>`;
@@ -158,7 +159,9 @@ document.addEventListener('click',async e=>{
   b.disabled=true;
   const {error}=await SB.from('karia_oportunidades').update({status:b.dataset.op}).eq('id',card.dataset.ideia);
   if(error){ b.disabled=false; b.textContent='Não salvou'; return; }
-  if(b.dataset.op==='descartada') card.remove(); else b.textContent='Já usada';
+  const secao=card.closest('section');
+  card.remove();
+  if(!secao.querySelector('[data-ideia]')) secao.querySelector('small').insertAdjacentHTML('afterend','<div class="mk-vazio">Todas as sugestões desta semana já foram usadas ou descartadas. As novas chegam na segunda.</div>');
 });
 
 /* mostra o valor do dia ao passar o mouse, tocar ou navegar pelo teclado */
