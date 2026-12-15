@@ -88,7 +88,7 @@ function abrir(id){
   const editavel=['rascunho','falhou','cancelado'].includes(e.status), trava=editavel?'':'disabled';
   /* rascunho sem escolha salva: todos os clientes ativos */
   const salvos=e.destinatarios||[];
-  const marcado=c=>salvos.length?salvos.some(d=>d.email===c.email):true;
+  const marcado=c=>salvos.length?salvos.some(d=>d.email===c.email):!em.reenvio; /* cópia para reenvio nasce sem ninguém marcado */
   const extras=salvos.filter(d=>!em.clientes.some(c=>c.email===d.email)).map(d=>d.email);
   const falhas=e.resultado?.falhas||[];
   /* newsletter (arte própria): texto, título e destinatários não se editam aqui; só a data */
@@ -122,6 +122,7 @@ function abrir(id){
       ${editavel?`<button type="button" class="btn btn-primary" data-em="aprovar">Aprovar envio</button>
         <button type="button" class="btn" data-em="salvar">Salvar sem aprovar</button>`:''}
       ${e.status==='aprovado'?'<button type="button" class="btn" data-em="voltar">Cancelar a aprovação para editar</button>':''}
+      ${e.id&&e.status==='enviado'?'<button type="button" class="btn btn-primary" data-em="reenviar">Enviar de novo para outras pessoas</button>':''}
       ${e.id&&e.status!=='enviando'?'<button type="button" class="btn" data-em="teste">Mandar teste para contato@</button>':''}
       ${e.id&&['rascunho','falhou','aprovado'].includes(e.status)?'<button type="button" class="btn em-nao" data-em="cancelar">Não enviar</button>':''}
     </div></div>`;
@@ -251,6 +252,15 @@ async function acao(nome,id){
     if(!confirm(`Aprovar o envio para ${dados.destinatarios.length} ${dados.destinatarios.length>1?'pessoas':'pessoa'} ${quando}?\n\n${dados.destinatarios.map(d=>d.email).join('\n')}`)) return;
     await gravar({...dados,status:'aprovado',aprovado_em:new Date().toISOString()});
     showToast('Aprovado. Será enviado '+quando+'.');
+  }else if(nome==='reenviar'){
+    /* cópia como rascunho, sem destinatários: escolha quem recebe e aprove como um e-mail novo */
+    const o=em.aberto;
+    const {data,error}=await SB.from('karia_emails').insert({assunto:o.assunto,titulo:o.titulo,texto:o.texto,html_modelo:o.html_modelo||null,publico:o.publico,tipo:o.tipo||'aviso',status:'rascunho',enviar_em:hojeIso(),destinatarios:[],revisar_dias:o.revisar_dias}).select('*');
+    if(error||!data?.length) throw error||new Error('Não consegui criar a cópia.');
+    await atualizar();
+    em.reenvio=true; abrir(data[0].id); em.reenvio=false;
+    showToast('Cópia criada. Escolha quem recebe e aprove.');
+    return;
   }else if(nome==='voltar'){
     await gravar({status:'rascunho',aprovado_em:null},['aprovado']);
     await atualizar(); return abrir(em.aberto.id);
