@@ -58,7 +58,7 @@ modal.className='modal-overlay'; modal.id='em-modal';
 document.body.appendChild(modal);
 
 function abrir(id){
-  em.aberto=id?em.lista.find(x=>x.id===id):{assunto:'',titulo:'',texto:'Olá, {nome}.\n\n',enviar_em:hojeIso(),status:'rascunho',destinatarios:[]};
+  em.aberto=id?em.lista.find(x=>x.id===id):{assunto:'',titulo:'',texto:'Prezado Cliente,\n\n',tipo:'aviso',enviar_em:hojeIso(),status:'rascunho',destinatarios:[]};
   const e=em.aberto; if(!e) return;
   const editavel=['rascunho','falhou','cancelado'].includes(e.status), trava=editavel?'':'disabled';
   /* rascunho sem escolha salva: todos os clientes ativos */
@@ -80,6 +80,7 @@ function abrir(id){
     <div class="em-colunas">
       <div>
         <label>Enviar em<input type="date" class="form-control" id="em-data" value="${e.enviar_em}" min="${hojeIso()}" ${trava}></label>
+        <label>Tipo <small>Aviso: "Prezado Cliente", operacional, chega a todos. Conteúdo: com o nome da pessoa e opção de parar de receber.</small><select class="form-control" id="em-tipo" ${news?'disabled':trava}><option value="aviso" ${e.tipo!=='conteudo'&&!news?'selected':''}>Aviso (genérico)</option><option value="conteudo" ${e.tipo==='conteudo'||news?'selected':''}>Conteúdo institucional (nominal)</option></select></label>
         <label>Assunto<input class="form-control" id="em-assunto" maxlength="150" value="${escH(e.assunto)}" ${travaNews}></label>
         <label>Título na arte<input class="form-control" id="em-tit" maxlength="100" value="${escH(e.titulo)}" ${travaNews}></label>
         <label>Texto <small>${news?'Newsletter com arte própria: este é só o texto simples, para quem não vê imagens':'{nome} vira o primeiro nome de quem recebe'}</small><textarea class="form-control" id="em-texto" rows="${news?6:11}" maxlength="5000" ${travaNews}>${escH(e.texto)}</textarea></label>
@@ -170,7 +171,7 @@ let espera, pedido=0;
 async function previa(){
   const quadro=el('em-previa'); if(!quadro) return;
   const n=++pedido;
-  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',id:em.aberto?.html_modelo?em.aberto.id:undefined,assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,nome:em.aberto?.html_modelo?(em.aberto.destinatarios?.[0]?.nome||''):(em.clientes[0]?.nome||'')}});
+  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',id:em.aberto?.html_modelo?em.aberto.id:undefined,assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,tipo:el('em-tipo')?.value,nome:em.aberto?.html_modelo?(em.aberto.destinatarios?.[0]?.nome||''):(em.clientes[0]?.nome||'')}});
   if(n===pedido&&quadro.isConnected) quadro.srcdoc=error||!data?.html?'<p style="font-family:sans-serif">Não consegui montar a prévia.</p>':data.html;
 }
 
@@ -191,7 +192,7 @@ function ler(){
   const extras=el('em-extras').value.split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);
   const ruim=extras.find(s=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
   if(ruim) throw new Error('E-mail inválido: '+ruim);
-  const dados={enviar_em:el('em-data').value,assunto:el('em-assunto').value.trim(),titulo:el('em-tit').value.trim(),texto:el('em-texto').value.trim(),
+  const dados={enviar_em:el('em-data').value,assunto:el('em-assunto').value.trim(),titulo:el('em-tit').value.trim(),texto:el('em-texto').value.trim(),tipo:el('em-tipo').value,
     destinatarios:[...marcados,...extras.filter(x=>!marcados.some(m=>m.email===x)).map(email=>({email,nome:''}))]};
   if(!dados.enviar_em||!dados.assunto||!dados.titulo||!dados.texto) throw new Error('Preencha data, assunto, título e texto.');
   return dados;
@@ -251,6 +252,12 @@ async function clique(ev){
 }
 modal.addEventListener('click',clique);
 modal.addEventListener('change',ev=>{ if(ev.target.closest('#em-news-lista')){ sincNews(); pintaNews(); } });
+modal.addEventListener('change',ev=>{
+  if(ev.target.id!=='em-tipo') return;
+  const t=el('em-texto');
+  t.value=ev.target.value==='conteudo'?t.value.replace(/^Prezado Cliente,/,'Olá, {nome}.'):t.value.replace(/^Olá, \{nome\}\./,'Prezado Cliente,');
+  previa();
+});
 modal.addEventListener('input',ev=>{ if(ev.target.id==='em-busca') sugerir(); if(['em-assunto','em-tit','em-texto'].includes(ev.target.id)){ clearTimeout(espera); espera=setTimeout(previa,600); } });
 document.addEventListener('click',ev=>{ if(ev.target.closest('#mk-corpo [data-em]')) clique(ev); });
 
