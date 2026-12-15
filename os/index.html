@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="meu-dia.css?v=5">
 <link rel="stylesheet" href="calendario.css?v=1">
-<link rel="stylesheet" href="marketing.css?v=13">
+<link rel="stylesheet" href="marketing.css?v=14">
 <link rel="stylesheet" href="kcontrollers.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -1126,7 +1126,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <input id="cnt-search" class="crm-search" placeholder="Buscar por nome, CPF, CNPJ..." oninput="cntRender()">
           <select class="filtro-select" id="cnt-fil-cat" onchange="cntRender()">
             <option value="">Todos os tipos</option>
-            <option>Lead</option><option>Cliente</option>
+            <option>Lead</option><option>Cliente</option><option>Ex-cliente</option>
             <option>Colaborador CLT</option><option>Colaborador PJ</option>
             <option>Fornecedor</option><option>Parceiro</option><option>Outro</option>
           </select>
@@ -1803,7 +1803,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="form-group">
         <label class="form-label">Tipo *</label>
         <select class="form-control" id="cnt-categoria" onchange="cntAjustarCampos()">
-          <option>Lead</option><option>Cliente</option>
+          <option>Lead</option><option>Cliente</option><option>Ex-cliente</option>
           <option>Colaborador CLT</option><option>Colaborador PJ</option>
           <option>Fornecedor</option><option>Parceiro</option><option>Outro</option>
         </select>
@@ -3305,10 +3305,10 @@ async function buscarCEP(){
 
 function cntAjustarCampos(){
   const tipo=document.getElementById('cnt-categoria').value;
-  const isLeadCli=['Lead','Cliente'].includes(tipo);
+  const isLeadCli=['Lead','Cliente','Ex-cliente'].includes(tipo);
   const isColab=['Colaborador CLT','Colaborador PJ'].includes(tipo);
   const isPJ=tipo==='Colaborador PJ';
-  const isForn=['Fornecedor','Parceiro','Cliente'].includes(tipo);
+  const isForn=['Fornecedor','Parceiro','Cliente','Ex-cliente'].includes(tipo);
 
   document.getElementById('cnt-bloco-origem').style.display=isLeadCli?'':'none';
   document.getElementById('cnt-bloco-colab').style.display=isColab?'':'none';
@@ -3428,7 +3428,7 @@ async function cntSave(){
     const cpf=document.getElementById('cnt-cpf').value.replace(/\D/g,'');
     if(cpf.length!==11){ showToast('CPF obrigatório para Colaborador CLT','err'); return; }
   }
-  if(['Colaborador PJ','Fornecedor','Cliente','Parceiro'].includes(tipo)){
+  if(['Colaborador PJ','Fornecedor','Cliente','Ex-cliente','Parceiro'].includes(tipo)){
     const cnpjEl=tipo==='Colaborador PJ'?'cnt-cnpj-colab':'cnt-cnpj-forn';
     const cnpj=document.getElementById(cnpjEl).value.replace(/\D/g,'');
     if(cnpj.length!==14){ showToast('CNPJ obrigatório para '+tipo,'err'); return; }
@@ -3449,7 +3449,7 @@ async function cntSave(){
       if(!continuar) return;
     }
   }
-  const isForn=['Fornecedor','Parceiro','Cliente'].includes(tipo);
+  const isForn=['Fornecedor','Parceiro','Cliente','Ex-cliente'].includes(tipo);
   const payload={
     nome, empresa:document.getElementById('cnt-empresa').value,
     cargo:document.getElementById('cnt-cargo').value,
@@ -3933,10 +3933,26 @@ async function cliSave(){
       const {error}=await SB.from('karia_clientes').insert([payload]);
       if(error) throw error;
     }
+    await cliSincronizarTipoContato(_cliContatoId);
     cliCloseModal();
     await cliLoad();
     showToast('Cliente salvo!');
   }catch(e){ showToast('Erro: '+e.message,'err'); }
+}
+// Mantém o tipo da pessoa em Pessoas coerente com os contratos:
+// contrato Ativo/Pausado => Cliente; só encerrados => Ex-cliente. Só mexe em Lead, Cliente, Ex-cliente e Outro.
+async function cliSincronizarTipoContato(contatoId){
+  try{
+    const {data:cs,error:e1}=await SB.from('karia_clientes').select('status').eq('contato_id',contatoId);
+    if(e1) throw e1;
+    if(!cs||!cs.length) return;
+    const novo=cs.some(c=>c.status!=='Encerrado')?'Cliente':'Ex-cliente';
+    const {data:ct}=await SB.from('karia_contatos').select('categoria').eq('id',contatoId).single();
+    if(!ct || !['Lead','Cliente','Ex-cliente','Outro'].includes(ct.categoria) || ct.categoria===novo) return;
+    const {error:e2}=await SB.from('karia_contatos').update({categoria:novo}).eq('id',contatoId);
+    if(e2) throw e2;
+    if(typeof cntLoad==='function') cntLoad();
+  }catch(e){ console.error('cliSincronizarTipoContato',e); showToast('Cliente salvo, mas não consegui atualizar o tipo da pessoa','err'); }
 }
 async function cliDelete(){
   if(!_cliEditing||!confirm('Excluir este cliente?')) return;
@@ -7748,7 +7764,7 @@ async function kariaEnviar(){
 <script src="calendario.js?v=1"></script>
 <script src="followups.js?v=3"></script>
 <script src="meu-dia.js?v=12"></script>
-<script src="emails.js?v=2"></script>
+<script src="emails.js?v=3"></script>
 <script src="nutricao.js?v=1"></script>
 <script src="marketing-metricas.js?v=10"></script>
 <script src="marketing-artigo.js?v=4"></script>
