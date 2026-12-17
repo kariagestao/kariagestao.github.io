@@ -217,10 +217,17 @@ function adicionar(email){
 const fechar=()=>{ modal.classList.remove('open'); modal.innerHTML=''; };
 
 let espera, pedido=0;
+/* nome mostrado na prévia: alguém que de fato recebe (o primeiro marcado da lista) */
+function nomePrevia(){
+  const e=em.aberto;
+  if(e?.html_modelo) return e.destinatarios?.[0]?.nome||'';
+  if(e?.publico==='newsletter'){ sincNews(); return (em.news||[]).find(p=>p.marcado&&p.nome)?.nome||''; }
+  return em.clientes[0]?.nome||'';
+}
 async function previa(){
   const quadro=el('em-previa'); if(!quadro) return;
   const n=++pedido;
-  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',id:em.aberto?.html_modelo?em.aberto.id:undefined,assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,tipo:el('em-tipo')?.value,publico:em.aberto?.publico,nome:em.aberto?.html_modelo?(em.aberto.destinatarios?.[0]?.nome||''):(em.clientes[0]?.nome||'')}});
+  const {data,error}=await SB.functions.invoke('mkt-emails',{body:{acao:'previa',id:em.aberto?.html_modelo?em.aberto.id:undefined,assunto:el('em-assunto').value,titulo:el('em-tit').value,texto:el('em-texto').value,tipo:el('em-tipo')?.value,publico:em.aberto?.publico,nome:nomePrevia()}});
   if(n===pedido&&quadro.isConnected) quadro.srcdoc=error||!data?.html?'<p style="font-family:sans-serif">Não consegui montar a prévia.</p>':data.html;
 }
 
@@ -330,7 +337,7 @@ async function clique(ev){
   finally{ em.ocupado=false; b.disabled=false; }
 }
 modal.addEventListener('click',clique);
-modal.addEventListener('change',ev=>{ if(ev.target.closest('#em-news-lista')){ sincNews(); pintaNews(); } });
+modal.addEventListener('change',ev=>{ if(ev.target.closest('#em-news-lista')){ sincNews(); pintaNews(); if(em.aberto?.publico==='newsletter') previa(); } });
 modal.addEventListener('change',ev=>{
   if(ev.target.id!=='em-tipo') return;
   const t=el('em-texto');
