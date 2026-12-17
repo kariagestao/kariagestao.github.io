@@ -3458,20 +3458,21 @@ function cntEmailsPintar(){
   if(l) l.innerHTML=_cntExtras.map((x,i)=>`<div style="border-top:1px dashed #E5E0D8;padding:8px 0;font-size:13px">
     <div style="display:flex;gap:6px;margin-bottom:4px">
       <input class="form-control" type="email" placeholder="e-mail" value="${escH(x.email)}" oninput="_cntExtras[${i}].email=this.value.trim().toLowerCase()" style="flex:2">
-      <input class="form-control" placeholder="nome (opcional)" value="${escH(x.nome||'')}" oninput="_cntExtras[${i}].nome=this.value" style="flex:1">
+      <input class="form-control" placeholder="nome" value="${escH(x.nome||'')}" oninput="_cntExtras[${i}].nome=this.value" style="flex:1">
+      <input class="form-control" placeholder="WhatsApp (a KA reconhece)" value="${escH(x.whatsapp||'')}" oninput="_cntExtras[${i}].whatsapp=this.value" style="flex:1">
       <button type="button" class="btn btn-ghost btn-sm" onclick="cntExtraDel(${i})" title="Remover">✕</button>
     </div>
     <div>${cntTemasHtml(x.temas,k=>`cntExtraTema(${i},'${k}',this.checked)`)}</div></div>`).join('');
 }
 function cntPrincipalTema(k,on){ _cntPrincipalTemas=on?[...new Set([..._cntPrincipalTemas,k])]:_cntPrincipalTemas.filter(x=>x!==k); }
 function cntExtraTema(i,k,on){ const t=_cntExtras[i].temas; _cntExtras[i].temas=on?[...new Set([...t,k])]:t.filter(x=>x!==k); }
-function cntExtraAdd(){ _cntExtras.push({email:'',nome:'',temas:['conteudos','avisos']}); cntEmailsPintar(); }
+function cntExtraAdd(){ _cntExtras.push({email:'',nome:'',whatsapp:'',temas:['conteudos','avisos']}); cntEmailsPintar(); }
 function cntExtraDel(i){ _cntExtras.splice(i,1); cntEmailsPintar(); }
 async function cntExtrasCarregar(id){
   _cntExtras=[];
   if(id){
-    const {data}=await SB.from('karia_contatos_emails').select('email,nome,temas').eq('contato_id',id).order('created_at');
-    _cntExtras=(data||[]).map(x=>({email:x.email,nome:x.nome||'',temas:x.temas||[]}));
+    const {data}=await SB.from('karia_contatos_emails').select('email,nome,whatsapp,temas').eq('contato_id',id).order('created_at');
+    _cntExtras=(data||[]).map(x=>({email:x.email,nome:x.nome||'',whatsapp:x.whatsapp||'',temas:x.temas||[]}));
   }
   cntEmailsPintar();
 }
@@ -3485,7 +3486,7 @@ async function cntExtrasSalvar(id){
   const fora=(atuais||[]).map(x=>x.email).filter(e=>!manter.has(e));
   if(fora.length){ const {error}=await SB.from('karia_contatos_emails').delete().eq('contato_id',id).in('email',fora); if(error) throw error; }
   if(lista.length){
-    const {error}=await SB.from('karia_contatos_emails').upsert(lista.map(x=>({contato_id:id,email:x.email,nome:x.nome||null,temas:x.temas})),{onConflict:'contato_id,email'});
+    const {error}=await SB.from('karia_contatos_emails').upsert(lista.map(x=>({contato_id:id,email:x.email,nome:x.nome||null,whatsapp:(x.whatsapp||'').trim()||null,temas:x.temas})),{onConflict:'contato_id,email'});
     if(error) throw error;
   }
 }
