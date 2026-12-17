@@ -7,6 +7,8 @@ const BUCKET = 'marketing';
 const MAX_BYTES = 50*1024*1024;
 const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
 const FORMATOS = { foto:'📷 Foto', card:'🖼️ Card', video:'🎥 Vídeo' };
+const DESENHOS = { '':'Automático', bomdia:'Bom dia', frase:'Frase', lista:'Lista', opcoes:'Opções', pergunta:'Pergunta', chamada:'Chamada', foto:'Foto cheia', fotopainel:'Foto com painel', polaroid:'Polaroid', print:'Print da plataforma' };
+const DESENHOS_POR_CANAL = { karia:['','bomdia','frase','lista','chamada','foto','fotopainel'], comunidade:['','bomdia','frase','lista','opcoes','pergunta','chamada','foto','polaroid','print'] };
 const FIGURINHAS = { enquete:'Enquete', pergunta:'Caixa de perguntas', link:'Link' };
 const STATUS = { rascunho:'A aprovar', aprovado:'Aprovado', publicado:'Publicado', pulado:'Pulado' };
 const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
@@ -467,6 +469,8 @@ async function atualizarPrevia(){
   const dados={canal:el('mk-f-canal').value,formato:el('mk-f-formato').value,figurinha:el('mk-f-figurinha').value,
     texto:el('mk-f-texto').value,midia_path:s.midia_path,id:s.id,layout:s.layout,data:s.data};
   /* foto nova ainda não salva: o servidor não a conhece, então mostra o desenho simples */
+  dados.layout=el('mk-f-layout').value||null;
+  /* foto nova ainda não salva: o servidor não a conhece, então mostra o desenho simples até salvar */
   if(el('mk-f-arquivo').files[0]) dados.layout=null;
   try{
     const no=await montarPrevia(dados,el('mk-f-arquivo').files[0]);
@@ -518,6 +522,7 @@ async function abrir(id){
       <label>Data<input class="form-control" type="date" id="mk-f-data" value="${s.data}"></label>
       <label>Horário<input class="form-control" type="time" id="mk-f-horario" value="${hhmm(s.horario)}"></label>
       <label>Formato<select class="form-control" id="mk-f-formato">${opcoes(FORMATOS,s.formato)}</select></label>
+      <label>Desenho da arte<select class="form-control" id="mk-f-layout"></select></label>
       <label>Figurinha<select class="form-control" id="mk-f-figurinha">${opcoes(FIGURINHAS,s.figurinha,'Nenhuma')}</select></label>
       <label>Texto da figurinha<input class="form-control" id="mk-f-figtexto" value="${escH(s.figurinha_texto||'')}" placeholder="Opções da enquete ou nome do link"></label>
       <label class="mk-largo">Texto do story (no vídeo, é o guia da fala)<textarea class="form-control" rows="4" id="mk-f-texto">${escH(s.texto||'')}</textarea></label>
@@ -537,7 +542,16 @@ async function abrir(id){
       ${!novo?'<button type="button" class="btn mk-perigo" data-acao="excluir">Excluir</button>':''}
     </div>`;
   el('mk-modal').classList.add('open');
+  preencherDesenhos(s.layout||'');
   atualizarPrevia();
+}
+/* lista os desenhos de arte do perfil escolhido; ao trocar de perfil, mantém o desenho se existir nele */
+function preencherDesenhos(atual){
+  const sel=el('mk-f-layout'); if(!sel) return;
+  const canal=el('mk-f-canal').value;
+  const lista=DESENHOS_POR_CANAL[canal]||[''];
+  sel.innerHTML=lista.map(k=>`<option value="${k}">${DESENHOS[k]||k}</option>`).join('');
+  sel.value=lista.includes(atual)?atual:'';
 }
 function fechar(){ el('mk-modal').classList.remove('open'); mk.aberto=null; }
 
@@ -545,7 +559,7 @@ async function salvar(){
   const s=mk.aberto;
   const v=id=>el('mk-f-'+id).value.trim();
   const campos={canal:v('canal'),data:v('data'),horario:v('horario')||'12:00',formato:v('formato'),
-    figurinha:v('figurinha')||null,figurinha_texto:v('figtexto')||null,texto:v('texto'),producao:v('producao')||null};
+    figurinha:v('figurinha')||null,figurinha_texto:v('figtexto')||null,texto:v('texto'),producao:v('producao')||null,layout:v('layout')||null};
   if(!campos.data) throw new Error('Informe a data.');
   const arquivo=el('mk-f-arquivo').files[0];
   const midia=arquivo?await prepararMidia(arquivo):null;
@@ -557,7 +571,7 @@ async function salvar(){
     if(error) throw error;
     atual=data; mk.aberto=data;
   }else{
-    const mudouConteudo=!!midia || ['canal','formato','texto','figurinha'].some(k=>(campos[k]||'')!==(s[k]||''));
+    const mudouConteudo=!!midia || ['canal','formato','texto','figurinha','layout'].some(k=>(campos[k]||'')!==(s[k]||''));
     const mudouHora=campos.data!==s.data || campos.horario.slice(0,5)!==hhmm(s.horario);
     if(mudouConteudo){ campos.arte_path=null; if(s.status==='aprovado') campos.status='rascunho'; }
     if(mudouConteudo||mudouHora) campos.aviso_em=null;
@@ -695,6 +709,7 @@ window.mkAbrir=function(){
     raiz.addEventListener('click',clique);
     ['input','change'].forEach(t=>raiz.addEventListener(t,e=>{ if(e.target.id && e.target.id.startsWith('mk-f-')) pedirPrevia(); }));
     raiz.addEventListener('change',e=>{
+      if(e.target.id==='mk-f-canal') preencherDesenhos(el('mk-f-layout')?el('mk-f-layout').value:'');
       if(e.target.id!=='mk-novas' || !e.target.files.length) return;
       adicionarFotos([...e.target.files]).catch(err=>aviso(err.message||'Não foi possível enviar.','err'));
     });
