@@ -13,11 +13,12 @@ const el=id=>document.getElementById(id);
 const paraRevisar=e=>e.status==='falhou'||(e.status==='rascunho'&&dias(e.enviar_em)<=e.revisar_dias);
 
 async function carregar(){
-  const [e,c,p,x]=await Promise.all([
+  const [e,c,p,x,ins]=await Promise.all([
     SB.from('karia_emails').select('*').order('enviar_em').limit(500),
     SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(id,nome,email,email_temas)').eq('status','Ativo'),
     SB.from('karia_contatos').select('id,nome,empresa,email,email_temas').order('nome').limit(1000),
-    SB.from('karia_contatos_emails').select('contato_id,email,nome,temas')
+    SB.from('karia_contatos_emails').select('contato_id,email,nome,temas'),
+    SB.from('karia_newsletter_inscritos').select('email,nome,confirmada_em').eq('origem','site').not('confirmada_em','is',null).is('descadastrada_em',null)
   ]);
   if(e.error) throw e.error;
   em.lista=e.data||[];
@@ -31,6 +32,9 @@ async function carregar(){
     if(pe&&(ct.email_temas||['x']).length) em.contatos.push({email:pe,nome:ct.nome||'',empresa:emp});
     (em.extras[ct.id]||[]).forEach(r=>em.contatos.push({email:r.email,nome:r.nome||ct.nome||'',empresa:emp}));
   });
+  /* inscritos pelo site (já confirmaram): aparecem na busca de quem recebe a newsletter */
+  em.inscritosSite=(ins.data||[]).map(r=>({email:(r.email||'').trim().toLowerCase(),nome:r.nome||'',empresa:'Inscrito(a) pelo site'}));
+  em.inscritosSite.forEach(r=>{ if(!em.contatos.some(c=>c.email===r.email)) em.contatos.push(r); });
   em.clientesBase=(c.data||[]);
   em.semClientes=!!c.error;
 }
@@ -48,22 +52,28 @@ function clientesPara(tema){
 }
 
 /* ---------- lista ---------- */
+/* etiqueta de cada e-mail: newsletter (arte própria), institucional (tipo conteúdo) ou aviso */
+const CATS={aviso:'Aviso',institucional:'Institucional',newsletter:'Newsletter'};
+const catDe=e=>e.html_modelo?'newsletter':e.tipo==='conteudo'?'institucional':'aviso';
 function linha(e){
-  const n=dias(e.enviar_em);
+  const n=dias(e.enviar_em), cat=catDe(e);
   const quando=e.status==='enviado'?'enviado em '+br(String(e.enviado_em||e.enviar_em).slice(0,10)):
     (n<0?'era para '+br(e.enviar_em):n===0?'envia hoje':n===1?'envia amanhã':'envia em '+br(e.enviar_em));
   return `<button type="button" class="em-item em-${e.status}" data-em="abrir" data-id="${e.id}">
-    <span class="em-data">${quando}</span><span class="em-assunto">${escH(e.assunto)}</span><span class="em-status">${STATUS[e.status]}</span></button>`;
+    <span class="em-data">${quando}</span><span class="em-assunto"><i class="em-tag em-tag-${cat}">${CATS[cat]}</i>${escH(e.assunto)}</span><span class="em-status">${STATUS[e.status]}</span></button>`;
 }
 function pintarLista(){
   const alvo=em.alvo; if(!alvo||!alvo.isConnected||alvo.dataset.aba!=='emails') return;
   const grupo=(titulo,itens,vazio)=>itens.length||vazio?`<h4 class="em-titulo">${titulo}</h4>${itens.length?itens.map(linha).join(''):`<div class="mk-vazio">${vazio}</div>`}`:'';
   const fim=['enviado','cancelado'];
-  alvo.innerHTML=`<div class="mk-aviso">Nada é enviado sem a sua aprovação. Os e-mails saem entre 9h e 18h do dia marcado.<button type="button" class="btn btn-primary" data-em="novo">+ Novo e-mail</button></div>`+
-    grupo('Para aprovar',em.lista.filter(paraRevisar),'Nada esperando por você agora.')+
-    grupo('Aprovados, aguardando a data',em.lista.filter(e=>e.status==='aprovado'||e.status==='enviando'))+
-    grupo('Programados',em.lista.filter(e=>e.status==='rascunho'&&!paraRevisar(e)))+
-    grupo('Histórico',em.lista.filter(e=>fim.includes(e.status)&&!(e.status==='cancelado'&&dias(e.enviar_em)<0)).reverse());
+  const f=em.filtro||'todos', lista=em.lista.filter(e=>f==='todos'||catDe(e)===f);
+  const chip=(k,nome)=>{ const n=k==='todos'?em.lista.length:em.lista.filter(e=>catDe(e)===k).length; return n||k==='todos'?`<button type="button" class="em-chip${f===k?' on':''}" data-em="filtro" data-id="${k}">${nome} <small>${n}</small></button>`:''; };
+  const chips=`<div class="em-chips">${chip('todos','Todos')}${Object.keys(CATS).map(k=>chip(k,CATS[k])).join('')}</div>`;
+  alvo.innerHTML=`<div class="mk-aviso">Nada é enviado sem a sua aprovação. Os e-mails saem entre 9h e 18h do dia marcado.<button type="button" class="btn btn-primary" data-em="novo">+ Novo e-mail</button></div>`+chips+
+    grupo('Para aprovar',lista.filter(paraRevisar),'Nada esperando por você agora.')+
+    grupo('Aprovados, aguardando a data',lista.filter(e=>e.status==='aprovado'||e.status==='enviando'))+
+    grupo('Programados',lista.filter(e=>e.status==='rascunho'&&!paraRevisar(e)))+
+    grupo('Histórico',lista.filter(e=>fim.includes(e.status)&&!(e.status==='cancelado'&&dias(e.enviar_em)<0)).reverse());
 }
 async function mostrar(alvo){
   em.alvo=alvo; alvo.dataset.aba='emails';
@@ -238,6 +248,7 @@ async function atualizar(){ await carregar(); pintarLista(); window.mdAtualizar?
 async function acao(nome,id){
   if(nome==='abrir') return abrir(id);
   if(nome==='novo') return abrir(null);
+  if(nome==='filtro'){ em.filtro=id; return pintarLista(); }
   if(nome==='fechar') return fechar();
   if(nome==='add') return adicionar(id);
   if(nome==='salvar'){

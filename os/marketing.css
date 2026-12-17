@@ -81,6 +81,14 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 /* ---------- aba E-mails ---------- */
 .em-titulo{font-family:'Montserrat',sans-serif;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--cobre);margin:18px 0 8px}
 .em-item{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--cobre);border-radius:10px;padding:11px 14px;margin-bottom:8px;font-family:inherit;font-size:13px;color:var(--musgo);cursor:pointer}
+.em-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.em-chip{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border:1px solid var(--gray-light);border-radius:999px;background:var(--white);color:var(--musgo);cursor:pointer}
+.em-chip small{opacity:.6;margin-left:3px}
+.em-chip.on{background:var(--musgo);border-color:var(--musgo);color:#fff}
+.em-tag{display:inline-block;font-style:normal;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:2px 8px;border-radius:999px;margin-right:8px;vertical-align:1px}
+.em-tag-aviso{background:#FBEFD9;color:#8A5A00}
+.em-tag-institucional{background:#E3EEE6;color:#2E6B45}
+.em-tag-newsletter{background:#E6E9F5;color:#3B4C99}
 .em-aprovado,.em-enviado{border-left-color:#2E8B57}
 .em-falhou{border-left-color:#A32D2D}
 .em-cancelado{opacity:.55}
