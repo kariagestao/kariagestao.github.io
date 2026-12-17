@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 
-const mk = { inicio:null, modo:'semana', canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, contas:[], ocupado:false, destaque:'', rolar:false };
+const mk = { inicio:null, modo:'dia', canal:'', aba:'semana', stories:[], videos:[], aberto:null, canalRt:null, acervo:[], usos:{}, urls:{}, espera:null, carga:0, contas:[], ocupado:false, destaque:'', rolar:false };
 const BUCKET = 'marketing';
 const MAX_BYTES = 50*1024*1024;
 const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
@@ -464,7 +464,9 @@ async function atualizarPrevia(){
   const s=mk.aberto, minha=++vez;
   if(!s || !el('mk-f-texto')) return;
   const dados={canal:el('mk-f-canal').value,formato:el('mk-f-formato').value,figurinha:el('mk-f-figurinha').value,
-    texto:el('mk-f-texto').value,midia_path:s.midia_path};
+    texto:el('mk-f-texto').value,midia_path:s.midia_path,id:s.id,layout:s.layout,data:s.data};
+  /* foto nova ainda não salva: o servidor não a conhece, então mostra o desenho simples */
+  if(el('mk-f-arquivo').files[0]) dados.layout=null;
   try{
     const no=await montarPrevia(dados,el('mk-f-arquivo').files[0]);
     if(minha!==vez || !el('mk-previa')) return;
@@ -661,6 +663,7 @@ window.mkIrEmail=async function(id){
 window.mkAbrir=function(){
   mk.destaque=''; mk.rolar=false;
   const raiz=el('mod-marketing');
+  const primeira=!raiz.dataset.pronto;
   if(!raiz.dataset.pronto){
     raiz.dataset.pronto='1';
     raiz.innerHTML=`
@@ -705,6 +708,15 @@ window.mkAbrir=function(){
     }
   }
   ouvir();
-  carregar();
+  /* na primeira abertura, o dia mostrado é o próximo que tem story (hoje, se tiver) */
+  (async()=>{
+    if(primeira && !mk.irDireto && mk.modo==='dia'){
+      try{
+        const r=await SB.from('karia_stories').select('data').gte('data',iso(new Date())).neq('status','pulado').order('data').limit(1);
+        if(r.data&&r.data[0]) mk.inicio=dataDe(r.data[0].data);
+      }catch(err){}
+    }
+    carregar();
+  })();
 };
 })();
