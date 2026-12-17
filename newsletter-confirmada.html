@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Confirmar volta à newsletter | KARIA Gestão</title>
+  <link rel="icon" type="image/png" href="/images/favicon-karia.png">
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0D1F2D;font-family:Arial,Helvetica,sans-serif;color:#0D1F2D;padding:20px;box-sizing:border-box}
+    main{background:#F8F6F3;border-top:4px solid #B87333;border-radius:6px;max-width:440px;width:100%;padding:36px 30px;text-align:center}
+    h1{font-size:21px;margin:0 0 12px}
+    p{font-size:14px;line-height:1.65;color:#4A5568;margin:0 0 20px}
+    a{color:#B87333}
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Confirmando sua inscrição…</h1>
+  <p id="texto">Só um instante.</p>
+  <p style="margin:22px 0 0"><a href="/blog/">Ver o blog</a> &nbsp;·&nbsp; <a href="https://www.kariagestao.com">kariagestao.com</a></p>
+</main>
+<script>
+(function () {
+  var t = new URLSearchParams(location.search).get('t') || '';
+  function mostrar(titulo, texto) {
+    document.getElementById('titulo').textContent = titulo;
+    document.getElementById('texto').textContent = texto;
+  }
+  if (!t) return mostrar('Link incompleto', 'Abra o botão de confirmação direto do e-mail que enviamos, ou se inscreva de novo em kariagestao.com/newsletter.html.');
+  /* a confirmação é feita por POST (e não por abrir o link), para que filtros de e-mail não confirmem sozinhos */
+  fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/mkt-emails', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'confirmar', t: t })
+  }).then(function (r) {
+    if (!r.ok) throw new Error('link');
+    mostrar('Inscrição confirmada', 'Pronto. Você receberá a newsletter da KARIA Gestão uma vez por mês. Enviamos também um e-mail de boas-vindas.');
+  }).catch(function (e) {
+    mostrar('Não consegui confirmar', 'O link pode ter expirado ou estar incompleto. Se inscreva de novo em kariagestao.com/newsletter.html ou escreva para contato@kariagestao.com.');
+  });
+})();
+</script>
+</body>
+</html>
