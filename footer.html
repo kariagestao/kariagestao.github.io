@@ -67,6 +67,25 @@
   </div>
 </div>
 
+<!-- FAIXA: RECEBA NOSSAS NEWS (acima do rodapé; o footer.html é carregado por innerHTML, então o envio fica no onsubmit) -->
+<section class="news-faixa" aria-label="Newsletter">
+  <div class="news-faixa__inner">
+    <div class="news-faixa__texto">
+      <p class="news-faixa__titulo">Receba nossas News</p>
+      <p class="news-faixa__sub">Artigos e materiais novos sobre controladoria jurídica, uma vez por mês.</p>
+    </div>
+    <form class="news-faixa__form" novalidate onsubmit="var f=this,b=f.querySelector('button'),m=f.querySelector('.news-faixa__msg');event.preventDefault();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())){m.textContent='Confira o e-mail digitado.';return false}b.disabled=true;m.textContent='Enviando…';fetch('https://vxxlkjpremmhjuutfuug.supabase.co/functions/v1/mkt-emails',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'inscrever',email:f.email.value.trim(),pagina:location.pathname.slice(0,100),consentimento:true,website:f.website.value})}).then(function(r){if(!r.ok)throw 0;m.textContent='Pronto! Enviamos um e-mail de boas-vindas para você.';f.reset()}).catch(function(){m.textContent='Não consegui agora. Confira o e-mail e tente de novo.';b.disabled=false});return false">
+      <div class="news-faixa__linha">
+        <input type="email" name="email" placeholder="Seu e-mail" aria-label="Seu e-mail" maxlength="160" autocomplete="email" required>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="news-faixa__oculto">
+        <button type="submit">Quero receber</button>
+      </div>
+      <p class="news-faixa__aviso">Ao se inscrever, você concorda em receber a newsletter da KARIA Gestão e em ter seu e-mail tratado para esse envio (<a href="/politica-de-privacidade.html">Política de Privacidade</a>). Você cancela quando quiser.</p>
+      <p class="news-faixa__msg" role="status"></p>
+    </form>
+  </div>
+</section>
+
 <footer class="footer">
 
   <!-- MONOGRAMA K — WATERMARK -->
@@ -105,7 +124,6 @@
         <li><a href="/servicos/implantacao.html">Consultoria de Implantação</a></li>
         <li><a href="/servicos/acompanhamento.html">Acompanhamento Estratégico</a></li>
         <li><a href="/blog/">Blog</a></li>
-        <li><a href="/newsletter.html">Newsletter</a></li>
         <li><a href="/faq.html">FAQ</a></li>
         <li><a href="/k-elo.html">Programa de Novos Parceiros</a></li>
       </ul>
@@ -237,6 +255,37 @@
     padding-left: 1.25rem;
     padding-right: 1.25rem;
   }
+}
+
+/* ── FAIXA NEWSLETTER (antes do rodapé) ──────────────────────── */
+.news-faixa { background: #13293a; border-top: 3px solid var(--cobre, #B87333); }
+.news-faixa__inner {
+  max-width: var(--max-wide, 1100px); margin: 0 auto; padding: 1.6rem var(--space-md, 2rem);
+  display: grid; grid-template-columns: 1fr 1.25fr; gap: 1.5rem 3rem; align-items: center;
+}
+.news-faixa p { max-width: none; margin: 0; }
+.news-faixa__titulo { font-family: var(--font-title, 'Montserrat', sans-serif); font-size: 1.15rem; font-weight: 700; color: var(--off, #F8F6F3); letter-spacing: -0.01em; }
+.news-faixa__sub { font-size: 0.82rem; color: rgba(200,212,220,0.6); line-height: 1.55; margin-top: 0.3rem !important; }
+.news-faixa__linha { display: flex; gap: 0.6rem; }
+.news-faixa__linha input[type=email] {
+  flex: 1; min-width: 0; padding: 0.8rem 0.95rem; border-radius: 3px; border: 1px solid rgba(184,115,51,0.35);
+  background: rgba(255,255,255,0.06); color: var(--off, #F8F6F3); font-size: 0.9rem; font-family: inherit;
+}
+.news-faixa__linha input[type=email]::placeholder { color: rgba(200,212,220,0.45); }
+.news-faixa__linha input[type=email]:focus { outline: 2px solid var(--cobre, #B87333); outline-offset: 1px; }
+.news-faixa__linha button {
+  background: var(--cobre, #B87333); color: #fff; border: 0; border-radius: 3px; padding: 0.8rem 1.3rem; cursor: pointer;
+  font-family: var(--font-data, 'Montserrat', sans-serif); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; transition: background 0.15s;
+}
+.news-faixa__linha button:hover { background: #9A5F28; }
+.news-faixa__linha button:disabled { opacity: .6; cursor: default; }
+.news-faixa__oculto { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.news-faixa__aviso { font-size: 0.68rem; line-height: 1.5; color: rgba(200,212,220,0.45); margin-top: 0.55rem !important; }
+.news-faixa__aviso a { color: rgba(200,212,220,0.65); }
+.news-faixa__msg { font-size: 0.8rem; color: var(--cobre, #B87333); margin-top: 0.4rem !important; min-height: 1em; }
+@media (max-width: 760px) {
+  .news-faixa__inner { grid-template-columns: 1fr; padding: 1.4rem 1.25rem; gap: 1rem; }
+  .news-faixa__linha { flex-direction: column; }
 }
 
 /* ── FOOTER KARIA v2 ─────────────────────────────────────────── */

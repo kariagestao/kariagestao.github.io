@@ -13,13 +13,15 @@ const el=id=>document.getElementById(id);
 const paraRevisar=e=>e.status==='falhou'||(e.status==='rascunho'&&dias(e.enviar_em)<=e.revisar_dias);
 
 async function carregar(){
-  const [e,c,p,x,ins]=await Promise.all([
+  const [e,c,p,x,ins,ed]=await Promise.all([
     SB.from('karia_emails').select('*').order('enviar_em').limit(500),
     SB.from('karia_clientes').select('razao_social,status,email,contato:karia_contatos(id,nome,email,email_temas)').eq('status','Ativo'),
     SB.from('karia_contatos').select('id,nome,empresa,email,email_temas').order('nome').limit(1000),
     SB.from('karia_contatos_emails').select('contato_id,email,nome,temas'),
-    SB.from('karia_newsletter_inscritos').select('email,nome,confirmada_em').eq('origem','site').not('confirmada_em','is',null).is('descadastrada_em',null)
+    SB.from('karia_newsletter_inscritos').select('email,nome').eq('lista',true).is('descadastrada_em',null),
+    SB.from('karia_news_edicoes').select('id,alvo,status,temas').eq('status','tema').order('alvo')
   ]);
+  em.edicoes=ed.data||[]; em.listaN=(ins.data||[]).length;
   if(e.error) throw e.error;
   em.lista=e.data||[];
   /* e-mails adicionais de cada contato (pessoas do escritório) */
@@ -32,8 +34,8 @@ async function carregar(){
     if(pe&&(ct.email_temas||['x']).length) em.contatos.push({email:pe,nome:ct.nome||'',empresa:emp});
     (em.extras[ct.id]||[]).forEach(r=>em.contatos.push({email:r.email,nome:r.nome||ct.nome||'',empresa:emp}));
   });
-  /* inscritos pelo site (já confirmaram): aparecem na busca de quem recebe a newsletter */
-  em.inscritosSite=(ins.data||[]).map(r=>({email:(r.email||'').trim().toLowerCase(),nome:r.nome||'',empresa:'Inscrito(a) pelo site'}));
+  /* lista da newsletter (inscritos do site + leads incluídos por ela): aparece na busca de quem recebe */
+  em.inscritosSite=(ins.data||[]).map(r=>({email:(r.email||'').trim().toLowerCase(),nome:r.nome||'',empresa:'Lista da newsletter'}));
   em.inscritosSite.forEach(r=>{ if(!em.contatos.some(c=>c.email===r.email)) em.contatos.push(r); });
   em.clientesBase=(c.data||[]);
   em.semClientes=!!c.error;
@@ -54,7 +56,7 @@ function clientesPara(tema){
 /* ---------- lista ---------- */
 /* etiqueta de cada e-mail: newsletter (arte própria), institucional (tipo conteúdo) ou aviso */
 const CATS={aviso:'Aviso',institucional:'Institucional',newsletter:'Newsletter'};
-const catDe=e=>e.html_modelo?'newsletter':e.tipo==='conteudo'?'institucional':'aviso';
+const catDe=e=>e.html_modelo||e.publico==='newsletter'?'newsletter':e.tipo==='conteudo'?'institucional':'aviso';
 function linha(e){
   const n=dias(e.enviar_em), cat=catDe(e);
   const quando=e.status==='enviado'?'enviado em '+br(String(e.enviado_em||e.enviar_em).slice(0,10)):
@@ -70,10 +72,19 @@ function pintarLista(){
   const chip=(k,nome)=>{ const n=k==='todos'?em.lista.length:em.lista.filter(e=>catDe(e)===k).length; return n||k==='todos'?`<button type="button" class="em-chip${f===k?' on':''}" data-em="filtro" data-id="${k}">${nome} <small>${n}</small></button>`:''; };
   const chips=`<div class="em-chips">${chip('todos','Todos')}${Object.keys(CATS).map(k=>chip(k,CATS[k])).join('')}</div>`;
   alvo.innerHTML=`<div class="mk-aviso">Nada é enviado sem a sua aprovação. Os e-mails saem entre 9h e 18h do dia marcado.<button type="button" class="btn btn-primary" data-em="novo">+ Novo e-mail</button></div>`+chips+
+    temasEdicao()+
     grupo('Para aprovar',lista.filter(paraRevisar),'Nada esperando por você agora.')+
     grupo('Aprovados, aguardando a data',lista.filter(e=>e.status==='aprovado'||e.status==='enviando'))+
     grupo('Programados',lista.filter(e=>e.status==='rascunho'&&!paraRevisar(e)))+
     grupo('Histórico',lista.filter(e=>fim.includes(e.status)&&!(e.status==='cancelado'&&dias(e.enviar_em)<0)).reverse());
+}
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+/* newsletter mensal: 3 temas para ela escolher; só depois a IA escreve o texto */
+function temasEdicao(){
+  return (em.edicoes||[]).map(ed=>`<div class="em-temas"><h4 class="em-titulo">Newsletter de ${MESES[+ed.alvo.slice(5,7)-1]} · envio ${br(ed.alvo)}</h4>
+    <div class="mk-aviso">Escolha o tema desta edição (só gestão e controladoria jurídica). Depois de escolher, o texto é escrito e fica aqui para você ler, ajustar e aprovar. Nada sai sem a sua aprovação.</div>
+    ${(ed.temas||[]).map((t,i)=>`<div class="em-tema"><b>${escH(t.titulo)}</b><p>${escH(t.angulo)}</p><button type="button" class="btn btn-primary" data-em="tema" data-id="${ed.id}" data-i="${i}">Escrever com este tema</button></div>`).join('')}
+    <button type="button" class="btn" data-em="outros" data-id="${ed.id}">Propor outros 3 temas</button></div>`).join('');
 }
 async function mostrar(alvo){
   em.alvo=alvo; alvo.dataset.aba='emails';
@@ -103,6 +114,7 @@ function abrir(id){
   const falhas=e.resultado?.falhas||[];
   /* newsletter (arte própria): texto, título e destinatários não se editam aqui; só a data */
   const news=!!e.html_modelo, travaNews=news?'disabled':trava;
+  const nl=e.publico==='newsletter'&&!news; /* newsletter mensal: texto editável, quem recebe é a lista própria */
   if(news) em.news=salvos.map(d=>({email:d.email,nome:d.nome||(em.contatos||[]).find(c=>c.email===d.email)?.nome||'',empresa:(em.contatos||[]).find(c=>c.email===d.email)?.empresa||'',marcado:true}));
   const quemNews=`<fieldset ${trava}><legend>Quem recebe</legend>
     <div id="em-news-lista" class="em-news-lista"></div>
@@ -115,11 +127,11 @@ function abrir(id){
     <div class="em-colunas">
       <div>
         <label>Enviar em<input type="date" class="form-control" id="em-data" value="${e.enviar_em}" min="${hojeIso()}" ${trava}></label>
-        <label>Tipo <small>Aviso: "Prezado Cliente", operacional, chega a todos. Conteúdo: com o nome da pessoa e opção de parar de receber.</small><select class="form-control" id="em-tipo" ${news?'disabled':trava}><option value="aviso" ${e.tipo!=='conteudo'&&!news?'selected':''}>Aviso (genérico)</option><option value="conteudo" ${e.tipo==='conteudo'||news?'selected':''}>Conteúdo institucional (nominal)</option></select></label>
+        <label>Tipo <small>Aviso: "Prezado Cliente", operacional, chega a todos. Conteúdo: com o nome da pessoa e opção de parar de receber.</small><select class="form-control" id="em-tipo" ${news||nl?'disabled':trava}><option value="aviso" ${e.tipo!=='conteudo'&&!news?'selected':''}>Aviso (genérico)</option><option value="conteudo" ${e.tipo==='conteudo'||news||nl?'selected':''}>Conteúdo institucional (nominal)</option></select></label>
         <label>Assunto<input class="form-control" id="em-assunto" maxlength="150" value="${escH(e.assunto)}" ${travaNews}></label>
         <label>Título na arte<input class="form-control" id="em-tit" maxlength="100" value="${escH(e.titulo)}" ${travaNews}></label>
         <label>Texto <small>${news?'Newsletter com arte própria: este é só o texto simples, para quem não vê imagens':'{nome} vira o primeiro nome de quem recebe'}</small><textarea class="form-control" id="em-texto" rows="${news?6:11}" maxlength="5000" ${travaNews}>${escH(e.texto)}</textarea></label>
-        ${news?quemNews:`<fieldset ${trava}><legend>Quem recebe (clientes ativos)</legend>
+        ${nl?`<fieldset><legend>Quem recebe</legend><small>A lista da newsletter: <b>${em.listaN||0}</b> ${em.listaN===1?'pessoa':'pessoas'} hoje. A lista é conferida de novo na hora do envio: quem se inscrever entra, quem sair não recebe. Clientes, ex-clientes, parceiros e colaboradores não fazem parte dela.</small></fieldset>`:news?quemNews:`<fieldset ${trava}><legend>Quem recebe (clientes ativos)</legend>
           <div id="em-clientes-lista">${listaClientes(marcado)}</div>
           <label>Outros e-mails <small>separe por vírgula</small><input class="form-control" id="em-extras" value="${escH(extras.join(', '))}"></label>
         </fieldset>`}
@@ -213,6 +225,11 @@ async function previa(){
 
 function ler(){
   const atual=em.aberto;
+  if(atual?.publico==='newsletter'&&!atual.html_modelo){
+    const d={enviar_em:el('em-data').value,assunto:el('em-assunto').value.trim(),titulo:el('em-tit').value.trim(),texto:el('em-texto').value.trim(),tipo:'conteudo',destinatarios:[]};
+    if(!d.enviar_em||!d.assunto||!d.titulo||!d.texto) throw new Error('Preencha data, assunto, título e texto.');
+    return d;
+  }
   if(atual?.html_modelo){ /* newsletter: só a data muda; o resto fica como está no banco */
     const data=el('em-data').value;
     if(!data) throw new Error('Escolha a data de envio.');
@@ -245,8 +262,16 @@ async function gravar(dados,filtro){
 }
 async function atualizar(){ await carregar(); pintarLista(); window.mdAtualizar?.(); }
 
-async function acao(nome,id){
+async function acao(nome,id,i){
   if(nome==='abrir') return abrir(id);
+  if(nome==='tema'||nome==='outros'){
+    showToast(nome==='tema'?'Escrevendo a newsletter… leva cerca de um minuto.':'Pensando em outros temas…');
+    const {data,error}=await SB.functions.invoke('mkt-newsletter',{body:{acao:nome==='tema'?'escolher':'outros',id,indice:+i}});
+    if(error||!data?.ok) throw new Error('Não consegui agora. Tente de novo em instantes.');
+    await atualizar();
+    if(nome==='tema') abrir(data.email_id);
+    return;
+  }
   if(nome==='novo') return abrir(null);
   if(nome==='filtro'){ em.filtro=id; return pintarLista(); }
   if(nome==='fechar') return fechar();
@@ -256,11 +281,13 @@ async function acao(nome,id){
     showToast('Salvo. Ainda falta aprovar.');
   }else if(nome==='aprovar'){
     const dados=ler();
-    if(!dados.destinatarios.length) throw new Error('Escolha ao menos uma pessoa para receber.');
+    const nlMensal=em.aberto?.publico==='newsletter'&&!em.aberto.html_modelo;
+    if(!nlMensal&&!dados.destinatarios.length) throw new Error('Escolha ao menos uma pessoa para receber.');
     if(/\[.*\]/s.test(dados.texto)) throw new Error('O texto ainda tem um trecho entre colchetes para preencher.');
     if(dados.enviar_em<hojeIso()) throw new Error('A data de envio já passou. Escolha outra.');
     const quando=dados.enviar_em===hojeIso()?'hoje (se já passou das 18h, amanhã às 9h)':'em '+br(dados.enviar_em);
-    if(!confirm(`Aprovar o envio para ${dados.destinatarios.length} ${dados.destinatarios.length>1?'pessoas':'pessoa'} ${quando}?\n\n${dados.destinatarios.map(d=>d.email).join('\n')}`)) return;
+    const msg=nlMensal?`Aprovar a newsletter para a lista (${em.listaN||0} pessoas hoje) ${quando}?`:`Aprovar o envio para ${dados.destinatarios.length} ${dados.destinatarios.length>1?'pessoas':'pessoa'} ${quando}?\n\n${dados.destinatarios.map(d=>d.email).join('\n')}`;
+    if(!confirm(msg)) return;
     await gravar({...dados,status:'aprovado',aprovado_em:new Date().toISOString()});
     showToast('Aprovado. Será enviado '+quando+'.');
   }else if(nome==='reenviar'){
@@ -292,7 +319,7 @@ async function clique(ev){
   const b=ev.target.closest('[data-em]');
   if(!b||em.ocupado) return;
   em.ocupado=true; b.disabled=true;
-  try{ await acao(b.dataset.em,b.dataset.id); }
+  try{ await acao(b.dataset.em,b.dataset.id,b.dataset.i); }
   catch(err){ console.error('[E-MAILS]',err); showToast(err.message||'Não foi possível concluir.','err'); }
   finally{ em.ocupado=false; b.disabled=false; }
 }

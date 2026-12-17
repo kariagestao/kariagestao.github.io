@@ -218,3 +218,7 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 #em-modal .em-res-num{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 #em-modal .em-res-num span{display:flex;flex-direction:column;min-width:78px;padding:8px 10px;background:#fff;border-radius:6px;font-size:12px;text-align:center}
 #em-modal .em-res-num b{font-size:20px;color:#B87333}
+
+/* newsletter mensal: escolha de tema */
+.em-tema{background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--cobre);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.em-tema p{margin:4px 0 10px;font-size:13px;color:var(--musgo)}
