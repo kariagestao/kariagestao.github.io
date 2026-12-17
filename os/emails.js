@@ -116,7 +116,11 @@ function abrir(id){
   /* newsletter (arte própria): texto, título e destinatários não se editam aqui; só a data */
   const news=!!e.html_modelo, travaNews=news?'disabled':trava;
   const nl=e.publico==='newsletter'&&!news; /* newsletter mensal: texto editável, quem recebe é a lista própria */
-  if(news||nl) em.news=(nl&&!salvos.length?em.listaPessoas:salvos).map(d=>({email:d.email,nome:d.nome||(em.contatos||[]).find(c=>c.email===d.email)?.nome||'',empresa:(em.contatos||[]).find(c=>c.email===d.email)?.empresa||'',marcado:true}));
+  if(nl&&editavel){ /* quem entrou na lista depois da última gravação aparece marcado; quem ela tirou não volta */
+    const vistos=new Set([...(e.lista_vista||[]),...salvos.map(d=>d.email)]);
+    salvos.push(...(em.listaPessoas||[]).filter(p=>!vistos.has(p.email)));
+  }
+  if(news||nl) em.news=salvos.map(d=>({email:d.email,nome:d.nome||(em.contatos||[]).find(c=>c.email===d.email)?.nome||'',empresa:(em.contatos||[]).find(c=>c.email===d.email)?.empresa||'',marcado:true}));
   const quemNews=`<fieldset ${trava}><legend>Quem recebe</legend>
     <div id="em-news-lista" class="em-news-lista"></div>
     <label>Incluir alguém do cadastro <small>digite o nome, a empresa ou o e-mail</small><input class="form-control" id="em-busca" autocomplete="off" placeholder="Buscar no cadastro de pessoas"></label>
@@ -240,7 +244,7 @@ function ler(){
     const ruim=extras.find(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
     if(ruim) throw new Error('E-mail inválido: '+ruim);
     extras.forEach(x=>{ if(!dest.some(d=>d.email===x)) dest.push({email:x,nome:''}); });
-    const d={enviar_em:el('em-data').value,assunto:el('em-assunto').value.trim(),titulo:el('em-tit').value.trim(),texto:el('em-texto').value.trim(),tipo:'conteudo',destinatarios:dest};
+    const d={enviar_em:el('em-data').value,assunto:el('em-assunto').value.trim(),titulo:el('em-tit').value.trim(),texto:el('em-texto').value.trim(),tipo:'conteudo',destinatarios:dest,lista_vista:[...new Set([...(atual.lista_vista||[]),...em.news.map(p=>p.email)])]};
     if(!d.enviar_em||!d.assunto||!d.titulo||!d.texto) throw new Error('Preencha data, assunto, título e texto.');
     return d;
   }
