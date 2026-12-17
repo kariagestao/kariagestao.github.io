@@ -222,3 +222,17 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 /* newsletter mensal: escolha de tema */
 .em-tema{background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--cobre);border-radius:10px;padding:12px 14px;margin-bottom:8px}
 .em-tema p{margin:4px 0 10px;font-size:13px;color:var(--musgo)}
+
+/* lista da newsletter */
+.nl-incluir{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--gray-light);border-radius:10px;padding:10px 14px;margin:12px 0}
+.nl-incluir legend{font-size:12px;font-weight:700;color:var(--cobre);padding:0 6px}
+.nl-incluir .form-control{flex:1 1 200px;min-width:0}
+.nl-linha{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--white);border:1px solid var(--gray-light);border-left:4px solid var(--musgo);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:13px;color:var(--musgo)}
+.nl-linha.nl-avalidar{border-left-color:var(--cobre)}
+.nl-linha.nl-saiu{border-left-color:var(--gray-light);opacity:.75;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.nl-nome small{display:block;opacity:.7;overflow-wrap:anywhere}
+.nl-tag{font-style:normal;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:3px 9px;border-radius:999px}
+.nl-ok{background:#E3F0E6;color:#24633A}
+.nl-pend{background:#FBEFD9;color:#8A5A00}
+.nl-acoes{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:700px){.nl-linha{grid-template-columns:1fr}}

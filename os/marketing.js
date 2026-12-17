@@ -148,10 +148,11 @@ function pintar(){
   el('mk-qt-gravar').textContent=mk.videos.length||'';
   document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
   const emails=mk.aba==='emails';
-  const semStory=emails||mk.aba==='metricas'||mk.aba==='nutricao'||mk.aba==='kasite'||mk.aba==='kagrupo';
+  const semStory=emails||mk.aba==='metricas'||mk.aba==='nutricao'||mk.aba==='kasite'||mk.aba==='kagrupo'||mk.aba==='lista';
   el('mk-filtro').style.display=semStory?'none':'';
   document.querySelector('#mod-marketing [data-acao="novo"]').style.display=semStory?'none':'';
   if(emails) return window.mkEmails.mostrar(el('mk-corpo'));
+  if(mk.aba==='lista') return window.mkLista.mostrar(el('mk-corpo'));
   if(mk.aba==='nutricao') return window.mkNutricao.mostrar(el('mk-corpo'));
   if(mk.aba==='kasite') return window.mkKaSite.mostrar(el('mk-corpo'));
   if(mk.aba==='kagrupo') return window.mkKaGrupo.mostrar(el('mk-corpo'));
@@ -674,6 +675,7 @@ window.mkAbrir=function(){
           <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
           <button type="button" class="tab-btn" data-aba="metricas">Métricas</button>
           <button type="button" class="tab-btn" data-aba="emails">E-mails</button>
+          <button type="button" class="tab-btn" data-aba="lista">Lista da news</button>
           <button type="button" class="tab-btn" data-aba="nutricao">Nutrição</button>
           <button type="button" class="tab-btn" data-aba="kasite">KA Site</button>
           <button type="button" class="tab-btn" data-aba="kagrupo">Comunidade</button>
