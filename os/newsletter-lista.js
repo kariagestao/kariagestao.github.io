@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 
-const nl={ linhas:[], filtro:'todos', alvo:null, ocupado:false };
+const nl={ linhas:[], filtro:'todos', alvo:null, ocupado:false, cadastro:[] };
 const el=id=>document.getElementById(id);
 const br=s=>s?new Date(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
 
@@ -14,6 +14,15 @@ async function carregar(){
     .or('lista.eq.true,descadastrada_em.not.is.null').order('nome',{ascending:true,nullsFirst:false}).limit(3000);
   if(error) throw error;
   nl.linhas=data||[];
+  /* cadastro de pessoas (qualquer categoria) para a busca de quem incluir */
+  const [c,x]=await Promise.all([
+    SB.from('karia_contatos').select('id,nome,empresa,email,categoria,email_temas').limit(2000),
+    SB.from('karia_contatos_emails').select('contato_id,email,nome,temas').limit(2000)
+  ]);
+  const porId=new Map((c.data||[]).map(k=>[k.id,k]));
+  nl.cadastro=[];
+  (c.data||[]).forEach(k=>{ if(k.email) nl.cadastro.push({email:k.email.trim().toLowerCase(),nome:k.nome||'',empresa:k.empresa||'',categoria:k.categoria||'',temas:k.email_temas}); });
+  (x.data||[]).forEach(r=>{ const k=porId.get(r.contato_id); if(r.email) nl.cadastro.push({email:r.email.trim().toLowerCase(),nome:r.nome||k?.nome||'',empresa:k?.empresa||'',categoria:k?.categoria||'',temas:r.temas}); });
 }
 const naLista=()=>nl.linhas.filter(r=>r.lista&&!r.descadastrada_em);
 const saiu=()=>nl.linhas.filter(r=>r.descadastrada_em);
@@ -37,8 +46,12 @@ function pintar(){
   const f=nl.filtro;
   const mostrar=f==='pend'?pend:f==='site'?site:todos;
   const chip=(k,nome,n)=>`<button type="button" class="em-chip${f===k?' on':''}" data-nl="filtro" data-e="${k}">${nome} <small>${n}</small></button>`;
-  alvo.innerHTML=`<div class="mk-aviso">Estas pessoas recebem a newsletter mensal. Quem sai pelo link do e-mail, ou tem "conteúdos" desmarcado no cadastro, sai daqui sozinho. Clientes, ex-clientes, parceiros e colaboradores não fazem parte da lista.${pend.length?`<button type="button" class="btn btn-primary" data-nl="validar-todos">Validar as ${pend.length} que faltam</button>`:''}</div>
-    <fieldset class="nl-incluir"><legend>Incluir alguém na lista</legend>
+  alvo.innerHTML=`<div class="mk-aviso">Estas pessoas recebem a newsletter mensal. Quem sai pelo link do e-mail, ou tem "conteúdos" desmarcado no cadastro, sai daqui sozinho. Qualquer pessoa do cadastro (lead, cliente, ex-cliente, parceiro) pode entrar, desde que tenha "conteúdos" marcado.${pend.length?`<button type="button" class="btn btn-primary" data-nl="validar-todos">Validar as ${pend.length} que faltam</button>`:''}</div>
+    <fieldset class="nl-incluir"><legend>Incluir alguém do cadastro</legend>
+      <input class="form-control" id="nl-busca" autocomplete="off" placeholder="Buscar por nome, empresa ou e-mail (qualquer categoria; precisa ter &quot;conteúdos&quot; marcado)">
+      <div id="nl-sugestoes" class="nl-sugestoes"></div>
+    </fieldset>
+    <fieldset class="nl-incluir"><legend>Incluir alguém de fora do cadastro</legend>
       <input class="form-control" id="nl-nome" placeholder="Nome (opcional)" maxlength="80">
       <input class="form-control" id="nl-email" type="email" placeholder="e-mail@escritorio.com.br" maxlength="160">
       <button type="button" class="btn btn-primary" data-nl="incluir">Incluir</button>
@@ -71,17 +84,38 @@ async function acao(nome,e){
     const r=nl.linhas.find(x=>x.email===e);
     if(!confirm(`Tirar ${r?.nome||e} da lista da newsletter?\nEla também sai das newsletters já em rascunho ou aprovadas.`)) return;
     await rpc('karia_news_lista_tirar',{p_email:e});
+  }else if(nome==='incluir-cad'){
+    const b=document.querySelector(`#nl-sugestoes [data-e="${CSS.escape(e)}"]`);
+    const r=await rpc('karia_news_lista_incluir',{p_email:e,p_nome:b?.dataset.n||''});
+    if(r==='sem_conteudos') throw new Error('Marque "conteúdos" no cadastro dessa pessoa primeiro.');
+    if(r==='saiu') throw new Error('Essa pessoa pediu para sair da newsletter.');
+    showToast('Incluída na lista.');
   }else if(nome==='incluir'){
     const email=(el('nl-email').value||'').trim(), nome2=(el('nl-nome').value||'').trim();
     if(!email) throw new Error('Digite o e-mail.');
     const r=await rpc('karia_news_lista_incluir',{p_email:email,p_nome:nome2});
     if(r==='email_invalido') throw new Error('E-mail inválido.');
     if(r==='saiu') throw new Error('Essa pessoa pediu para sair da newsletter. Ela só volta se pedir de novo pelo site e confirmar.');
+    if(r==='sem_conteudos') throw new Error('Essa pessoa está no cadastro sem "conteúdos" marcado. Marque lá primeiro.');
     showToast(r==='ja_estava'?'Já estava na lista.':'Incluída na lista.');
   }
   await carregar(); pintar();
   window.mkEmails?.recarregar?.();
 }
+function sugerir(){
+  const alvo=el('nl-sugestoes'); if(!alvo) return;
+  const q=(el('nl-busca').value||'').trim().toLowerCase();
+  if(q.length<2){ alvo.innerHTML=''; return; }
+  const ja=new Set(naLista().map(r=>r.email));
+  const saiuSet=new Set(saiu().map(r=>r.email));
+  const ach=nl.cadastro.filter(c=>!ja.has(c.email)&&(c.nome+' '+c.empresa+' '+c.email).toLowerCase().includes(q)).slice(0,8);
+  alvo.innerHTML=ach.length?ach.map(c=>{
+    const sem=Array.isArray(c.temas)&&!c.temas.includes('conteudos'), foi=saiuSet.has(c.email);
+    const motivo=foi?'pediu para sair':sem?'sem "conteúdos" marcado':'';
+    return `<button type="button" class="btn" ${motivo?'disabled':''} data-nl="incluir-cad" data-e="${escH(c.email)}" data-n="${escH(c.nome)}">+ ${escH(c.nome||c.email)} <small>${escH(c.categoria?c.categoria+' · ':'')}${escH(c.empresa?c.empresa+' · ':'')}${escH(c.email)}${motivo?' · '+motivo:''}</small></button>`;
+  }).join(''):'<small>Ninguém encontrado no cadastro (ou já está na lista).</small>';
+}
+document.addEventListener('input',ev=>{ if(ev.target.id==='nl-busca') sugerir(); });
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('#mk-corpo [data-nl]');
   if(!b||nl.ocupado) return;

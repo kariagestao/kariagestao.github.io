@@ -236,3 +236,5 @@ body.mk-esperando,body.mk-esperando button{cursor:progress}
 .nl-pend{background:#FBEFD9;color:#8A5A00}
 .nl-acoes{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:700px){.nl-linha{grid-template-columns:1fr}}
+.nl-sugestoes{display:flex;flex-direction:column;gap:6px;width:100%}
+.nl-sugestoes .btn{text-align:left}
