@@ -226,7 +226,16 @@ function ajustar(ctx,texto,largura,altura,maximo){
   ctx.font='600 30px Montserrat, sans-serif';
   return {t:30,linhas:quebrar(ctx,texto,largura)};
 }
+/* stories com "layout" são desenhados no servidor (mkt-bot/arte.ts), o único lugar do desenho novo */
+async function arteDoServidor(s){
+  const {data,error}=await SB.functions.invoke('mkt-bot',{body:{acao:'render',id:s.id,texto:s.texto||'',layout:s.layout||'',canal:s.canal,data:s.data}});
+  if(error||!data?.jpeg) throw new Error((data&&data.erro)||'Não consegui montar a arte. Tente de novo.');
+  const bin=atob(data.jpeg), u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  return new Blob([u],{type:'image/jpeg'});
+}
 async function desenharArte(s,foto){
+  if(s.layout && s.id) return arteDoServidor(s);
   await Promise.all([document.fonts.load('600 60px Montserrat'),document.fonts.load('700 34px Montserrat')]).catch(()=>{});
   const W=1080,H=1920,c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d'), tema=TEMAS[s.canal];
