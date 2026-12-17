@@ -300,7 +300,7 @@ async function acao(nome,id,i){
   }else if(nome==='aprovar'){
     const dados=ler();
     if(!dados.destinatarios.length) throw new Error('Escolha ao menos uma pessoa para receber.');
-    if(/\[.*\]/s.test(dados.texto)) throw new Error('O texto ainda tem um trecho entre colchetes para preencher.');
+    if(/\[.*\]/s.test(dados.texto.replace(/\[(imagem|bot[ãa]o):[^\]]*\]/gi,''))) throw new Error('O texto ainda tem um trecho entre colchetes para preencher.');
     if(dados.enviar_em<hojeIso()) throw new Error('A data de envio já passou. Escolha outra.');
     const quando=dados.enviar_em===hojeIso()?'hoje (se já passou das 18h, amanhã às 9h)':'em '+br(dados.enviar_em);
     const msg=`Aprovar o envio para ${dados.destinatarios.length} ${dados.destinatarios.length>1?'pessoas':'pessoa'} ${quando}?\n\n${dados.destinatarios.map(d=>d.email).join('\n')}`;
