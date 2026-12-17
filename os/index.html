@@ -6026,7 +6026,7 @@ async function pubProcessar(){
               grupo:r.grupo||tratado.grupo||'',
               situacao:'Concluído',
               prazo:pz.dias!=null?pz.dias+' dias':'conferir',
-              obs:k===0?obsTrat:'',
+              obs:pz.tarefa+(k===0&&obsTrat?' | '+obsTrat:''), // nome do prazo lançado (ex.: Apelação) + observação especial da tratativa
               _semTrat:false, _tarefa:pz.tarefa, _tratPrazo:prazoTrat
             });
           });
