@@ -44,7 +44,7 @@
 
   /* ---------- cena 1: KA Noel ---------- */
   .ka{position:absolute;left:50%;top:46%;width:64%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
-    background:url(assets/ka-noel.jpg) 50% 12%/150% no-repeat;border:4px solid var(--caramelo);
+    background:url(assets/ka-noel.jpg) 50% 4%/108% no-repeat;border:4px solid var(--caramelo);
     box-shadow:0 0 0 10px rgba(224,160,74,.18),0 0 60px rgba(224,160,74,.45);animation:flutua 4s ease-in-out infinite}
   @keyframes flutua{50%{transform:translate(-50%,-53%)}}
   .anel{position:absolute;left:50%;top:46%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
@@ -435,13 +435,13 @@ const Natal = (() => {
     $('bolinhas').innerHTML = '<button class="nv" data-nv="-1" aria-label="Voltar">‹</button><div class="dots">' + CENAS.map((_,k)=>`<i class="${k<i?'f':k===i?'a':''}"></i>`).join('') + '</div><button class="nv" data-nv="1" aria-label="Avançar">›</button>';
     navEstado();
   };
-  const navEstado = () => { const v = $('bolinhas').querySelector('[data-nv="-1"]'), a = $('bolinhas').querySelector('[data-nv="1"]'); if(!v) return; v.disabled = i <= 0; a.disabled = i < 0 || (i >= CENAS.length - 1 && fim); };
+  const vistas = new Set();   // cenas já assistidas até o fim: só para elas a seta de avançar funciona
+  const navEstado = () => { const v = $('bolinhas').querySelector('[data-nv="-1"]'), a = $('bolinhas').querySelector('[data-nv="1"]'); if(!v) return; v.disabled = i <= 0; a.disabled = i < 0 || i >= CENAS.length - 1 || !(fim || vistas.has(i)); };
   $('bolinhas').onclick = e => {
     const b = e.target.closest('.nv'); if(!b || b.disabled || !aberto || i < 0) return;
     if(b.dataset.nv === '-1') return tocaCena(i - 1, true);
-    const ce = CENAS[i];
-    if(!fim){ if(midia) midia.pause(); fimCena(ce); return; }        // adianta o fim da cena atual
-    if(i < CENAS.length - 1) tocaCena(i + 1);
+    if(!(fim || vistas.has(i))) return;                                // não dá para pular o que ainda não foi assistido
+    if(i < CENAS.length - 1) tocaCena(i + 1, !fim);
   };
 
   // ---------- fluxo ----------
@@ -473,7 +473,7 @@ const Natal = (() => {
   }
   function fimCena(ce){
     cues.forEach(c => c.fn()); cues = [];   // garante o quadro final da cena
-    fim = true; navEstado();
+    fim = true; vistas.add(i); navEstado();
     const ac = $('acoes'); ac.innerHTML = '';
     if(ce.auto && !manual){ timers.push(setTimeout(() => tocaCena(i+1), 900)); return; }
     if(ce.auto){ const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Continuar'; c.onclick = () => tocaCena(i+1); ac.appendChild(c); return; }
@@ -527,7 +527,7 @@ const Natal = (() => {
     if(EMBED) aoPai({ acao: 'concluir' });
     if(aoConcluir) aoConcluir();   // na area de membros: grava no banco que a pessoa ja viu
   }
-  $('bComecar').onclick = () => { $('inicio').style.display = 'none'; mus.volume = .16; mus.play().catch(()=>{}); let s = 0; if(!TESTE) try { s = parseInt(localStorage.getItem(K_CENA) || '0', 10) || 0; } catch(e){} tocaCena(s > 0 && s < CENAS.length - 1 ? s : 0); };
+  $('bComecar').onclick = () => { $('inicio').style.display = 'none'; mus.volume = .16; mus.play().catch(()=>{}); let s = 0; if(!TESTE) try { s = parseInt(localStorage.getItem(K_CENA) || '0', 10) || 0; } catch(e){} const ini = s > 0 && s < CENAS.length - 1 ? s : 0; for(let q = 0; q < ini; q++) vistas.add(q); tocaCena(ini); };
   $('bSom').onclick = () => { mudo = !mudo; mus.muted = mudo; voz.muted = mudo; vp.muted = mudo; $('bSom').textContent = mudo ? '🔇 Mudo' : '🔊 Som'; };
   // ---------- moldura de Natal para os stories (foto so no aparelho, nada vai ao servidor) ----------
   const Moldura = (() => {
