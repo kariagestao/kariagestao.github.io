@@ -39,7 +39,7 @@ function desenhar(){
     + `<span>Enviados: <strong>${enviados}</strong> · faltam <strong>${n-enviados}</strong></span>`
     + `<span>Selo Fundador: <strong>${d.com_selo}</strong> pessoas</span>`
     + `<span>${d.prazo ? (aberto ? 'Resgate aberto até <strong>'+quando(d.prazo)+'</strong>' : 'Resgate <strong>encerrado</strong>') : '<strong>Resgate fechado</strong> (sem prazo definido)'}</span>`
-    + `<span>Lembrete do último dia (WhatsApp + e-mail, só para quem não resgatou): ${d.lembrete&&d.lembrete.enviado_em ? 'enviado em <strong>'+quando(d.lembrete.enviado_em)+'</strong>'+(d.lembrete.resumo?' · '+d.lembrete.resumo.wa+' WhatsApp, '+d.lembrete.resumo.email+' e-mail':'') : '<strong>agendado</strong> para a manhã do dia do prazo'} <button type="button" class="btn btn-sm" data-mimo="lembrete-teste">Enviar um teste só para mim</button></span>`;
+    + `<span>Lembrete do último dia (1 aviso no grupo + e-mail só para quem não resgatou): ${d.lembrete&&d.lembrete.enviado_em ? 'enviado em <strong>'+quando(d.lembrete.enviado_em)+'</strong>'+(d.lembrete.resumo?' · grupo: '+(d.lembrete.resumo.grupo?'enviado':'falhou')+', '+d.lembrete.resumo.email+' e-mail(s)':'') : '<strong>agendado</strong> para a manhã do dia do prazo'} <button type="button" class="btn btn-sm" data-mimo="lembrete-teste">Enviar o e-mail de teste só para mim</button></span>`;
   el('kc-mimo-lista').innerHTML = n ? d.resgates.map(r=>`
     <div class="kc-mem" data-mimo-id="${esc(r.id)}" style="display:grid;gap:8px;grid-template-columns:minmax(180px,1.2fr) 150px minmax(160px,1fr) auto;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#ddd)">
       <div><strong>${esc(r.nome)}</strong><br><small>${esc(r.email)} · resgatou ${quando(r.resgatado_em)}</small></div>
@@ -64,8 +64,8 @@ document.addEventListener('click',e=>{
     return carregar({acao:'prazo',prazo:iso}).then(()=>showToast('Prazo salvo.'));
   }
   if(b.dataset.mimo==='lembrete-teste'){
-    if(!confirm('Enviar o lembrete de teste só para o seu WhatsApp e o seu e-mail de administradora?')) return;
-    return chamar({acao:'lembrete_teste'}).then(d=>{ const t=d&&d.lembrete_teste; showToast(t&&t.ok?'Teste enviado ('+(t.wa?'WhatsApp':'sem WhatsApp')+', '+(t.email?'e-mail':'sem e-mail')+').':'Não foi possível enviar o teste.', t&&t.ok?undefined:'err'); }).catch(e=>showToast(e.message,'err'));
+    if(!confirm('Enviar o e-mail de teste do lembrete só para o seu e-mail de administradora? (o aviso do grupo não é testado)')) return;
+    return chamar({acao:'lembrete_teste'}).then(d=>{ const t=d&&d.lembrete_teste; showToast(t&&t.ok?'E-mail de teste enviado.':'Não foi possível enviar o teste.', t&&t.ok?undefined:'err'); }).catch(e=>showToast(e.message,'err'));
   }
   if(b.dataset.mimo==='salvar'){
     const linha = b.closest('[data-mimo-id]');
