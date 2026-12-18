@@ -68,6 +68,7 @@
     if (overlay) { overlay.remove(); overlay = null; ifr = null; }
     if (bolha) bolha.style.display = 'none';
     if (!teste) { try { await sb.rpc('kc_mimo_marcar_visto'); } catch (e) {} estado = await ler() || estado; }
+    estado.visto = true;
     cartao();
   }
 
@@ -80,6 +81,7 @@
   });
 
   async function resgatar() {
+    if (estado.resgatou) return { ok: true };   // ao rever a jornada depois de resgatar
     if (teste) { estado.resgatou = true; cartao(); return { ok: true }; }   // teste: simula, não grava
     const { data, error } = await sb.rpc('kc_mimo_resgatar');
     const r = error ? { ok: false, motivo: 'erro' } : (data || { ok: false, motivo: 'erro' });
@@ -92,6 +94,7 @@
     const dono = document.getElementById('meus-mimos');
     if (!dono || !estado || (estado.admin && !teste)) return;
     if (!estado.prazo && !teste) return;   // antes da liberação, nada aparece para os membros
+    if (!estado.visto) return;             // enquanto a jornada não for terminada ou fechada, o cartão não aparece
     dono.replaceChildren();
     const linhas = [];
     if (estado.selo) {
@@ -113,6 +116,12 @@
         v.append(el('div', { className: 'mimos-txt', innerHTML: '<b>🎁 Vale-presente</b><br>Pedido registrado. O seu código aparece aqui em até 2 dias úteis.<div class="mimos-aviso">Volte aqui para pegar. Não enviamos o código por e-mail ou WhatsApp.</div>' }));
       }
       linhas.push(v);
+      if (estado.aberto) {
+        const rev = el('button', { className: 'mimos-btn sec', textContent: 'Rever a jornada' });
+        rev.onclick = () => { try { localStorage.removeItem(K_VISTO); } catch (e) {} abrirJornada(); };
+        linhas.push(el('div', { className: 'mimos-linha' },
+          el('div', { className: 'mimos-txt', innerHTML: '<b>🎄 Moldura de Natal</b><br>Quer gravar ou postar nos stories? Revise a jornada e crie sua moldura. Disponível até <b>' + dataPrazo(estado.prazo) + '</b>.' }), rev));
+      }
     } else if (estado.aberto) {
       const b = el('button', { className: 'mimos-btn', textContent: 'Resgatar planner e vale' });
       b.onclick = async () => { b.disabled = true; b.textContent = 'Registrando…'; const r = await resgatar(); if (!r.ok) { b.disabled = false; b.textContent = r.motivo === 'fora_do_prazo' ? 'O prazo terminou' : 'Tentar de novo'; } };
