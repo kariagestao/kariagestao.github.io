@@ -1776,7 +1776,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <table class="et" style="width:100%">
           <thead><tr>
             <th>Processo/ID</th><th>Parte</th><th>Tipo de Ação</th>
-            <th>Autorizado por</th><th>Canal</th><th>Data</th><th>Motivo</th><th>Obs</th><th></th>
+            <th>Texto do descarte</th><th></th><th></th>
           </tr></thead>
           <tbody id="desc-body"></tbody>
         </table>
@@ -4980,10 +4980,10 @@ const DESC_POR_PAG=50;
 async function descCarregar(){
   const el=document.getElementById('desc-body');
   if(!el) return;
-  el.innerHTML='<tr><td colspan="9" style="padding:12px;color:#888;text-align:center">Carregando...</td></tr>';
+  el.innerHTML='<tr><td colspan="5" style="padding:12px;color:#888;text-align:center">Carregando...</td></tr>';
   if(!SB) return;
   const {data,error}=await SB.from('base_descartes').select('*').order('proc',{ascending:true});
-  if(error||!data){el.innerHTML='<tr><td colspan="9" style="padding:12px;color:#cc3333">Erro ao carregar.</td></tr>';return;}
+  if(error||!data){el.innerHTML='<tr><td colspan="5" style="padding:12px;color:#cc3333">Erro ao carregar.</td></tr>';return;}
   descData=data;
   descFiltrar();
 }
@@ -5014,7 +5014,7 @@ function descRenderTabela(){
   const pagina=descFiltrada.slice(inicio,fim);
   if(cont) cont.textContent=`${total} registro(s)`;
   if(!pagina.length){
-    el.innerHTML='<tr><td colspan="9" style="padding:12px;color:#888;text-align:center">Nenhum resultado.</td></tr>';
+    el.innerHTML='<tr><td colspan="5" style="padding:12px;color:#888;text-align:center">Nenhum resultado.</td></tr>';
     if(pag) pag.innerHTML='';
     return;
   }
@@ -5025,11 +5025,8 @@ function descRenderTabela(){
     </td>
     <td style="font-size:10px">${r.parte||'—'}</td>
     <td style="font-size:10px">${r.tipo_acao||'—'}</td>
-    <td style="font-size:10px">${r.autorizado_por||'—'}</td>
-    <td style="font-size:10px">${r.canal||'—'}</td>
-    <td style="font-size:10px;white-space:nowrap">${r.data_autorizacao||'—'}</td>
-    <td>${r.motivo?`<span style="background:#fde8e8;color:#8b1a1a;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:600">${r.motivo}</span>`:'—'}</td>
-    <td style="font-size:10px;max-width:250px;word-break:break-word">${r.obs||'—'}</td>
+    <td style="font-size:10px;max-width:420px;word-break:break-word">${r.proc?descEsc(descTexto(r)):'—'}</td>
+    <td>${r.proc?`<button class="btn btn-ghost btn-sm" style="font-size:10px;white-space:nowrap" onclick="descCopiar(this,'${r.id}')">⎘ Copiar texto</button>`:''}</td>
     <td><button class="del-btn" onclick="descExcluir('${r.id}')" title="Excluir">×</button></td>
   </tr>`).join('');
   const totalPags=Math.ceil(total/DESC_POR_PAG);
@@ -5048,26 +5045,102 @@ async function descExcluir(id){
   descFiltrar();
 }
 
+// Texto corrido pronto para copiar e colar no processo
+function descEsc(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function descTexto(r){
+  const motivo=(r.motivo||'').trim();
+  const autor=(r.autorizado_por||'').trim();
+  const canal=(r.canal||'').trim();
+  const data=(r.data_autorizacao||'').trim();
+  let t='Processo não pertence ao escritório';
+  if(motivo) t+=' — '+motivo.replace(/[.\s]+$/,'');
+  t+='.';
+  const aut=[];
+  if(autor) aut.push('Descarte autorizado por '+autor);
+  if(canal) aut.push((aut.length?'':'Descarte autorizado ')+'via '+canal);
+  if(data) aut.push((aut.length?'':'Descarte autorizado ')+'em '+data);
+  if(aut.length) t+=' '+aut.join(', ')+'.';
+  // registros antigos podem ter observação: mantém no fim do texto
+  const obs=(r.obs||'').trim();
+  if(obs&&obs.toLowerCase()!==motivo.toLowerCase()) t+=' '+obs.replace(/[.\s]+$/,'')+'.';
+  return t;
+}
+function descCopiar(btn,id){
+  const r=descData.find(x=>x.id===id)||(window._descUltimo&&window._descUltimo.id===id?window._descUltimo:null);
+  if(!r) return;
+  navigator.clipboard.writeText(descTexto(r)).then(()=>{
+    const o=btn.textContent; btn.textContent='✓ Copiado';
+    setTimeout(()=>btn.textContent=o,1400);
+  });
+}
+
 function descNovoRegistro(){
-  const proc=(prompt('Número do processo (deixe vazio para gerar ID automático):')||'').trim();
-  const parte=prompt('Parte:')||'';
-  const tipo=prompt('Tipo de ação:')||'';
-  const autor=prompt('Autorizado por:')||'';
-  const canal=prompt('Canal (E-mail / WhatsApp / Reunião):')||'';
-  const data_aut=prompt('Data da autorização (DD/MM/AAAA):')||'';
-  const motivo=prompt('Motivo:')||'';
-  const obs=prompt('Observação:')||'';
-  const id=proc||'KARIA-'+Date.now();
-  descSalvarNovo({id,proc,parte,tipo_acao:tipo,autorizado_por:autor,canal,data_autorizacao:data_aut,motivo,obs});
+  document.getElementById('descModal')?.remove();
+  const hoje=new Date().toISOString().slice(0,10);
+  const campo=(id,label,extra)=>`<div class="form-group"><label class="form-label" for="${id}">${label}</label>${extra}</div>`;
+  const ov=document.createElement('div');
+  ov.id='descModal';
+  ov.className='modal-overlay open';
+  ov.innerHTML=`<div class="modal">
+    <div class="modal-title"><span>Novo descarte</span><button class="modal-close" type="button" onclick="document.getElementById('descModal').remove()">×</button></div>
+    ${campo('descFProc','Número do processo','<input class="form-control" id="descFProc" placeholder="0000000-00.0000.0.00.0000" autocomplete="off">')}
+    ${campo('descFParte','Parte','<input class="form-control" id="descFParte" autocomplete="off">')}
+    ${campo('descFTipo','Tipo de ação','<input class="form-control" id="descFTipo" autocomplete="off">')}
+    ${campo('descFAutor','Quem autorizou','<input class="form-control" id="descFAutor" autocomplete="off">')}
+    ${campo('descFCanal','Canal da autorização','<input class="form-control" id="descFCanal" list="descCanais" placeholder="E-mail, WhatsApp, Reunião..." autocomplete="off"><datalist id="descCanais"><option value="E-mail"><option value="WhatsApp"><option value="E-mail e WhatsApp"><option value="Reunião"></datalist>')}
+    ${campo('descFData','Data da autorização',`<input class="form-control" id="descFData" type="date" value="${hoje}">`)}
+    ${campo('descFMotivo','Motivo','<input class="form-control" id="descFMotivo" list="descMotivos" placeholder="Ex.: homônimo, outro advogado..." autocomplete="off"><datalist id="descMotivos"><option value="Homônimo"><option value="Substabelecido"><option value="Outro advogado"><option value="Não vinculado"><option value="Edital"></datalist>')}
+    <div id="descFPrev" style="font-size:12px;color:#555;background:#f7f4ef;border-radius:6px;padding:10px;margin-bottom:14px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" type="button" onclick="document.getElementById('descModal').remove()">Cancelar</button>
+      <button class="btn btn-primary" type="button" id="descFSalvar" onclick="descSalvarForm()">Salvar</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  const lerForm=()=>{
+    const d=document.getElementById('descFData').value; // AAAA-MM-DD
+    return {
+      proc:document.getElementById('descFProc').value.trim(),
+      parte:document.getElementById('descFParte').value.trim(),
+      tipo_acao:document.getElementById('descFTipo').value.trim(),
+      autorizado_por:document.getElementById('descFAutor').value.trim(),
+      canal:document.getElementById('descFCanal').value.trim(),
+      data_autorizacao:d?d.split('-').reverse().join('/'):'',
+      motivo:document.getElementById('descFMotivo').value.trim()
+    };
+  };
+  window._descLerForm=lerForm;
+  const prev=()=>{document.getElementById('descFPrev').innerHTML='<strong>Texto que será gerado:</strong><br>'+descEsc(descTexto(lerForm()));};
+  ov.querySelectorAll('input').forEach(i=>i.addEventListener('input',prev));
+  prev();
+  document.getElementById('descFProc').focus();
+}
+
+async function descSalvarForm(){
+  const r=window._descLerForm();
+  if(!r.proc){alert('Informe o número do processo.');return;}
+  if(!r.autorizado_por||!r.motivo){alert('Informe quem autorizou e o motivo.');return;}
+  const btn=document.getElementById('descFSalvar');
+  btn.disabled=true;
+  r.id=r.proc;
+  const ok=await descSalvarNovo(r);
+  btn.disabled=false;
+  if(ok) document.getElementById('descModal')?.remove();
 }
 
 async function descSalvarNovo(r){
-  if(!SB) return;
+  if(!SB) return false;
+  // a regra do banco (RLS) exige user_id = usuário logado
+  let uid=(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)||null;
+  if(!uid){const {data:{user}}=await SB.auth.getUser(); uid=user&&user.id;}
+  if(!uid){alert('Sessão expirada. Entre novamente no KARIA OS.');return false;}
+  r={...r,user_id:uid};
   const {error}=await SB.from('base_descartes').upsert([r],{onConflict:'id'});
-  if(error){alert('Erro: '+error.message);return;}
+  if(error){alert('Erro: '+error.message);return false;}
   const idx=descData.findIndex(x=>x.id===r.id);
   if(idx>=0) descData[idx]=r; else descData.unshift(r);
   descFiltrar();
+  return true;
 }
 
 async function descBuscarProcesso(proc){
@@ -5196,9 +5269,10 @@ async function tratBuscar(){
   const desc=await descBuscarProcesso(q);
   if(desc){
     document.getElementById('tratAlertaNaoPertence').style.display='block';
+    window._descUltimo=desc;
     document.getElementById('tratAlertaObs').innerHTML=
-      `<strong>Autorizado por:</strong> ${desc.autorizado_por||'—'} | <strong>Canal:</strong> ${desc.canal||'—'} | <strong>Data:</strong> ${desc.data_autorizacao||'—'}<br>
-       <strong>Obs:</strong> ${desc.obs||'—'}<br><br>
+      `<div style="font-size:12px;color:#333;background:#fff;border:.5px solid #e8b4b4;border-radius:5px;padding:8px 10px;user-select:all">${descEsc(descTexto(desc))}</div><br>
+       <button class="btn btn-primary btn-sm" style="font-size:10px" onclick="descCopiar(this,'${descEsc(desc.id)}')">⎘ Copiar texto</button>
        <button class="btn btn-ghost btn-sm" style="font-size:10px" onclick="tratIncluirMesmoAssim()">Incluir mesmo assim →</button>`;
     tratCache={pj:'',proc:q.includes('-')?q:'',grupo:'',acao:'',autor:'',reu:''};
     return;
