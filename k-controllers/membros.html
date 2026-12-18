@@ -1152,6 +1152,7 @@
   }
   .membro-badge.membro-comum { background: rgba(13,31,45,0.07); color: var(--musgo); }
   .membro-badge.expert-badge { background: rgba(184,115,51,0.12); color: var(--cobre); }
+  .membro-badge.selo-fund { background: linear-gradient(90deg,#f6d58a,#E0A04A); color: #3b2112; }
   .membro-badge.admin-badge { background: rgba(13,31,45,0.9); color: var(--claro); }
   .membros-vazio { font-size: 14px; color: var(--texto-suave); text-align: center; padding: 40px 0; }
 
@@ -2240,6 +2241,7 @@
 
     <!-- Painel Perfil -->
     <div class="painel" id="painel-perfil">
+      <div id="meus-mimos"></div>
       <div class="perfil-layout">
 
         <!-- Avatar -->
@@ -2485,7 +2487,8 @@
 </div>
 
 <script src="assinatura.js"></script>
-<script src="avaliacoes.js?v=3"></script>
+<script src="avaliacoes.js?v=4"></script>
+<script src="mimo.js?v=2"></script>
 <script src="preferencias.js?v=1"></script>
 <script src="sentinela.js?v=10"></script>
 <script src="curtidas.js?v=2"></script>
@@ -2530,7 +2533,7 @@
 
   // Membros da Comunidade
   async function carregarMembros() {
-    const { data: membrosRaw } = await sb.from('public_members').select('name, role, bio, avatar_url, linkedin, instagram, state');
+    const { data: membrosRaw } = await sb.from('public_members').select('name, role, bio, avatar_url, linkedin, instagram, state, selo_fundador');
     const ordemRole = { admin: 0, expert: 1, member: 2 };
     const membros = (membrosRaw || []).sort((a, b) => (ordemRole[a.role] ?? 9) - (ordemRole[b.role] ?? 9));
     const grid = document.getElementById('membros-grid');
@@ -2552,6 +2555,7 @@
       let badgeHtml = '';
       if (isAdmin) badgeHtml = '<span class="membro-badge admin-badge">Fundadora</span>';
       else if (isExpert) badgeHtml = '<span class="membro-badge expert-badge">★ Expert' + (m.state ? ' · ' + escapar(m.state) : '') + '</span>';
+      else if (m.selo_fundador) badgeHtml = '<span class="membro-badge selo-fund" title="Assinou a comunidade no primeiro mês">🏅 Membro Fundador 2026</span>';
       else badgeHtml = '<span class="membro-badge membro-comum">Membro</span>';
       const card = document.createElement('div');
       card.className = 'membro-card';
@@ -3185,6 +3189,7 @@
           try { carregarExperts(); } catch(e) {}
           try { carregarMembros(); } catch(e) {}
           window.KCAvaliacao?.iniciar({ sb, onde: document.getElementById('app') });
+          window.KCMimo?.iniciar({ sb, nome: membro.name });
           montarPreferencias();
         });
         return;
@@ -3202,6 +3207,7 @@
 
       // Avaliação da comunidade (sem await: não atrasa a página)
       window.KCAvaliacao?.iniciar({ sb, onde: document.getElementById('app') });
+          window.KCMimo?.iniciar({ sb, nome: membro.name });
       montarPreferencias();
 
       // Avatar da Tállulah no card da biblioteca

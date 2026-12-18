@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia v2 — Jornada de Natal K Controllers (NÃO PUBLICADO)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --marrom:#B87333; --caramelo:#E0A04A; --off:#F8F6F3; --noite:#24150c; --marinho:#0D1F2D; --vinho:#7a2230; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#fff;font-family:'Poppins',sans-serif}
+  .prev-fundo{padding:40px;color:#444}
+
+  #natal{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 25%,#5a3320 0%,var(--noite) 72%)}
+  #natal.on{display:flex}
+  .palco{position:relative;height:min(94vh,calc((100vw - 16px)*1.5));aspect-ratio:2/3;border-radius:22px;overflow:hidden;
+    background:linear-gradient(180deg,#3b2112 0%,#24150c 60%,#1a0f08 100%);box-shadow:0 20px 70px rgba(0,0,0,.6);color:var(--off)}
+  #neve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+
+  .topo{position:absolute;top:0;left:0;right:0;z-index:7;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;
+    font:700 12px 'Montserrat';letter-spacing:.14em;text-transform:uppercase}
+  .topo b{color:var(--caramelo)}
+  .som{background:rgba(248,246,243,.15);border:1px solid rgba(248,246,243,.35);color:var(--off);border-radius:20px;padding:5px 12px;font:600 11px 'Poppins';cursor:pointer}
+  .bolinhas{position:absolute;top:46px;left:0;right:0;z-index:7;display:flex;gap:8px;justify-content:center;align-items:center}
+  .bolinhas i{width:17px;height:4px;border-radius:2px;background:rgba(248,246,243,.25);transition:.4s}
+  .bolinhas i.f{background:var(--caramelo)} .bolinhas i.a{background:var(--off)}
+
+  /* area visual: de 11% a 66% da altura */
+  .cena{position:absolute;left:0;right:0;top:11%;height:55%;opacity:0;pointer-events:none;transition:opacity .6s}
+  .cena.on{opacity:1}
+  .baixo{position:absolute;left:0;right:0;bottom:0;z-index:7;padding:0 22px 20px;text-align:center;
+    background:linear-gradient(to top,rgba(26,15,8,.97) 62%,rgba(26,15,8,0))}
+  .nome{font:800 clamp(24px,4.8vh,40px)/1.1 'Montserrat';margin-bottom:8px}
+  .nome span{color:var(--caramelo)}
+  .legenda{font:500 clamp(14px,2.3vh,18px)/1.45 'Poppins';min-height:3.9em;display:flex;align-items:center;justify-content:center}
+  .acoes{display:flex;flex-direction:column;gap:8px;margin-top:10px;min-height:92px;justify-content:flex-end}
+  .btn{border:0;border-radius:30px;padding:12px 20px;font:600 15px 'Poppins';cursor:pointer;background:var(--marrom);color:#fff;transition:.2s}
+  .btn:hover{background:var(--caramelo)}
+  .btn.sec{background:transparent;border:1.5px solid rgba(248,246,243,.5);color:var(--off)}
+  .fade{animation:fade .5s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- cena 1: KA Noel ---------- */
+  .ka{position:absolute;left:50%;top:46%;width:64%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    background:url(assets/ka-noel.jpg) 50% 12%/150% no-repeat;border:4px solid var(--caramelo);
+    box-shadow:0 0 0 10px rgba(224,160,74,.18),0 0 60px rgba(224,160,74,.45);animation:flutua 4s ease-in-out infinite}
+  @keyframes flutua{50%{transform:translate(-50%,-53%)}}
+  .anel{position:absolute;left:50%;top:46%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    border:2px dashed rgba(224,160,74,.55);animation:gira 18s linear infinite}
+  @keyframes gira{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  #vidPalco{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:none;z-index:0;background:#24150c}
+  .palco.comv #vidPalco{display:block}
+  .comvideo > *{display:none !important}
+  .palco.comv::before{content:'';position:absolute;left:0;right:0;top:0;height:96px;background:linear-gradient(rgba(26,15,8,.8),rgba(26,15,8,0));z-index:6;pointer-events:none}
+  .palco.comv .baixo{background:linear-gradient(to top,rgba(26,15,8,.92) 38%,rgba(26,15,8,0))}
+  .nv{width:26px;height:26px;border-radius:50%;border:1px solid rgba(248,246,243,.45);background:rgba(248,246,243,.14);color:#fff;font:700 17px/1 'Poppins';cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+  .nv:disabled{opacity:.25;cursor:default}
+  .dots{display:flex;gap:4px}
+  #mold{position:absolute;inset:0;z-index:20;background:#1c110a;display:none;flex-direction:column;align-items:center;gap:8px;padding:14px 16px;overflow:auto}
+  #mold.on{display:flex}
+  #mold .mtit{font:700 16px 'Poppins';color:#E0A04A}
+  #mold .btn{width:100%}
+  .mopc{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:auto;margin-bottom:auto;text-align:center}
+  .mopc small{color:#d9c8b8;font:500 11px 'Poppins'}
+  .mvis{display:none;flex:1;min-height:0;width:100%;justify-content:center}
+  .mvis canvas{height:100%;max-height:100%;aspect-ratio:9/16;border-radius:14px;box-shadow:0 0 0 2px #B87333;background:#000}
+  .macoes{display:none;gap:8px;width:100%}
+  .mdica{font:500 11px/1.4 'Poppins';color:#d9c8b8;text-align:center;min-height:15px}
+  .grupo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px}
+  .selo{position:relative;width:46%;aspect-ratio:1;transform:scale(0);transition:transform .9s cubic-bezier(.2,1.6,.4,1)}
+  .selo.on{transform:scale(1)}
+  .chips.estat{position:static;width:86%}
+  .chips.estat div{text-align:center}
+  .chips.estat small{display:block;font:500 12px 'Poppins';opacity:.85;margin-top:2px}
+  .selo-in{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6d58a,#E0A04A 55%,#B87333);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:#3b2112;box-shadow:0 0 0 5px rgba(248,246,243,.9),0 0 0 8px #B87333,0 0 50px rgba(224,160,74,.7);text-align:center}
+  .selo-in small{font:700 11px 'Montserrat';letter-spacing:.3em;text-transform:uppercase}
+  .selo-in b{font:800 24px/1.05 'Montserrat';text-transform:uppercase}
+  .selo-in span{font:600 14px 'Montserrat';letter-spacing:.2em}
+  .recado{position:absolute;left:8%;right:8%;top:50%;background:#1f8a4c;color:#fff;border-radius:16px;padding:16px;text-align:center;font:600 14px/1.45 'Poppins';
+    opacity:0;pointer-events:none;transform:translateY(-50%) scale(.9);transition:.5s;z-index:5}
+  .recado.on{opacity:1;transform:translateY(-50%)}
+  .recado small{font-weight:500;opacity:.9}
+  .flut{position:absolute;bottom:0;font-size:26px;animation:sobe 5s ease-in forwards;pointer-events:none}
+  @keyframes sobe{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-330px) rotate(20deg) scale(1.1);opacity:0}}
+
+  /* ---------- cena 2: um mes ---------- */
+  .mes{position:absolute;left:0;right:0;top:0;text-align:center}
+  .mes big{display:block;font:800 clamp(54px,11vh,100px)/1 'Montserrat';color:var(--caramelo);text-shadow:0 0 40px rgba(224,160,74,.5)}
+  .mes small{font:600 14px 'Montserrat';letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+  .chips{position:absolute;left:8%;right:8%;top:36%;display:flex;flex-direction:column;gap:8px}
+  .chips div{background:rgba(248,246,243,.1);border:1px solid rgba(224,160,74,.45);border-radius:14px;padding:9px 16px;font:600 15px 'Poppins';text-align:left;
+    opacity:0;transform:translateX(-40px) scale(.9);transition:.55s cubic-bezier(.2,1.4,.4,1)}
+  .chips div.on{opacity:1;transform:none}
+
+  /* ---------- cena 3 e 4: telas ---------- */
+  .tchip{position:absolute;left:0;right:0;top:0;text-align:center;font:700 13px 'Montserrat';letter-spacing:.06em}
+  .tchip span{display:inline-block;background:var(--caramelo);color:#2a1608;border-radius:20px;padding:6px 16px;animation:fade .4s both}
+  .tela{position:absolute;left:8%;right:8%;top:12%;height:86%;overflow:hidden;border-radius:16px;background:var(--off);
+    box-shadow:0 10px 40px rgba(0,0,0,.55);border:3px solid rgba(248,246,243,.9)}
+  .passo{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);opacity:0;transition:opacity .5s}
+  .passo.alto{top:0;transform:none}
+  .passo.on{opacity:1}
+  .passo img{display:block;width:100%}
+  .passo .rolar{transition:transform 5.5s ease-in-out}
+  .anel2{position:absolute;border:3px solid #E0701F;border-radius:12px;box-shadow:0 0 0 4px rgba(224,112,31,.25);animation:pulsa 1s ease-in-out infinite;opacity:0;transition:opacity .3s}
+  .anel2.on{opacity:1}
+  @keyframes pulsa{50%{box-shadow:0 0 0 10px rgba(224,112,31,.08)}}
+  .cur{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(13,31,45,.85);border:3px solid #fff;
+    left:92%;top:112%;transition:left .9s ease,top .9s ease;z-index:3;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+  .cur::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid #E0701F;opacity:0}
+  .cur.tap::after{animation:onda .7s ease-out}
+  @keyframes onda{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(2.6)}}
+  .etiq{position:absolute;background:#E0701F;color:#fff;font:700 12px 'Montserrat';border-radius:8px;padding:5px 10px;opacity:0;transition:.4s;transform:translateY(6px);z-index:2}
+  .etiq.on{opacity:1;transform:none}
+  .toast{position:absolute;left:50%;bottom:6%;transform:translate(-50%,20px);background:#1f8a4c;color:#fff;font:700 14px 'Poppins';border-radius:30px;padding:9px 20px;opacity:0;transition:.4s;z-index:4;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  /* avaliacao */
+  .aval{padding:22px 18px;color:#0D1F2D;text-align:center}
+  .aval h4{font:800 17px 'Montserrat';margin-bottom:4px}
+  .aval p{font:400 12.5px/1.4 'Poppins';color:#4a5a68;margin-bottom:14px}
+  .estrelas{font-size:38px;letter-spacing:6px;color:#d4d0c8}
+  .estrelas span{display:inline-block;transition:.35s}
+  .estrelas span.on{color:#E0A04A;transform:scale(1.25);text-shadow:0 0 14px rgba(224,160,74,.7)}
+  .campo{margin:14px 0;background:#fff;border:1px solid #e3ded4;border-radius:12px;padding:12px;min-height:88px;text-align:left;font:400 13px/1.4 'Poppins';color:#4a5a68}
+  .fake-btn{display:inline-block;background:var(--marrom);color:#fff;font:700 13px 'Montserrat';border-radius:24px;padding:10px 22px}
+
+  /* ---------- cena 5: stories ---------- */
+  .story{position:absolute;left:50%;top:50%;width:56%;aspect-ratio:9/16;transform:translate(-50%,-50%) rotate(-3deg);border-radius:18px;overflow:hidden;
+    background:linear-gradient(160deg,#7a2230,#24150c 70%);border:3px solid #fff;box-shadow:0 14px 40px rgba(0,0,0,.6);animation:entra .8s cubic-bezier(.2,1.3,.4,1) both}
+  @keyframes entra{from{transform:translate(-50%,-30%) rotate(8deg) scale(.7);opacity:0}}
+  .story .foto{position:absolute;inset:0;background:url(assets/ka-noel.jpg) 50% 10%/cover;opacity:.85}
+  .story .tit{position:absolute;left:8%;right:8%;top:62%;background:#fff;color:#7a2230;font:800 14px/1.2 'Montserrat';text-align:center;border-radius:10px;padding:8px;transform:rotate(-3deg)}
+  .story .tag{position:absolute;left:14%;top:76%;background:linear-gradient(90deg,#B87333,#E0A04A);color:#fff;font:700 12px 'Poppins';border-radius:8px;padding:5px 10px;transform:rotate(2deg);opacity:0;transition:.5s}
+  .story .tag.on{opacity:1}
+  .story .topostory{position:absolute;left:8px;right:8px;top:8px;height:3px;background:rgba(255,255,255,.5);border-radius:2px}
+  .story .topostory i{display:block;height:100%;width:0;background:#fff;border-radius:2px;transition:width 6s linear}
+  .story .topostory i.on{width:100%}
+  .cor{position:absolute;font-size:28px;animation:sobe 3.6s ease-in forwards}
+
+  /* ---------- cena 6: presente ---------- */
+  .caixa{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%)}
+  .caixa .corpo{position:absolute;left:6%;right:6%;bottom:0;height:62%;background:linear-gradient(180deg,#b3202f,#7a1420);border-radius:8px}
+  .caixa .corpo::before{content:'';position:absolute;left:44%;width:12%;top:0;bottom:0;background:var(--caramelo)}
+  .caixa .tampa{position:absolute;left:0;right:0;top:12%;height:26%;background:linear-gradient(180deg,#cc2a3b,#9a1a28);border-radius:8px;transition:transform 1s cubic-bezier(.3,1.5,.5,1),opacity 1s;transform-origin:left bottom}
+  .caixa .tampa::before{content:'';position:absolute;left:44%;width:12%;top:0;bottom:0;background:var(--caramelo)}
+  .caixa.treme{animation:treme .5s linear infinite}
+  @keyframes treme{25%{transform:translate(-50%,-50%) rotate(-4deg)}75%{transform:translate(-50%,-50%) rotate(4deg)}}
+  .caixa.aberta .tampa{transform:translateY(-130%) rotate(-25deg);opacity:0}
+  .luz{position:absolute;left:50%;top:44%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%) scale(0);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,226,150,.95) 0%,rgba(224,160,74,.4) 40%,rgba(224,160,74,0) 70%);transition:transform 1s ease}
+  .luz.on{transform:translate(-50%,-50%) scale(1.1)}
+  .rev{position:absolute;left:0;right:0;top:3%;text-align:center;font:800 32px/1.2 'Montserrat';color:var(--caramelo);text-shadow:0 0 30px rgba(224,160,74,.7);
+    opacity:0;transform:scale(.7);transition:.7s cubic-bezier(.2,1.4,.4,1)}
+  .rev.on{opacity:1;transform:none}
+
+  /* ---------- cena 7: final ---------- */
+  .final{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .coracao{font-size:96px;animation:bate 1.1s ease-in-out infinite;filter:drop-shadow(0 0 24px rgba(224,60,80,.6))}
+  @keyframes bate{0%,100%{transform:scale(1)}15%{transform:scale(1.2)}30%{transform:scale(1)}45%{transform:scale(1.14)}}
+
+  #inicio{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:0 26px 40px;
+    background:linear-gradient(to top,rgba(26,15,8,.98) 0%,rgba(26,15,8,.6) 50%,rgba(26,15,8,.1) 100%)}
+  #inicio .ka{top:34%;width:62%}
+  #inicio .anel{top:34%;width:76%}
+  #inicio h1{font:800 clamp(24px,4.6vh,36px)/1.15 'Montserrat';margin-bottom:10px;position:relative}
+  #inicio h1 span{color:var(--caramelo)}
+  #inicio p{font:400 15px/1.5 'Poppins';opacity:.92;margin-bottom:18px;position:relative}
+  #inicio .btn{position:relative}
+</style>
+</head>
+<body>
+<div class="prev-fundo">Prévia v2 local (não publicada). Use <code>?nome=Maria</code> na URL para testar o nome.
+  <p><button onclick="Natal.abrir()">Abrir pop-up</button></p></div>
+
+<div id="natal" role="dialog" aria-modal="true" aria-label="Mimo de Natal da K Controllers">
+  <div class="palco" id="palco">
+    <video id="vidPalco" playsinline preload="auto"></video>
+    <canvas id="neve"></canvas>
+    <div class="topo"><div>K <b>Controllers</b> · Natal</div><button class="som" id="bSom">🔊 Som</button></div>
+    <div class="bolinhas" id="bolinhas"></div>
+
+    <!-- 1 -->
+    <section class="cena" id="s1"><div class="anel"></div><div class="ka"></div><div id="flut1"></div></section>
+    <!-- 2 -->
+    <section class="cena" id="s2">
+      <div class="mes"><big id="mesNum">0</big><small>mês de comunidade</small></div>
+      <div class="chips" id="chips">
+        <div>🎓 &nbsp;Aula 01 no ar</div><div>💬 &nbsp;Troca de verdade no grupo</div><div>📚 &nbsp;Biblioteca e materiais</div><div>🛡️ &nbsp;KA Sentinela de olho nos prazos</div>
+      </div>
+    </section>
+    <!-- 3: tutorial do perfil -->
+    <section class="cena" id="s3">
+      <div class="tchip" id="tchip"></div>
+      <div class="tela">
+        <div class="passo" id="p3a" style="width:190%;right:auto;left:-23%"><img src="assets/prints/aba_tabs.png" alt="">
+          <div class="anel2" id="r3a" style="left:20%;top:-2%;width:33%;height:104%"></div><div class="cur" id="c3a"></div></div>
+        <div class="passo" id="p3b"><img src="assets/prints/perfil_foto.png" alt="">
+          <div class="anel2" id="r3b" style="left:34%;top:26%;width:33%;height:25%"></div><div class="etiq" id="e3b" style="left:34%;top:8%">Alterar foto</div><div class="cur" id="c3b"></div></div>
+        <div class="passo" id="p3c"><img src="assets/prints/perfil_aniv0.png" alt=""><img id="aniv1" src="assets/prints/perfil_aniv.png" alt="" style="position:absolute;left:0;top:0;opacity:0;transition:opacity .6s">
+          <div class="anel2" id="r3c" style="left:1%;top:32%;width:97%;height:62%"></div><div class="cur" id="c3c"></div></div>
+        <div class="passo alto" id="p3d"><div class="rolar" id="rolar"><img src="assets/prints/perfil_end.png" alt=""></div>
+          <div class="etiq" id="e3d" style="right:6%;top:3%;background:#1f8a4c">opcional 😉</div></div>
+        <div class="passo" id="p3e"><img src="assets/prints/perfil_salvar.png" alt="">
+          <div class="anel2" id="r3e" style="left:2%;top:14%;width:46%;height:70%"></div><div class="cur" id="c3e"></div></div>
+        <div class="toast" id="toast3">✓ Perfil salvo!</div>
+      </div>
+    </section>
+    <!-- 4: avaliacao -->
+    <section class="cena" id="s4">
+      <div class="tchip" id="tchip4"><span>⭐ Sua avaliação</span></div>
+      <div class="tela" style="height:78%">
+        <div class="aval" style="position:relative">
+          <h4>Avalie nossa comunidade</h4><p>Conta pra gente como está sendo a sua experiência.</p>
+          <div class="estrelas" id="estrelas"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+          <div class="campo" id="campo4"></div>
+          <div class="fake-btn" id="btn4">Enviar avaliação</div>
+        </div>
+        <div class="toast" id="toast4">✓ Obrigada pela avaliação!</div>
+      </div>
+    </section>
+    <!-- 5: stories -->
+    <section class="cena" id="s5">
+      <div class="story"><div class="foto"></div><div class="topostory"><i id="barraStory"></i></div>
+        <div class="tit">Meu Natal na K Controllers 🎄</div><div class="tag" id="tag5">@ck.controllers</div></div>
+      <div id="cor5"></div>
+    </section>
+    <!-- 6: presente -->
+    <section class="cena" id="s6"><div class="luz" id="luz"></div>
+      <div class="caixa" id="caixa"><div class="corpo"></div><div class="tampa"></div></div>
+      <div class="rev" id="rev">Surpresa! 🎉</div></section>
+    <!-- 7: final -->
+    <section class="cena" id="s7"><div class="grupo">
+      <div class="selo" id="selo"><div class="selo-in"><small>Membro</small><b>Fundador</b><span>2026</span></div></div>
+      <div class="chips estat" id="chips7"><div id="i7a">🏅 &nbsp;Para quem assinou a comunidade no primeiro mês</div></div>
+    </div></section>
+    <section class="cena" id="s7b"><div class="grupo">
+      <div class="chips estat" id="chips7b">
+        <div id="i7b">📓 &nbsp;Planner digital 2027<small>Você abre na hora</small></div>
+        <div id="i7c">🎁 &nbsp;Vale-presente<small>Código em até 2 dias úteis</small></div>
+      </div></div>
+      <div class="recado" id="recado"><b>✓ Resgate registrado!</b><br>Em até 2 dias úteis o seu código do vale chega aqui na área de membros, no seu perfil, em <b>Meus mimos</b>.<br><small>O planner você já pode abrir.</small></div>
+    </section>
+    <section class="cena" id="s8"><div class="final"><div class="coracao">❤️</div></div></section>
+
+    <div class="baixo">
+      <div class="nome" id="nome"></div>
+      <div class="legenda" id="legenda"></div>
+      <div class="acoes" id="acoes"></div>
+    </div>
+
+    <div id="mold">
+      <div class="mtit">Sua moldura de Natal 🎄</div>
+      <div class="mopc" id="mopc">
+        <button class="btn" id="mCam">📸 Tirar uma foto agora</button>
+        <button class="btn sec" id="mArq">🖼️ Escolher uma foto</button>
+        <button class="btn sec" id="mKa">🎅 Usar a foto da KA Noel</button>
+        <small>Sua foto fica só no seu aparelho. Nada é enviado para a gente.</small>
+      </div>
+      <div class="mvis" id="mvis"><canvas id="mcv" width="540" height="960"></canvas></div>
+      <div class="macoes" id="macoes">
+        <button class="btn" id="mShot">Capturar</button>
+        <button class="btn" id="mSalvar" style="display:none">Salvar</button>
+        <button class="btn sec" id="mTroca" style="display:none">Trocar foto</button>
+      </div>
+      <div class="mdica" id="mdica"></div>
+      <button class="btn sec" id="mVolta">Voltar</button>
+      <input type="file" id="mFile" accept="image/*" hidden>
+    </div>
+
+    <div id="inicio">
+      <div class="anel"></div><div class="ka"></div>
+      <h1>O Papai Noel da <span>K Controllers</span> chegou!</h1>
+      <p>Preparamos um mimo para quem faz parte da comunidade. Toque para começar a jornada.</p>
+      <button class="btn" id="bComecar">Abrir meu mimo 🎁</button>
+    </div>
+  </div>
+</div>
+<audio id="aVoz" preload="auto"></audio>
+<audio id="aMus" src="audio/trilha.mp3" loop preload="auto"></audio>
+
+<script>
+const Natal = (() => {
+  const $ = id => document.getElementById(id);
+  const NOME = (new URLSearchParams(location.search).get('nome') || 'Controller').trim().split(/\s+/)[0];
+  const EMBED = new URLSearchParams(location.search).has('embed');   // dentro da area de membros (iframe)
+  const aoPai = d => { try { parent.postMessage(Object.assign({ kc: 'natal' }, d), location.origin); } catch(e){} };
+  const EXPERT = new URLSearchParams(location.search).get('perfil') === 'expert';   // experts nao recebem o selo
+  const voz = $('aVoz'), mus = $('aMus');
+  // Se a HeyGen for usada (voz e imagem dela), coloque aqui o arquivo: o video substitui a fala da KA Noel naquela cena.
+  const VIDEOS = { c1: 'video/abertura-web.mp4', c8: 'video/encerramento-web.mp4' };   // KA Noel em movimento (HeyGen): so abertura e encerramento
+  const K_VISTO = 'kc_natal_2026_visto', K_CENA = 'kc_natal_2026_cena';
+  const TESTE = new URLSearchParams(location.search).has('teste');   // modo de teste da administradora: nada é lembrado
+  const vp = $('vidPalco');
+
+  const CENAS = [
+    { id:'c1', cena:'s1', titulo:()=>`Oi, <span>${NOME}</span>!`, auto:true,
+      txt:'Oi, controller! Eu sou a KA Noel. Passei aqui para entregar um mimo muito especial da comunidade K Controllers. Mas, antes de abrir o presente, vem comigo em uma jornadinha rápida. Eu prometo que vale a pena.' },
+    { id:'c2', cena:'s2', titulo:()=>`Um mês <span>juntos</span> 🎄`, auto:true,
+      txt:'Faz um mês que a nossa comunidade nasceu. E, olha, foi um mês lindo: aula, troca, dúvida respondida e gente de verdade, que acreditou nessa ideia desde o começo. Eu queria te agradecer por fazer parte disso.' },
+    { id:'c3', cena:'s3', titulo:()=>`Seu <span>perfil</span>`,
+      txt:'Primeiro, um carinho para a comunidade ficar ainda mais a sua cara. Entra na aba Meu Perfil, coloca a sua foto, o seu aniversário e, se quiser, o seu endereço, para a gente poder te mandar mimos no futuro. O endereço é opcional, tá? E não esquece de salvar.',
+      botoes:[['Ir para o meu perfil agora','perfil',false],['Já fiz, continuar','prox',true]] },
+    { id:'c4', cena:'s4', titulo:()=>`Sua <span>opinião</span>`,
+      txt:'Agora, a parte que mais importa para a gente: a sua opinião. Como está sendo a comunidade para você? Conta pra gente na sua avaliação, aqui dentro da área de membros. É rapidinho, e ajuda a gente a melhorar todo mês.',
+      botoes:[['Deixar minha avaliação agora','avaliar',false],['Continuar','prox',true]] },
+    { id:'c5', cena:'s5', titulo:()=>`Mostra pro <span>mundo</span>`,
+      txt:'E se você curtiu essa surpresa, que tal mostrar para o mundo? Tira uma foto agora, ou escolhe uma da sua galeria, e a gente coloca uma moldura de Natal. Aí é só postar nos stories e marcar a gente. E se preferir não aparecer, pode usar a foto da KA Noel.',
+      botoes:[['Criar minha moldura de Natal','moldura',false],['Continuar','prox',true]] },
+    { id:'c6', cena:'s6', titulo:()=>`Chegou a <span>hora</span>!`, auto:true,
+      txt:'E agora, o momento que você estava esperando. Chegou a hora de abrir o seu mimo de Natal!' },
+    ...(EXPERT ? [] : [{ id:'c7', cena:'s7', titulo:()=>`Seu <span>selo</span> 🏅`, auto:true,
+      txt:'Antes de tudo, uma coisa que já é sua: o Selo de Membro Fundador. Ele é para quem assinou a comunidade dentro do primeiro mês, e fica no seu perfil, para sempre. Obrigada por ter chegado cedo!' }]),
+    { id:'c7m', cena:'s7b', titulo:()=>`Seu <span>mimo</span> 🎁`,
+      txt:'Agora vem a melhor parte do seu mimo! Tem duas coisas esperando por você: o planner digital 2027 e um vale-presente. Para ficar com elas, toca em resgatar, e o seu pedido fica registrado. O planner você já abre na hora. Já o vale não aparece na hora, tá? Em até dois dias úteis, o seu código chega aqui na área de membros, no seu perfil, em Meus mimos. É só entrar para pegar.',
+      botoes:[['Resgatar meu planner e meu vale','resgatar',false],['Agora não, continuar','prox',true]] },
+    { id:'c8', cena:'s8', titulo:()=>`Feliz Natal, <span>${NOME}</span>!`, final:true,
+      txt:'Obrigada por esse ano, por cada pergunta, por cada troca, por cada vez que você escolheu estar aqui. A comunidade é feita de gente, e a gente é feita de você. Feliz Natal, e que 2027 seja ainda melhor!' },
+  ];
+
+  let pre = null, i = -1, aberto = false, timers = [], mudo = false, fim = false, manual = false, aoConcluir = null;
+  // As animacoes seguem o relogio do AUDIO (nao timers soltos): se a fala atrasar, travar ou a aba ficar em segundo plano, a tela espera junto.
+  // (o tempo de cada animacao e uma FRACAO da fala, calculada com a duracao real; se o navegador ainda nao souber a duracao, espera)
+  let cues = [], midia = null;
+  const cue = (f, _dur, fn) => cues.push({ f, fn });
+  const tick = () => {
+    if(!midia || !cues.length) return;
+    const D = midia.duration; if(!isFinite(D) || !D) return;
+    const ct = midia.currentTime; const prontos = cues.filter(c => c.f * D <= ct);
+    if(prontos.length){ cues = cues.filter(c => c.f * D > ct); prontos.forEach(c => c.fn()); }
+  };
+  setInterval(tick, 80);
+  const on = (id, v = true) => $(id).classList.toggle('on', v);
+  const mover = (id, x, y) => { const c = $(id); c.style.left = x + '%'; c.style.top = y + '%'; };
+  const tap = id => { const c = $(id); c.classList.remove('tap'); void c.offsetWidth; c.classList.add('tap'); };
+  const flutuar = (cont, emojis, classe, n, largura) => {
+    for (let k = 0; k < n; k++) timers.push(setTimeout(() => {
+      const s = document.createElement('span'); s.className = classe; s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      s.style.left = (8 + Math.random()*largura) + '%'; $(cont).appendChild(s); setTimeout(()=>s.remove(), 5200);
+    }, k * 520));
+  };
+
+  // ---------- roteiros de animacao de cada cena (tempos como fracao da fala) ----------
+  const ROTEIRO = {
+    c1(d){ flutuar('flut1', ['🎁','✨','🎄','⭐','🔔'], 'flut', 24, 80); },
+    c2(d){
+      let n = 0; const el = $('mesNum');
+      cue(.05, d, () => { el.textContent = '1'; el.style.transform = 'scale(1.25)'; setTimeout(()=>el.style.transform='', 400); });
+      el.style.transition = 'transform .4s';
+      [.30,.48,.66,.82].forEach((f, k) => cue(f, d, () => $('chips').children[k].classList.add('on')));
+    },
+    c3(d){
+      const passos = ['p3a','p3b','p3c','p3d','p3e'];
+      const mostra = (k, txt) => { passos.forEach((p, j) => on(p, j === k)); $('tchip').innerHTML = `<span>${txt}</span>`; };
+      mostra(0, '1 · Aba “Meu Perfil”');
+      cue(.08, d, () => mover('c3a', 36, 50));
+      cue(.27, d, () => { tap('c3a'); on('r3a'); });
+      cue(.34, d, () => { on('r3a', false); mostra(1, '2 · Sua foto'); mover('c3b', 92, 112); });
+      cue(.36, d, () => { on('r3b'); on('e3b'); mover('c3b', 50, 40); });
+      cue(.41, d, () => tap('c3b'));
+      cue(.445, d, () => { on('r3b', false); on('e3b', false); mostra(2, '3 · Seu aniversário'); mover('c3c', 92, 130); });
+      cue(.465, d, () => { on('r3c'); mover('c3c', 20, 62); });
+      cue(.50, d, () => { tap('c3c'); $('aniv1').style.opacity = 1; });
+      cue(.53, d, () => { on('r3c', false); mostra(3, '4 · Endereço (opcional)'); $('rolar').style.transform = 'translateY(0)'; });
+      cue(.56, d, () => { on('e3d'); $('rolar').style.transform = 'translateY(-42%)'; });
+      cue(.86, d, () => { on('e3d', false); mostra(4, '5 · Salvar'); mover('c3e', 92, 130); });
+      cue(.90, d, () => { on('r3e'); mover('c3e', 26, 50); });
+      cue(.955, d, () => { tap('c3e'); on('toast3'); });
+    },
+    c4(d){
+      const est = [...$('estrelas').children];
+      est.forEach((s, k) => cue(.22 + k*.07, d, () => s.classList.add('on')));
+      const txt = 'Conta pra gente o que você está achando…'; const campo = $('campo4');
+      txt.split('').forEach((ch, k) => cue(.62 + k*0.0075, d, () => campo.textContent += ch));
+      cue(.92, d, () => { on('toast4'); });
+    },
+    c5(d){
+      cue(.15, d, () => on('tag5'));
+      cue(.05, d, () => on('barraStory'));
+      flutuar('cor5', ['❤️','💛','🎄','✨'], 'cor', 16, 70);
+      $('cor5').style.cssText = 'position:absolute;inset:0;';
+    },
+    c6(d){
+      cue(.05, d, () => $('caixa').classList.add('treme'));
+      cue(.50, d, () => { $('caixa').classList.remove('treme'); $('caixa').classList.add('aberta'); on('luz'); confete(); });
+      cue(.75, d, () => on('rev'));
+    },
+    c7(d){ cue(.04, d, () => on('selo')); cue(.30, d, () => on('i7a')); flutuar('s7', ['✨','🏅'], 'cor', 10, 80); $('s7').style.overflow = 'hidden'; },
+    c7m(d){ cue(.19, d, () => on('i7b')); cue(.30, d, () => on('i7c')); flutuar('s7b', ['✨','🎁'], 'cor', 10, 80); $('s7b').style.overflow = 'hidden'; },
+    c8(d){ flutuar('s8', ['❤️','💛','✨','🎄','🎁'], 'cor', 24, 80); $('s8').style.overflow = 'hidden'; },
+  };
+  const RECADO_PADRAO = $('recado').innerHTML;
+  function limpaCenas(){
+    $('recado').innerHTML = RECADO_PADRAO; $('recado').style.background = '';
+    $('mold').classList.remove('on');
+    ['chips'].forEach(id => [...$(id).children].forEach(c => c.classList.remove('on')));
+    document.querySelectorAll('.anel2,.etiq,.toast,.luz,.rev').forEach(e => e.classList.remove('on'));
+    document.querySelectorAll('.passo').forEach(e => e.classList.remove('on'));
+    document.querySelectorAll('.cur').forEach(c => { c.style.left = '92%'; c.style.top = '112%'; });
+    $('aniv1').style.opacity = 0; $('rolar').style.transform = '';
+    [...$('estrelas').children].forEach(s => s.classList.remove('on')); $('campo4').textContent = '';
+    $('caixa').classList.remove('treme','aberta'); $('tag5').classList.remove('on'); $('barraStory').classList.remove('on');
+    $('mesNum').textContent = '0'; ['flut1','cor5'].forEach(id => $(id).innerHTML = '');
+    ['s7','s7b','s8'].forEach(id => [...$(id).querySelectorAll('.cor')].forEach(e => e.remove()));
+    $('selo').classList.remove('on'); $('recado').classList.remove('on'); $('chips7b').style.opacity = ''; ['i7a','i7b','i7c'].forEach(id => $(id).classList.remove('on'));
+  }
+
+  // resposta da area de membros ao pedido de resgate
+  function mostrarResgate(r){
+    const rec = $('recado'), ac = $('acoes'); ac.innerHTML = '';
+    if(r.ok){ rec.style.background = '#1f8a4c'; }
+    else {
+      rec.style.background = '#8a3b1f';
+      rec.innerHTML = r.motivo === 'fora_do_prazo' ? '<b>O prazo do resgate terminou.</b><br>Se tiver alguma dúvida, escreva para contato@kariagestao.com.' : '<b>Não consegui registrar agora.</b><br>Tente de novo em instantes, em Meu Perfil › Meus mimos.';
+    }
+    on('recado'); $('chips7b').style.opacity = 0;
+    const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Continuar'; c.onclick = () => tocaCena(i + 1); ac.appendChild(c);
+  }
+  addEventListener('message', e => {
+    if(e.origin !== location.origin) return; const d = e.data || {}; if(d.kc !== 'natal-resp') return;
+    if(d.acao === 'resgatar') mostrarResgate(d);
+    if(d.acao === 'pausar'){ voz.pause(); vp.pause(); mus.pause(); }
+    if(d.acao === 'retomar'){ if(midia && !fim) midia.play().catch(()=>{}); mus.play().catch(()=>{}); }
+  });
+
+  // ---------- legenda ----------
+  function legendas(txt, dur){
+    const frases = txt.match(/[^.!?]+[.!?]+/g) || [txt]; const total = frases.reduce((a,f)=>a+f.length,0); let acum = 0;
+    const el = $('legenda');
+    frases.forEach(f => { cue(acum/total, dur, () => { el.className='legenda fade'; el.textContent = f.trim(); }); acum += f.length; });
+  }
+  const bolinhas = () => {
+    $('bolinhas').innerHTML = '<button class="nv" data-nv="-1" aria-label="Voltar">‹</button><div class="dots">' + CENAS.map((_,k)=>`<i class="${k<i?'f':k===i?'a':''}"></i>`).join('') + '</div><button class="nv" data-nv="1" aria-label="Avançar">›</button>';
+    navEstado();
+  };
+  const navEstado = () => { const v = $('bolinhas').querySelector('[data-nv="-1"]'), a = $('bolinhas').querySelector('[data-nv="1"]'); if(!v) return; v.disabled = i <= 0; a.disabled = i < 0 || (i >= CENAS.length - 1 && fim); };
+  $('bolinhas').onclick = e => {
+    const b = e.target.closest('.nv'); if(!b || b.disabled || !aberto || i < 0) return;
+    if(b.dataset.nv === '-1') return tocaCena(i - 1, true);
+    const ce = CENAS[i];
+    if(!fim){ if(midia) midia.pause(); fimCena(ce); return; }        // adianta o fim da cena atual
+    if(i < CENAS.length - 1) tocaCena(i + 1);
+  };
+
+  // ---------- fluxo ----------
+  function tocaCena(k, viaVolta){
+    timers.forEach(clearTimeout); timers = []; cues = []; midia = null; limpaCenas();
+    i = k; fim = false; manual = !!viaVolta; const ce = CENAS[k]; bolinhas();
+    if(!TESTE) try { localStorage.setItem(K_CENA, String(k)); } catch(e){}
+    document.querySelectorAll('.cena').forEach(s => s.classList.toggle('on', s.id === ce.cena));
+    $('nome').innerHTML = ce.titulo(); $('nome').className = 'nome fade'; $('acoes').innerHTML = ''; $('legenda').textContent = '';
+    voz.pause(); vp.pause();
+    const arq = VIDEOS[ce.id], retoma = () => { $('acoes').innerHTML = '<button class="btn" id="bRetoma">Toque para continuar ▶</button>'; $('bRetoma').onclick = () => tocaCena(k); };
+    $(ce.cena).classList.toggle('comvideo', !!arq); $('palco').classList.toggle('comv', !!arq);
+    // cenas com KA Noel em movimento: o video ocupa o palco e a propria fala vem do video
+    if(arq){
+      if(!vp.src.endsWith(arq)) vp.src = arq;
+      vp.muted = mudo; midia = vp;
+      const inicia = () => { legendas(ce.txt, vp.duration); ROTEIRO[ce.id]?.(vp.duration); };
+      try { vp.currentTime = 0; } catch(e){}
+      if(vp.readyState >= 1) inicia(); else vp.onloadedmetadata = inicia;
+      vp.onended = () => fimCena(ce);
+      vp.play().catch(retoma);
+      return;
+    }
+    midia = voz;
+    voz.src = `audio/${ce.id}.mp3`;
+    voz.onloadedmetadata = () => { legendas(ce.txt, voz.duration); ROTEIRO[ce.id]?.(voz.duration); };
+    voz.onended = () => fimCena(ce);
+    voz.play().catch(retoma);
+  }
+  function fimCena(ce){
+    cues.forEach(c => c.fn()); cues = [];   // garante o quadro final da cena
+    fim = true; navEstado();
+    const ac = $('acoes'); ac.innerHTML = '';
+    if(ce.auto && !manual){ timers.push(setTimeout(() => tocaCena(i+1), 900)); return; }
+    if(ce.auto){ const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Continuar'; c.onclick = () => tocaCena(i+1); ac.appendChild(c); return; }
+    if(ce.final){ ac.innerHTML = '<button class="btn" id="bFechar">Fechar</button>'; $('bFechar').onclick = fechar; return; }
+    (ce.botoes || []).forEach(([rot, acao, avanca]) => {
+      const b = document.createElement('button'); b.className = 'btn' + (avanca ? '' : ' sec'); b.textContent = rot;
+      b.onclick = () => {
+        if(acao === 'prox') return tocaCena(i+1);
+        if(acao === 'moldura') return Moldura.abrir();
+        if(EMBED && (acao === 'perfil' || acao === 'avaliar')){ aoPai({ acao }); return; }   // a area de membros minimiza a jornada e abre a tela real
+        if(EMBED && acao === 'resgatar'){ b.disabled = true; b.textContent = 'Registrando…'; aoPai({ acao }); return; }
+        if(acao === 'resgatar'){ on('recado'); $('chips7b').style.opacity = 0; ac.innerHTML = ''; const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Continuar'; c.onclick = () => tocaCena(i+1); ac.appendChild(c); return; }
+        b.textContent = '✓ ' + rot + ' (na versão final abre aqui)';   // versao final: abre a tela real e volta para a jornada
+      };
+      ac.appendChild(b);
+    });
+  }
+
+  // ---------- neve e confete ----------
+  const nv = $('neve'), n = nv.getContext('2d');
+  const flocos = Array.from({length:60}, () => ({x:Math.random(), y:Math.random(), r:1+Math.random()*2.6, v:.0004+Math.random()*.0009, o:Math.random()*6}));
+  let confetes = [];
+  function confete(){
+    for(let k = 0; k < 120; k++) confetes.push({x:.5, y:.45, vx:(Math.random()-.5)*.02, vy:-(.008+Math.random()*.018), g:.0005, c:['#E0A04A','#B87333','#fff','#d94b5b','#f5d27a'][k%5], s:4+Math.random()*5, r:Math.random()*6});
+  }
+  function ajusta(){ const p = $('palco'); nv.width = p.clientWidth*devicePixelRatio; nv.height = p.clientHeight*devicePixelRatio; }
+  function loop(t){
+    if(!aberto) return;
+    n.clearRect(0,0,nv.width,nv.height);
+    for(const f of flocos){
+      f.y += f.v*16; if(f.y > 1.02){ f.y = -.02; f.x = Math.random(); }
+      n.beginPath(); n.fillStyle = `rgba(255,255,255,${.5 + .35*Math.sin(t/500+f.o)})`;
+      n.arc((f.x + Math.sin(t/1500+f.o)*.012)*nv.width, f.y*nv.height, f.r*devicePixelRatio, 0, Math.PI*2); n.fill();
+    }
+    confetes = confetes.filter(c => c.y < 1.1);
+    for(const c of confetes){ c.x += c.vx; c.y += c.vy; c.vy += c.g*16/10; c.r += .15;
+      n.save(); n.translate(c.x*nv.width, c.y*nv.height); n.rotate(c.r); n.fillStyle = c.c; n.fillRect(-c.s/2, -c.s/2, c.s*devicePixelRatio, c.s*.6*devicePixelRatio); n.restore(); }
+    requestAnimationFrame(loop);
+  }
+
+  function abrir(){
+    $('natal').classList.add('on'); aberto = true; ajusta(); i = -1; bolinhas(); limpaCenas();
+    try { if(VIDEOS.c1 && !vp.src) vp.src = VIDEOS.c1; if(!pre){ pre = document.createElement('video'); pre.preload = 'auto'; pre.muted = true; pre.src = VIDEOS.c8; } } catch(e){}
+    $('inicio').style.display = 'flex'; $('nome').innerHTML = ''; $('legenda').textContent = ''; $('acoes').innerHTML = '';
+    document.querySelectorAll('.cena').forEach(s => s.classList.remove('on'));
+    requestAnimationFrame(loop);
+  }
+  function fechar(){
+    aberto = false; cues = []; timers.forEach(clearTimeout); voz.pause(); vp.pause(); mus.pause(); $('natal').classList.remove('on');
+    if(!TESTE) try { localStorage.setItem(K_VISTO, '1'); localStorage.removeItem(K_CENA); } catch(e){}
+    if(EMBED) aoPai({ acao: 'concluir' });
+    if(aoConcluir) aoConcluir();   // na area de membros: grava no banco que a pessoa ja viu
+  }
+  $('bComecar').onclick = () => { $('inicio').style.display = 'none'; mus.volume = .16; mus.play().catch(()=>{}); let s = 0; if(!TESTE) try { s = parseInt(localStorage.getItem(K_CENA) || '0', 10) || 0; } catch(e){} tocaCena(s > 0 && s < CENAS.length - 1 ? s : 0); };
+  $('bSom').onclick = () => { mudo = !mudo; mus.muted = mudo; voz.muted = mudo; vp.muted = mudo; $('bSom').textContent = mudo ? '🔇 Mudo' : '🔊 Som'; };
+  // ---------- moldura de Natal para os stories (foto so no aparelho, nada vai ao servidor) ----------
+  const Moldura = (() => {
+    const cv = $('mcv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const logo = new Image(); logo.src = 'assets/logo-off.png';
+    const ka = new Image(); ka.src = 'assets/ka-noel.jpg';
+    let fonte = null, stream = null, vid = null, raf = 0, congelada = false;
+    const frase = EXPERT ? 'Sou expert da K Controllers 🎄' : 'Sou Membro Fundador da K Controllers 🎄';
+    const cover = (img, w, h, espelha) => {
+      const r = Math.max(W / w, H / h), dw = w * r, dh = h * r;
+      g.save(); if(espelha){ g.translate(W, 0); g.scale(-1, 1); } g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
+    };
+    const moldura = () => {
+      const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(40,22,10,.75)'); gr.addColorStop(.22, 'rgba(40,22,10,0)'); gr.addColorStop(.6, 'rgba(40,22,10,0)'); gr.addColorStop(1, 'rgba(40,22,10,.92)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.lineWidth = 10; g.strokeStyle = '#E0A04A'; g.strokeRect(14, 14, W - 28, H - 28);
+      g.lineWidth = 3; g.strokeStyle = '#B87333'; g.strokeRect(30, 30, W - 60, H - 60);
+      if(logo.complete && logo.naturalWidth){ const lw = 170, lh = lw * logo.naturalHeight / logo.naturalWidth; g.drawImage(logo, W/2 - lw/2, 52, lw, lh); }
+      // selo
+      const cx = W / 2, cy = H - 300, R = 78;
+      const rg = g.createRadialGradient(cx - 25, cy - 25, 10, cx, cy, R); rg.addColorStop(0, '#f6d58a'); rg.addColorStop(.55, '#E0A04A'); rg.addColorStop(1, '#B87333');
+      g.beginPath(); g.arc(cx, cy, R + 6, 0, 7); g.fillStyle = '#F8F6F3'; g.fill(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = rg; g.fill();
+      g.fillStyle = '#3b2112'; g.textAlign = 'center';
+      if(EXPERT){ g.font = '800 26px Montserrat'; g.fillText('EXPERT', cx, cy + 4); g.font = '600 15px Montserrat'; g.fillText('K CONTROLLERS', cx, cy + 28); }
+      else { g.font = '700 14px Montserrat'; g.fillText('MEMBRO', cx, cy - 22); g.font = '800 23px Montserrat'; g.fillText('FUNDADOR', cx, cy + 8); g.font = '600 18px Montserrat'; g.fillText('2026', cx, cy + 36); }
+      g.fillStyle = '#F8F6F3'; g.font = '700 30px Poppins'; g.fillText(frase, cx, H - 150, W - 90);
+      g.fillStyle = '#E0A04A'; g.font = '600 26px Poppins'; g.fillText('@ck.controllers', cx, H - 100);
+      g.fillStyle = 'rgba(255,255,255,.85)'; for(let k = 0; k < 28; k++){ g.beginPath(); g.arc((k * 97 % W), (k * 211 % (H - 400)) + 120, 2 + (k % 3), 0, 7); g.fill(); }
+    };
+    const desenha = () => {
+      g.fillStyle = '#1c110a'; g.fillRect(0, 0, W, H);
+      if(fonte === 'cam' && vid && vid.videoWidth) cover(vid, vid.videoWidth, vid.videoHeight, true);
+      else if(fonte && fonte.naturalWidth) cover(fonte, fonte.naturalWidth, fonte.naturalHeight, false);
+      moldura();
+      if(!congelada && stream) raf = requestAnimationFrame(desenha);
+    };
+    const para = () => { if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } cancelAnimationFrame(raf); };
+    const mostraPreview = (cam) => {
+      $('mopc').style.display = 'none'; $('mvis').style.display = 'flex'; $('macoes').style.display = 'flex';
+      $('mShot').style.display = cam ? '' : 'none'; $('mSalvar').style.display = cam ? 'none' : ''; $('mTroca').style.display = cam ? 'none' : '';
+      const celular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia('(pointer:coarse)').matches);
+      const pode = celular && navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] });
+      $('mSalvar').textContent = pode ? 'Compartilhar nos stories' : 'Baixar imagem';
+      $('mdica').textContent = cam ? 'Posicione o rosto e toque em Capturar.' : (pode ? 'Escolha o Instagram no menu e poste nos stories marcando @ck.controllers.' : 'Salve a imagem e mande para o seu celular (por exemplo, pelo WhatsApp). Depois é só postar nos stories e marcar @ck.controllers. Pelo celular, o botão abre o Instagram direto.');
+    };
+    const usaImagem = (img) => { para(); congelada = true; fonte = img; mostraPreview(false); desenha(); };
+    const camera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: false });
+        vid = document.createElement('video'); vid.playsInline = true; vid.muted = true; vid.srcObject = stream; await vid.play();
+        fonte = 'cam'; congelada = false; mostraPreview(true); desenha();
+      } catch(e){ $('mdica').textContent = 'Não consegui abrir a câmera. Você pode escolher uma foto do aparelho.'; $('mopc').style.display = 'flex'; $('mvis').style.display = 'none'; $('macoes').style.display = 'none'; }
+    };
+    $('mCam').onclick = camera;
+    $('mArq').onclick = () => $('mFile').click();
+    $('mFile').onchange = e => { const f = e.target.files[0]; if(!f) return; const im = new Image(); im.onload = () => { usaImagem(im); URL.revokeObjectURL(im.src); }; im.src = URL.createObjectURL(f); e.target.value = ''; };
+    $('mKa').onclick = () => usaImagem(ka);
+    $('mShot').onclick = () => { congelada = true; const img = new Image(); desenha(); const snap = document.createElement('canvas'); snap.width = W; snap.height = H; snap.getContext('2d').drawImage(cv, 0, 0); para();
+      fonte = Object.assign(snap, { naturalWidth: W, naturalHeight: H }); mostraPreview(false); desenha(); };
+    $('mTroca').onclick = () => { para(); congelada = false; fonte = null; $('mopc').style.display = 'flex'; $('mvis').style.display = 'none'; $('macoes').style.display = 'none'; $('mdica').textContent = ''; };
+    $('mSalvar').onclick = () => cv.toBlob(async blob => {
+      const file = new File([blob], 'meu-natal-k-controllers.png', { type: 'image/png' });
+      if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })){ try { await navigator.share({ files: [file], text: 'Meu Natal na K Controllers 🎄 @ck.controllers' }); return; } catch(e){ if(e && e.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+    $('mVolta').onclick = () => { para(); $('mold').classList.remove('on'); voz.volume = 1; };
+    return { abrir(){ para(); congelada = false; fonte = null; $('mopc').style.display = 'flex'; $('mvis').style.display = 'none'; $('macoes').style.display = 'none'; $('mdica').textContent = ''; $('mold').classList.add('on'); } };
+  })();
+
+  addEventListener('resize', () => { if(aberto) ajusta(); });
+  // so fecha ao chegar ao fim (sem Esc e sem clique fora)
+  const visto = () => { try { return localStorage.getItem(K_VISTO) === '1'; } catch(e){ return false; } };
+  return { abrir, visto, onConcluir: f => { aoConcluir = f; } };
+})();
+{ const q = new URLSearchParams(location.search);
+  if(q.has('reset')) try { localStorage.removeItem('kc_natal_2026_visto'); localStorage.removeItem('kc_natal_2026_cena'); } catch(e){}
+  if(q.has('embed')){ document.querySelector('.prev-fundo').style.display = 'none'; Natal.abrir(); }
+  else if(q.has('auto')){
+    if(Natal.visto()) document.querySelector('.prev-fundo').insertAdjacentHTML('beforeend', '<p><b>Esta pessoa já viu a jornada: o pop-up não aparece mais.</b> Use <code>&amp;reset</code> na URL para ver de novo.</p>');
+    else Natal.abrir();
+  } }
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+/* ========= K CONTROLLERS — Mimo de Natal 2026 ========= */
+(function(){
+'use strict';
+
+const ENDERECO = 'https://k-controllers-webhook.kariagestao25.workers.dev/admin/mimo';
+const SITUACOES = { pedido:'Pedido feito', comprado:'Vale comprado', enviado:'Enviado (aparece no perfil)' };
+const mimo = { dados:null, ocupado:false };
+const el = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const quando = t => t ? new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+const moeda = n => 'R$ ' + Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2});
+
+async function chamar(corpo){
+  const { data } = await SB.auth.getSession();
+  const token = data?.session?.access_token;
+  if(!token) throw new Error('Sua sessão expirou. Saia e entre de novo.');
+  let res;
+  try{ res = await fetch(ENDERECO,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(corpo||{})}); }
+  catch(e){ throw new Error('Sem conexão com o servidor. Tente de novo.'); }
+  const dados = await res.json().catch(()=>null);
+  if(!res.ok || !dados?.resgates) throw new Error(dados?.error || 'O servidor não respondeu como esperado.');
+  return dados;
+}
+
+function paraCampo(iso){ // ISO -> valor do datetime-local no horário de Brasília
+  if(!iso) return '';
+  const p = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(iso));
+  return p.replace(' ','T');
+}
+
+function desenhar(){
+  const d = mimo.dados; if(!d) return;
+  const n = d.resgates.length, enviados = d.resgates.filter(r=>r.status==='enviado').length;
+  const aberto = d.prazo && new Date(d.prazo) > new Date();
+  el('kc-mimo-prazo').value = paraCampo(d.prazo);
+  el('kc-mimo-resumo').innerHTML =
+    `<span><strong>${n}</strong> de ${d.elegiveis} resgataram</span>`
+    + `<span>Vales a comprar: <strong>${n}</strong> × ${moeda(d.valor_vale)} = <strong>${moeda(n*d.valor_vale)}</strong></span>`
+    + `<span>Enviados: <strong>${enviados}</strong> · faltam <strong>${n-enviados}</strong></span>`
+    + `<span>Selo Fundador: <strong>${d.com_selo}</strong> pessoas</span>`
+    + `<span>${d.prazo ? (aberto ? 'Resgate aberto até <strong>'+quando(d.prazo)+'</strong>' : 'Resgate <strong>encerrado</strong>') : '<strong>Resgate fechado</strong> (sem prazo definido)'}</span>`;
+  el('kc-mimo-lista').innerHTML = n ? d.resgates.map(r=>`
+    <div class="kc-mem" data-mimo-id="${esc(r.id)}" style="display:grid;gap:8px;grid-template-columns:minmax(180px,1.2fr) 150px minmax(160px,1fr) auto;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#ddd)">
+      <div><strong>${esc(r.nome)}</strong><br><small>${esc(r.email)} · resgatou ${quando(r.resgatado_em)}</small></div>
+      <select class="form-control" data-campo="status">${Object.entries(SITUACOES).map(([k,v])=>`<option value="${k}" ${k===r.status?'selected':''}>${v}</option>`).join('')}</select>
+      <input class="form-control" data-campo="codigo" type="text" placeholder="Código do vale" value="${esc(r.codigo)}" maxlength="200">
+      <button type="button" class="btn btn-primary btn-sm" data-mimo="salvar">Salvar</button>
+    </div>`).join('') : '<p style="padding:16px 0">Ninguém resgatou ainda.</p>';
+}
+
+async function carregar(corpo){
+  if(mimo.ocupado) return; mimo.ocupado = true;
+  try{ mimo.dados = await chamar(corpo); desenhar(); }
+  catch(e){ showToast(e.message,'err'); }
+  finally{ mimo.ocupado = false; }
+}
+
+document.addEventListener('click',e=>{
+  const b = e.target.closest('[data-mimo]'); if(!b) return;
+  if(b.dataset.mimo==='prazo'){
+    const v = el('kc-mimo-prazo').value;
+    const iso = v ? new Date(v + ':00-03:00').toISOString() : null;
+    return carregar({acao:'prazo',prazo:iso}).then(()=>showToast('Prazo salvo.'));
+  }
+  if(b.dataset.mimo==='salvar'){
+    const linha = b.closest('[data-mimo-id]');
+    const status = linha.querySelector('[data-campo=status]').value, codigo = linha.querySelector('[data-campo=codigo]').value;
+    if(status==='enviado' && !codigo.trim()) return showToast('Cole o código do vale antes de marcar como enviado.','err');
+    return carregar({acao:'atualizar',id:linha.dataset.mimoId,status,codigo}).then(()=>showToast('Salvo.'));
+  }
+});
+
+window.kcMimoAbrir = () => carregar();
+})();

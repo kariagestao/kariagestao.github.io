@@ -886,6 +886,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <button type="button" class="kc-aba ativa" role="tab" data-kcaba="cupons">Cupons</button>
         <button type="button" class="kc-aba" role="tab" data-kcaba="materiais">Materiais</button>
         <button type="button" class="kc-aba" role="tab" data-kcaba="membros">Membros</button>
+        <button type="button" class="kc-aba" role="tab" data-kcaba="mimo">Mimo de Natal</button>
       </div>
       <div id="kc-painel-cupons">
       <div class="kc-barra">
@@ -916,6 +917,18 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <div class="kc-mem-resumo" id="kc-mem-resumo"></div>
         <p class="kc-mem-conta" id="kc-mem-conta"></p>
         <div id="kc-mem-lista"></div>
+      </div>
+      <div id="kc-painel-mimo" hidden>
+        <div class="kc-barra">
+          <p>Quem resgatou o planner e o vale de Natal. Compre o vale, cole o código e marque como enviado: ele aparece no perfil da pessoa.</p>
+          <span class="kc-mem-filtros">
+            <label for="kc-mimo-prazo" style="font-size:.85rem">Prazo do resgate</label>
+            <input class="form-control" id="kc-mimo-prazo" type="datetime-local">
+            <button type="button" class="btn btn-outline btn-sm" data-mimo="prazo">Salvar prazo</button>
+          </span>
+        </div>
+        <div class="kc-mem-resumo" id="kc-mimo-resumo"></div>
+        <div id="kc-mimo-lista"></div>
       </div>
       <div id="kc-painel-materiais" hidden>
         <div class="kc-barra">
@@ -8100,8 +8113,9 @@ async function kariaEnviar(){
 <script src="ka-site.js?v=1"></script>
 <script src="ka-grupo.js?v=1"></script>
 <script src="marketing.js?v=20"></script>
-<script src="kcontrollers.js?v=4"></script>
+<script src="kcontrollers.js?v=5"></script>
 <script src="kcontrollers-materiais.js?v=2"></script>
+<script src="kcontrollers-mimo.js?v=1"></script>
 <script src="kcontrollers-membros.js?v=3"></script>
 <script src="roteiro.js"></script>
 <script src="pdf-cpj.js?v=3"></script>

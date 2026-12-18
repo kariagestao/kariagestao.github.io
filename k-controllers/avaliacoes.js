@@ -249,5 +249,13 @@
     }
   }
 
-  window.KCAvaliacao = { iniciar };
+  // abre o formulario (ou o quadro) a pedido da jornada de Natal
+  function abrir() {
+    if (!situacao) return;
+    if (situacao.admin) moderacao();
+    else if (situacao.pode_avaliar) formulario();
+    else if (situacao.ja_avaliou) abrirQuadro('Você já avaliou').append(el('p', { textContent: 'Obrigada! Se quiser alterar ou remover sua avaliação, escreva para contato@kariagestao.com.' }));
+  }
+
+  window.KCAvaliacao = { iniciar, abrir };
 })();

@@ -154,7 +154,9 @@ function mostrarAba(nome){
   el('kc-painel-cupons').hidden = nome!=='cupons';
   el('kc-painel-materiais').hidden = nome!=='materiais';
   el('kc-painel-membros').hidden = nome!=='membros';
+  el('kc-painel-mimo').hidden = nome!=='mimo';
   if(nome==='membros') return kcMembrosAbrir();
+  if(nome==='mimo') return kcMimoAbrir();
   return nome==='materiais' ? kcMateriaisAbrir() : carregar();
 }
 document.addEventListener('click',e=>{
