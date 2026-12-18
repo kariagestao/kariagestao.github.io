@@ -475,7 +475,7 @@ const Natal = (() => {
     cues.forEach(c => c.fn()); cues = [];   // garante o quadro final da cena
     fim = true; vistas.add(i); navEstado();
     const ac = $('acoes'); ac.innerHTML = '';
-    if(ce.auto && !manual){ timers.push(setTimeout(() => tocaCena(i+1), 900)); return; }
+    if(ce.auto && !manual){ timers.push(setTimeout(() => tocaCena(i+1), VIDEOS[ce.id] ? 80 : 600)); return; }
     if(ce.auto){ const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Continuar'; c.onclick = () => tocaCena(i+1); ac.appendChild(c); return; }
     if(ce.final){ ac.innerHTML = '<button class="btn" id="bFechar">Fechar</button>'; $('bFechar').onclick = fechar; return; }
     (ce.botoes || []).forEach(([rot, acao, avanca]) => {
@@ -533,7 +533,7 @@ const Natal = (() => {
   const Moldura = (() => {
     const cv = $('mcv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
     const logo = new Image(); logo.src = 'assets/logo-off.png';
-    const ka = new Image(); ka.src = 'assets/ka-noel.jpg';
+    const ka = new Image(); ka.src = 'assets/ka-noel.jpg'; ['c2','c3','c4','c5','c6','c7','c7m'].forEach(n => fetch('audio/'+n+'.mp3').catch(()=>{}));
     let fonte = null, stream = null, vid = null, raf = 0, congelada = false;
     const frase = EXPERT ? 'Sou expert da K Controllers 🎄' : 'Sou Membro Fundador da K Controllers 🎄';
     const cover = (img, w, h, espelha) => {

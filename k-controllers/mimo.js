@@ -11,13 +11,18 @@
   const CSS = `
   #kc-natal{position:fixed;inset:0;z-index:99998;background:#24150c}
   #kc-natal iframe{width:100%;height:100%;border:0;display:block}
-  #kc-natal-bolha{position:fixed;left:16px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:99997;display:none;background:#B87333;color:#fff;border:0;border-radius:30px;padding:12px 18px;font:600 14px/1.2 Poppins,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-  #kc-natal-bolha:hover{background:#E0A04A}
+  #kc-natal-bolha{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:99997;display:none;align-items:center;gap:10px;background:transparent;border:0;cursor:pointer;padding:0}
+  #kc-natal-bolha .rot{background:#fff;color:#7a4a1c;border-radius:14px;padding:8px 12px;font:600 12px/1.2 Poppins,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:150px;text-align:left}
+  #kc-natal-bolha .bol{width:62px;height:62px;border-radius:50%;background:#B87333;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:kcpulsa 1.8s ease-in-out infinite}
+  #kc-natal-bolha:hover .bol{background:#E0A04A}
+  @keyframes kcpulsa{0%,100%{box-shadow:0 8px 24px rgba(0,0,0,.4),0 0 0 0 rgba(224,160,74,.7)}50%{box-shadow:0 8px 24px rgba(0,0,0,.4),0 0 0 14px rgba(224,160,74,0)}}
   .mimos-abrir{position:relative;display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:#F8F6F3;color:#7a4a1c;border:1.5px solid #B87333;border-radius:24px;padding:8px 18px;font:600 13px Poppins,sans-serif;cursor:pointer}
   .mimos-abrir:hover{background:#B87333;color:#fff}
   .mimos-abrir i{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#c0392b;border:2px solid #fff}
-  .mimos-planner{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:6px;background:#B87333;color:#fff;text-decoration:none;border-radius:24px;padding:9px 16px;font:600 13px Poppins,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-  .mimos-planner:hover{background:#9c5f28}
+  .mimos-planner{display:inline-flex;align-items:center;gap:10px;background:#fff;color:var(--musgo,#0d1f2d);text-decoration:none;border:1px solid var(--borda,#e3ddd5);border-radius:999px;padding:6px 20px 6px 6px;font:600 13px Poppins,sans-serif;transition:border-color .2s}
+  .mimos-planner:hover{border-color:#B87333}
+  .mimos-planner span{width:40px;height:40px;border-radius:50%;background:#B87333;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+  .mimos-planner-fixo{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   .mimos-fundo{position:fixed;inset:0;z-index:1000;background:rgba(36,21,12,.55);display:flex;align-items:center;justify-content:center;padding:16px}
   .mimos-janela{background:#F8F6F3;border-radius:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:22px 24px;color:#2a1608;box-shadow:0 20px 60px rgba(0,0,0,.4)}
   .mimos-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -54,11 +59,11 @@
   const FIM_CHAPEU = new Date('2027-01-07T00:00:00-03:00');   // some depois do Dia de Reis (06/01)
   function chapeu() {
     if (Date.now() >= FIM_CHAPEU.getTime()) return;
-    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'><path d='M12 60C16 26 42 6 74 12C68 22 66 36 88 60Z' fill='#c0392b'/><path d='M12 60C16 40 28 24 44 16C36 30 36 46 40 60Z' fill='#a02a1f'/><rect x='4' y='54' width='92' height='18' rx='9' fill='#fff'/><circle cx='78' cy='13' r='9' fill='#fff'/></svg>";
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'><path d='M12 60C16 26 42 6 74 12C68 22 66 36 88 60Z' fill='#c0392b'/><path d='M12 60C16 40 28 24 44 16C36 30 36 46 40 60Z' fill='#a02a1f'/><rect x='4' y='54' width='92' height='18' rx='9' fill='#fff' stroke='#e5dfd6'/><circle cx='78' cy='13' r='9' fill='#fff' stroke='#e5dfd6'/></svg>";
     const url = 'data:image/svg+xml,' + encodeURIComponent(svg);
     document.head.append(el('style', { textContent:
-      '.membro-avatar,.avatar-wrap,.expert-widget-avatar{overflow:visible!important;position:relative}' +
-      '.membro-avatar::after,.avatar-wrap::after,.expert-widget-avatar::after{content:"";position:absolute;left:50%;top:-30%;width:84%;aspect-ratio:100/80;transform:translateX(-50%) rotate(-8deg);background:url("' + url + '") center/contain no-repeat;pointer-events:none;z-index:2}' }));
+      '#titulo-boas-vindas{position:relative;padding-top:16px}' +
+      '#titulo-boas-vindas::before{content:"";position:absolute;left:-6px;top:-1px;width:38px;height:30px;transform:rotate(-14deg);background:url("' + url + '") center/contain no-repeat;pointer-events:none}' }));
   }
 
   // ---------- jornada (pop-up) ----------
@@ -79,8 +84,8 @@
   function minimizar(acao) {
     overlay.style.display = 'none';
     paraJornada({ acao: 'pausar' });
-    if (!bolha) { bolha = el('button', { id: 'kc-natal-bolha', textContent: 'Voltar para a jornada 🎁' }); bolha.onclick = voltar; document.body.append(bolha); }
-    bolha.style.display = 'block';
+    if (!bolha) { bolha = el('button', { id: 'kc-natal-bolha', type: 'button' }, el('span', { className: 'rot', textContent: 'Toque para voltar à jornada' }), el('span', { className: 'bol', textContent: '🎁' })); bolha.setAttribute('aria-label', 'Voltar para a jornada'); bolha.onclick = voltar; document.body.append(bolha); }
+    bolha.style.display = 'flex';
     if (acao === 'perfil') { const t = document.querySelector('.tab[data-painel="perfil"]'); if (t) t.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     if (acao === 'avaliar') { window.KCAvaliacao && window.KCAvaliacao.abrir && window.KCAvaliacao.abrir(); }
   }
@@ -132,8 +137,9 @@
       b.onclick = abrirModal; dono.append(b);
     }
     if (estado.resgatou && !pill) {
-      pill = el('a', { className: 'mimos-planner', href: '/k-controllers/planner', textContent: '📓 Meu planner' });
-      document.body.append(pill);
+      pill = el('a', { className: 'mimos-planner', href: '/k-controllers/planner' }, el('span', { textContent: '📓' }), 'Meu planner');
+      const topo = document.getElementById('meu-planner-topo');
+      if (topo) topo.append(pill); else { pill.classList.add('mimos-planner-fixo'); document.body.append(pill); }
     }
   }
 
@@ -190,6 +196,14 @@
     document.body.append(modal);
   }
   addEventListener('keydown', e => { if (e.key === 'Escape') fecharModal(); });
+
+  // Quem sai sem concluir a jornada recebe um aviso. O texto do aviso ao fechar a aba é do navegador e não pode ser trocado.
+  const AVISO_SAIR = 'Você ainda não concluiu a jornada para resgatar o seu mimo de Natal. Tem certeza de que deseja continuar?';
+  addEventListener('beforeunload', e => { if (overlay) { e.preventDefault(); e.returnValue = AVISO_SAIR; return AVISO_SAIR; } });
+  document.addEventListener('click', e => {
+    const sair = e.target.closest && e.target.closest('#btn-sair');
+    if (sair && overlay && !confirm(AVISO_SAIR)) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
 
   async function iniciar(cfg) {
     if (sb) return;
