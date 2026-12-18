@@ -3,7 +3,7 @@
 'use strict';
 
 const ENDERECO = 'https://k-controllers-webhook.kariagestao25.workers.dev/admin/mimo';
-const SITUACOES = { pedido:'Pedido feito', comprado:'Vale comprado', enviado:'Enviado (aparece no perfil)' };
+const SITUACOES = { pedido:'Pedido feito', comprado:'Vale comprado', enviado:'Enviado (aparece no perfil)', usado:'Usado pela pessoa' };
 const mimo = { dados:null, ocupado:false };
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
