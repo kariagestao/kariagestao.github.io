@@ -233,7 +233,7 @@
       <div class="rev" id="rev">Surpresa! 🎉</div></section>
     <!-- 7: final -->
     <section class="cena" id="s7"><div class="grupo">
-      <div class="selo" id="selo"><div class="selo-in"><small>Membro</small><b>Fundador</b><span>2026</span></div></div>
+      <div class="selo" id="selo"><div class="selo-in"><small>Membro</small><b>Fundador</b></div></div>
       <div class="chips estat" id="chips7"><div id="i7a">🏅 &nbsp;Para quem assinou a comunidade no primeiro mês</div></div>
     </div></section>
     <section class="cena" id="s7b"><div class="grupo">
@@ -552,7 +552,7 @@ const Natal = (() => {
       g.beginPath(); g.arc(cx, cy, R + 6, 0, 7); g.fillStyle = '#F8F6F3'; g.fill(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = rg; g.fill();
       g.fillStyle = '#3b2112'; g.textAlign = 'center';
       if(EXPERT){ g.font = '800 26px Montserrat'; g.fillText('EXPERT', cx, cy + 4); g.font = '600 15px Montserrat'; g.fillText('K CONTROLLERS', cx, cy + 28); }
-      else { g.font = '700 14px Montserrat'; g.fillText('MEMBRO', cx, cy - 22); g.font = '800 23px Montserrat'; g.fillText('FUNDADOR', cx, cy + 8); g.font = '600 18px Montserrat'; g.fillText('2026', cx, cy + 36); }
+      else { g.font = '700 14px Montserrat'; g.fillText('MEMBRO', cx, cy - 14); g.font = '800 23px Montserrat'; g.fillText('FUNDADOR', cx, cy + 16); }
       g.fillStyle = '#F8F6F3'; g.font = '700 30px Poppins'; g.fillText(frase, cx, H - 150, W - 90);
       g.fillStyle = '#E0A04A'; g.font = '600 26px Poppins'; g.fillText('@ck.controllers', cx, H - 100);
       g.fillStyle = 'rgba(255,255,255,.85)'; for(let k = 0; k < 28; k++){ g.beginPath(); g.arc((k * 97 % W), (k * 211 % (H - 400)) + 120, 2 + (k % 3), 0, 7); g.fill(); }

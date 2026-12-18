@@ -50,6 +50,17 @@
   const dataPrazo = p => { try { return new Date(p).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }); } catch (e) { return ''; } };
   const ler = async () => { const { data, error } = await sb.rpc('kc_mimo_minha'); return error ? null : data; };
 
+  // ---------- chapéu de Papai Noel nas fotos, só no período de Natal ----------
+  const FIM_CHAPEU = new Date('2027-01-07T00:00:00-03:00');   // some depois do Dia de Reis (06/01)
+  function chapeu() {
+    if (Date.now() >= FIM_CHAPEU.getTime()) return;
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'><path d='M12 60C16 26 42 6 74 12C68 22 66 36 88 60Z' fill='#c0392b'/><path d='M12 60C16 40 28 24 44 16C36 30 36 46 40 60Z' fill='#a02a1f'/><rect x='4' y='54' width='92' height='18' rx='9' fill='#fff'/><circle cx='78' cy='13' r='9' fill='#fff'/></svg>";
+    const url = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    document.head.append(el('style', { textContent:
+      '.membro-avatar,.avatar-wrap,.expert-widget-avatar{overflow:visible!important;position:relative}' +
+      '.membro-avatar::after,.avatar-wrap::after,.expert-widget-avatar::after{content:"";position:absolute;left:50%;top:-30%;width:84%;aspect-ratio:100/80;transform:translateX(-50%) rotate(-8deg);background:url("' + url + '") center/contain no-repeat;pointer-events:none;z-index:2}' }));
+  }
+
   // ---------- jornada (pop-up) ----------
   function abrirJornada() {
     fecharModal();
@@ -131,9 +142,8 @@
     fecharModal();
     const itens = [];
     if (estado.selo) {
-      itens.push(el('div', { className: 'mimos-linha' },
-        el('div', { className: 'mimos-selo', innerHTML: '<small>Membro</small><b>Fundador</b><span>2026</span>' }),
-        el('div', { className: 'mimos-txt', innerHTML: '<b>Selo de Membro Fundador 2026</b><br>Por ter assinado a comunidade dentro do primeiro mês. Fica no seu perfil para sempre.' })));
+      itens.push(el('div', { className: 'mimos-linha' }, el('div', { className: 'mimos-ico', textContent: '🏅' }),
+        el('div', { className: 'mimos-txt', innerHTML: '<b>Selo de Membro Fundador</b><br>Por ter assinado a comunidade dentro do primeiro mês. Fica no seu perfil para sempre.' })));
     }
     if (estado.resgatou) {
       itens.push(el('div', { className: 'mimos-linha' }, el('div', { className: 'mimos-ico', textContent: '📓' }),
@@ -186,6 +196,7 @@
     sb = cfg.sb; nome = cfg.nome || '';
     estado = await ler();
     if (!estado) return;
+    if (estado.prazo || estado.admin) chapeu();   // junto com a liberação do mimo (a administradora vê sempre)
     if (estado.admin && QS.get('mimo') === 'teste') {
       teste = true;
       const exp = QS.get('perfil') === 'expert';
