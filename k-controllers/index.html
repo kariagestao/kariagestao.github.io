@@ -685,12 +685,27 @@
 
   /* EXPERTS */
   .experts-section { background: var(--musgo); padding: 80px 0; }
+  /* Computador: todos de uma vez, 3 por linha com a última linha centralizada. Celular (até 600px): slideshow */
   .experts-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 16px;
     max-width: 860px;
     margin: 0 auto;
+  }
+  .experts-grid .expert-card { flex: 0 0 calc((100% - 32px) / 3); }
+  .experts-pontos { display: none; }
+  @media (max-width: 800px) { .experts-grid .expert-card { flex-basis: calc((100% - 16px) / 2); } }
+  @media (max-width: 600px) {
+    .experts-section .container > :not(.experts-grid):not(.experts-pontos) { padding-left: 20px; padding-right: 20px; }
+    .experts-grid { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 20px; padding: 0 20px; scrollbar-width: none; }
+    .experts-grid::-webkit-scrollbar { display: none; }
+    .experts-grid .expert-card { flex: 0 0 82%; scroll-snap-align: start; }
+    .experts-pontos { display: flex; justify-content: center; gap: 7px; margin-top: 20px; }
+    .experts-pontos button { width: 9px; height: 9px; padding: 0; border: none; border-radius: 50%; background: rgba(248,246,243,0.25); cursor: pointer; }
+    .experts-pontos button.ativo { background: #D4924A; }
   }
   .expert-card {
     background: rgba(248,246,243,0.05);
@@ -809,6 +824,14 @@
         <p>Materiais, checklists, modelos, ebooks e aulas temáticas exclusivas. Uma base que cresce a cada mês junto com a comunidade.</p>
       </div>
 
+      <div class="card-beneficio destaque-card" style="grid-column: 1 / -1;">
+        <span class="badge-destaque">Em primeira mão</span>
+        <div class="icone">🛡️</div>
+        <h3>KA Sentinela</h3>
+        <p>A KA Sentinela acompanha as publicações de diversos tribunais e reúne, na área de membros, os avisos sobre suspensão de prazos, expediente e indisponibilidade de sistemas, sempre com a fonte indicada. Você confere tudo em um botão no alto da página, sem garimpar site por site.</p>
+        <p style="font-size:13px;opacity:0.7;margin-top:8px;">A cobertura cresce aos poucos e nem todo tribunal é lido automaticamente. Confira sempre a fonte oficial antes de agir.</p>
+      </div>
+
       <div class="card-beneficio">
         <div class="icone">⭐</div>
         <h3>Experts na Comunidade</h3>
@@ -862,6 +885,7 @@
     <h2 style="text-align:center;color:#F8F6F3;margin-bottom:12px">As referências que definem o padrão</h2>
     <p style="text-align:center;max-width:560px;margin:0 auto 48px;color:rgba(248,246,243,0.72);font-size:15px">Controllers Jurídicos convidados pela KARIA Gestão por sua contribuição real à profissão.</p>
     <div class="experts-grid" id="experts-grid"></div>
+    <div class="experts-pontos" id="experts-pontos"></div>
   </div>
 </section>
 
@@ -899,6 +923,7 @@
         <li>Caso Real do Mês: sorteio mensal com sessão + ata escrita</li>
         <li>Grupo dos Controllers</li>
         <li>Biblioteca completa: materiais, modelos, ebooks e roteiros</li>
+        <li>KA Sentinela: avisos de prazos e sistemas dos tribunais</li>
         <li>50% de desconto na Mentoria Individual</li>
       </ul>
 
@@ -1069,8 +1094,47 @@
         grid.appendChild(card);
       });
       document.getElementById('experts-section').style.display = '';
+      passarExperts(grid);
     } catch(e) {}
   })();
+  // Experts no celular: passam sozinhas a cada 5s e também com o dedo; param enquanto a pessoa mexe
+  function passarExperts(grid) {
+    const pontos = document.getElementById('experts-pontos');
+    const celular = matchMedia('(max-width: 600px)');
+    const cards = [...grid.children];
+    let atual = 0, parado = false, visivel = false;
+    const marcar = () => [...pontos.children].forEach((p, i) => p.classList.toggle('ativo', i === atual));
+    const recuo = () => parseFloat(getComputedStyle(grid).paddingLeft) || 0;
+    const posicao = i => Math.max(0, Math.min(cards[i].offsetLeft - recuo(), grid.scrollWidth - grid.clientWidth));
+    const ir = i => {
+      atual = (i + cards.length) % cards.length;
+      grid.scrollTo({ left: posicao(atual), behavior: 'smooth' });
+      marcar();
+    };
+    pontos.replaceChildren(...cards.map((_, i) => {
+      const p = Object.assign(document.createElement('button'), { type: 'button', onclick: () => ir(i) });
+      p.setAttribute('aria-label', 'Expert ' + (i + 1) + ' de ' + cards.length);
+      return p;
+    }));
+    marcar();
+    // quando a pessoa passa com o dedo, os pontos acompanham
+    let espera;
+    grid.addEventListener('scroll', () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => {
+        const d = cards.map((_, i) => Math.abs(posicao(i) - grid.scrollLeft));
+        atual = d.indexOf(Math.min(...d));
+        marcar();
+      }, 120);
+    });
+    ['touchstart', 'mouseenter', 'focusin'].forEach(ev => grid.addEventListener(ev, () => { parado = true; }, { passive: true }));
+    ['mouseleave', 'focusout'].forEach(ev => grid.addEventListener(ev, () => { parado = false; }));
+    grid.addEventListener('touchend', () => setTimeout(() => { parado = false; }, 8000), { passive: true });
+    new IntersectionObserver(e => { visivel = e[0].isIntersecting; }, { threshold: 0.5 }).observe(grid);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => { if (celular.matches && visivel && !parado && !document.hidden && cards.length > 1) ir(atual + 1); }, 5000);
+    }
+  }
   // Slides das avaliações: passam sozinhos a cada 6s e param enquanto a pessoa lê ou mexe
   function passarAvaliacoes(trilho) {
     const caixa = document.getElementById('avaliacoes-carrossel');
