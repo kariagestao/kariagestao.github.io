@@ -48,7 +48,13 @@ function desenhar(){
       <input class="form-control" data-campo="codigo" type="text" placeholder="Código do cartão" value="${esc(r.codigo)}" maxlength="200">
       <input class="form-control" data-campo="pin" type="text" placeholder="PIN" value="${esc(r.pin)}" maxlength="40">
       <input class="form-control" data-campo="validade" type="date" title="Validade do cartão" value="${esc(r.validade)}">
-      <button type="button" class="btn btn-primary btn-sm" data-mimo="salvar">Salvar</button>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:stretch">
+        <button type="button" class="btn btn-primary btn-sm" data-mimo="salvar">Salvar</button>
+        ${r.status==='enviado' && r.codigo && r.pin && r.validade
+          ? `<button type="button" class="btn btn-sm" data-mimo="avisar" data-nome="${esc(r.nome)}" data-avisado="${r.avisado_em?'1':''}">${r.avisado_em?'Avisar de novo':'Avisar por e-mail'}</button>`
+          : ''}
+        ${r.avisado_em ? `<small style="color:#1f8a4c">Avisada em ${quando(r.avisado_em)}</small>` : ''}
+      </div>
     </div>`).join('') : '<p style="padding:16px 0">Ninguém resgatou ainda.</p>';
 }
 
@@ -72,6 +78,14 @@ document.addEventListener('click',e=>{
   if(b.dataset.mimo==='lembrete-teste'){
     if(!confirm('Enviar o e-mail de teste do lembrete só para o seu e-mail de administradora? (o aviso do grupo não é testado)')) return;
     return chamar({acao:'lembrete_teste'}).then(d=>{ const t=d&&d.lembrete_teste; showToast(t&&t.ok?'E-mail de teste enviado.':'Não foi possível enviar o teste.', t&&t.ok?undefined:'err'); }).catch(e=>showToast(e.message,'err'));
+  }
+  if(b.dataset.mimo==='avisar'){
+    const linha = b.closest('[data-mimo-id]'), jaFoi = !!b.dataset.avisado;
+    if(!confirm((jaFoi ? 'Essa pessoa JÁ recebeu este aviso. Enviar de novo para ' : 'Enviar o e-mail "Seu cartão presente de Natal chegou" para ') + b.dataset.nome + '?\n\nO e-mail não leva o código nem o PIN, só avisa que o cartão está na área de membros.')) return;
+    b.disabled = true;
+    return chamar({acao:'avisar_cartao',id:linha.dataset.mimoId,reenviar:jaFoi})
+      .then(d=>{ mimo.dados = d; desenhar(); showToast('E-mail enviado para '+b.dataset.nome+'.'); })
+      .catch(e=>{ b.disabled = false; showToast(e.message,'err'); });
   }
   if(b.dataset.mimo==='salvar'){
     const linha = b.closest('[data-mimo-id]');
