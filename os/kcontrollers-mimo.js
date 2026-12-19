@@ -42,10 +42,12 @@ function desenhar(){
     + `<span>Lembrete do último dia (1 aviso no grupo + e-mail só para quem não resgatou): ${d.lembrete&&d.lembrete.enviado_em ? 'enviado em <strong>'+quando(d.lembrete.enviado_em)+'</strong>'+(d.lembrete.resumo?' · grupo: '+(d.lembrete.resumo.grupo?'enviado':'falhou')+', '+d.lembrete.resumo.email+' e-mail(s)':'') : '<strong>agendado</strong> para a manhã do dia do prazo'} <button type="button" class="btn btn-sm" data-mimo="lembrete-teste">Enviar o e-mail de teste só para mim</button></span>`
     + `<span>Aviso no Telegram quando alguém resgata: <strong>ligado</strong> <button type="button" class="btn btn-sm" data-mimo="aviso-teste">Enviar um teste no Telegram</button></span>`;
   el('kc-mimo-lista').innerHTML = n ? d.resgates.map(r=>`
-    <div class="kc-mem" data-mimo-id="${esc(r.id)}" style="display:grid;gap:8px;grid-template-columns:minmax(180px,1.2fr) 150px minmax(160px,1fr) auto;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#ddd)">
+    <div class="kc-mem" data-mimo-id="${esc(r.id)}" style="display:grid;gap:8px;grid-template-columns:minmax(180px,1.2fr) 130px minmax(150px,1fr) 100px 140px auto;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#ddd)">
       <div><strong>${esc(r.nome)}</strong><br><small>${esc(r.email)} · resgatou ${quando(r.resgatado_em)}</small></div>
       <select class="form-control" data-campo="status">${Object.entries(SITUACOES).map(([k,v])=>`<option value="${k}" ${k===r.status?'selected':''}>${v}</option>`).join('')}</select>
-      <input class="form-control" data-campo="codigo" type="text" placeholder="Código do vale" value="${esc(r.codigo)}" maxlength="200">
+      <input class="form-control" data-campo="codigo" type="text" placeholder="Código do cartão" value="${esc(r.codigo)}" maxlength="200">
+      <input class="form-control" data-campo="pin" type="text" placeholder="PIN" value="${esc(r.pin)}" maxlength="40">
+      <input class="form-control" data-campo="validade" type="date" title="Validade do cartão" value="${esc(r.validade)}">
       <button type="button" class="btn btn-primary btn-sm" data-mimo="salvar">Salvar</button>
     </div>`).join('') : '<p style="padding:16px 0">Ninguém resgatou ainda.</p>';
 }
@@ -73,9 +75,10 @@ document.addEventListener('click',e=>{
   }
   if(b.dataset.mimo==='salvar'){
     const linha = b.closest('[data-mimo-id]');
-    const status = linha.querySelector('[data-campo=status]').value, codigo = linha.querySelector('[data-campo=codigo]').value;
-    if(status==='enviado' && !codigo.trim()) return showToast('Cole o código do vale antes de marcar como enviado.','err');
-    return carregar({acao:'atualizar',id:linha.dataset.mimoId,status,codigo}).then(()=>showToast('Salvo.'));
+    const q = c => linha.querySelector('[data-campo='+c+']').value;
+    const status = q('status'), codigo = q('codigo'), pin = q('pin'), validade = q('validade');
+    if(status==='enviado' && (!codigo.trim() || !pin.trim() || !validade)) return showToast('Para marcar como enviado, preencha código, PIN e validade do cartão.','err');
+    return carregar({acao:'atualizar',id:linha.dataset.mimoId,status,codigo,pin,validade}).then(()=>showToast('Salvo.'));
   }
 });
 

@@ -46,6 +46,19 @@
   .mimos-codigo{font:700 15px/1 'Courier New',monospace;background:#fff;border:1px dashed #B87333;border-radius:8px;padding:8px 12px;display:inline-block;letter-spacing:.06em;user-select:all;margin-top:6px}
   .mimos-codigo.usado{opacity:.5;text-decoration:line-through}
   .mimos-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .mimos-par{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .mimos-par small{font:600 11px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#B87333;width:52px}
+  .mimos-par .mimos-codigo{margin-top:0}
+  .mimos-copia{border:1.5px solid #B87333;background:transparent;color:#7a4a1c;border-radius:16px;padding:4px 12px;font:600 12px Poppins,sans-serif;cursor:pointer}
+  .mimos-dados{background:#fff;border:1px solid rgba(184,115,51,.3);border-radius:12px;padding:6px 14px 12px;margin-bottom:12px}
+  .mimos-abas{display:flex;gap:6px;margin:6px 0 10px}
+  .mimos-aba{flex:1;border:1.5px solid rgba(184,115,51,.4);background:transparent;border-radius:20px;padding:8px;font:600 13px Poppins,sans-serif;color:#7a4a1c;cursor:pointer}
+  .mimos-aba.on{background:#B87333;color:#fff;border-color:#B87333}
+  .mimos-passos{margin:0 0 6px;padding-left:22px;font:400 14px/1.55 Poppins,sans-serif;color:#3b2112}
+  .mimos-passos li{margin-bottom:6px}
+  .mimos-regras{margin:4px 0 12px;padding-left:20px;font:400 13px/1.55 Poppins,sans-serif;color:#4d3b28}
+  .mimos-regras li{margin-bottom:5px}
+  .mimos-janela a{color:#9c5f28}
   .mimos-ok{color:#1f8a4c;font-weight:600}
   .mimos-faixa{position:fixed;left:0;right:0;top:0;z-index:99999;background:#c0392b;color:#fff;text-align:center;font:600 12px Poppins,sans-serif;padding:4px}
   `;
@@ -143,6 +156,58 @@
     }
   }
 
+  // Campo com valor e botão de copiar (código e PIN do cartão)
+  function campoCopia(rotulo, valor) {
+    const cp = el('button', { type: 'button', className: 'mimos-copia', textContent: 'Copiar' });
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(String(valor).replace(/\s+/g, '')); cp.textContent = 'Copiado ✓'; } catch (e) { cp.textContent = 'Selecione e copie'; } setTimeout(() => { cp.textContent = 'Copiar'; }, 2500); };
+    return el('div', { className: 'mimos-par' }, el('small', { textContent: rotulo }), el('span', { className: 'mimos-codigo', textContent: valor }), cp);
+  }
+
+  // Pop-up com o passo a passo do cartão presente (abas: loja física e online)
+  function abrirComoUsar() {
+    fecharModal();
+    const lista = (cls, itens) => el('ol', { className: cls }, itens.map(i => el('li', { innerHTML: i })));
+    const painelFisica = lista('mimos-passos', [
+      'Vá até uma <b>loja física Cacau Show</b> com o <b>código</b> e o <b>PIN</b> do seu cartão (deixe esta tela aberta no celular).',
+      'Escolha os produtos e vá ao caixa.',
+      'Na hora de pagar, diga ao atendente que vai pagar com <b>Cartão Presente</b> e apresente o <b>código</b> e o <b>PIN</b>.',
+      'Se o valor da compra for maior que o saldo, você paga a diferença de outra forma. Se for menor, o que sobrar continua no cartão.']);
+    const painelOnline = lista('mimos-passos', [
+      'Acesse o site oficial: <a href="https://www.cacaushow.com.br/" target="_blank" rel="noopener">cacaushow.com.br</a>.',
+      'Escolha os produtos e siga para o <b>pagamento</b>.',
+      'Em forma de pagamento, selecione <b>Vale-Presente / Cartão Presente</b>.',
+      'Informe o <b>código</b> do cartão e o <b>PIN</b> de 6 dígitos para abater o valor.',
+      'Se faltar valor, complete com outra forma de pagamento.']);
+    painelOnline.style.display = 'none';
+    const abaF = el('button', { type: 'button', className: 'mimos-aba on', textContent: 'Loja física' });
+    const abaO = el('button', { type: 'button', className: 'mimos-aba', textContent: 'Online' });
+    abaF.onclick = () => { abaF.classList.add('on'); abaO.classList.remove('on'); painelFisica.style.display = ''; painelOnline.style.display = 'none'; };
+    abaO.onclick = () => { abaO.classList.add('on'); abaF.classList.remove('on'); painelOnline.style.display = ''; painelFisica.style.display = 'none'; };
+    const regras = el('ul', { className: 'mimos-regras' }, [
+      'O cartão vale <b>só na Cacau Show</b>: no site oficial e nas lojas físicas.',
+      'Você pode usar em <b>quantas compras quiser</b>, até zerar o saldo, dentro da validade' + (estado.vale_validade ? ' (<b>até ' + dataBR(estado.vale_validade + 'T12:00:00') + '</b>)' : '') + '.',
+      'A validade pode ser <b>renovada uma única vez</b>, em até 10 dias depois de vencer (mais 30 dias). Depois disso, o saldo que sobrar não pode ser usado nem devolvido.',
+      'O cartão é <b>ao portador</b>: quem tiver o código e o PIN pode usar. <b>Não compartilhe</b> e não revenda.',
+      'Não pode ser trocado, devolvido nem convertido em dinheiro.',
+      'Depois que você usar, dúvidas sobre produtos, entrega ou atendimento são com a Cacau Show.'].map(i => el('li', { innerHTML: i })));
+    const saldo = el('p', { className: 'mimos-sub', innerHTML: 'Para ver saldo, validade e extrato: <a href="https://autorizador.todocartoes.com.br/meucartao/login/card/cacaushow" target="_blank" rel="noopener">consulte aqui</a> com o número do cartão e o PIN.<br>Atendimento da Cacau Show: <b>4003-5770</b> (capitais e regiões metropolitanas) ou <b>0800 11 9263</b> (demais localidades).' });
+    const voltar = el('button', { type: 'button', className: 'mimos-btn sec', textContent: '← Voltar aos meus mimos' });
+    voltar.onclick = abrirModal;
+    const fechar = el('button', { className: 'mimos-x', type: 'button', textContent: '×' }); fechar.setAttribute('aria-label', 'Fechar');
+    fechar.onclick = fecharModal;
+    const dados = el('div', { className: 'mimos-dados' }, campoCopia('Código', estado.vale_codigo), estado.vale_pin ? campoCopia('PIN', estado.vale_pin) : '');
+    const janela = el('div', { className: 'mimos-janela' },
+      el('div', { className: 'mimos-topo' }, el('h3', { textContent: 'Como usar o seu cartão presente' }), fechar),
+      el('p', { className: 'mimos-sub', innerHTML: 'Cartão presente <b>Cacau Show</b> de R$ 15,00' + (estado.vale_validade ? ' · válido até <b>' + dataBR(estado.vale_validade + 'T12:00:00') + '</b>' : '') }),
+      dados,
+      el('div', { className: 'mimos-abas' }, abaF, abaO), painelFisica, painelOnline,
+      el('div', { className: 'mimos-grupo', textContent: 'Bom saber' }), regras, saldo, voltar);
+    modal = el('div', { className: 'mimos-fundo' }, janela);
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+    modal.onclick = e => { if (e.target === modal) fecharModal(); };
+    document.body.append(modal);
+  }
+
   function fecharModal() { if (modal) { modal.remove(); modal = null; } }
   function abrirModal() {
     fecharModal();
@@ -158,15 +223,16 @@
       const v = el('div', { className: 'mimos-linha' }, el('div', { className: 'mimos-ico', textContent: '🎁' }));
       const t = el('div', { className: 'mimos-txt' });
       if (estado.vale_status === 'enviado') {
-        t.innerHTML = '<b>Vale-presente de R$ 15</b><br>Seu código chegou! Use na loja do vale.';
-        t.append(el('div', {}, el('span', { className: 'mimos-codigo', textContent: estado.vale_codigo })));
-        const cp = el('button', { className: 'mimos-btn sec', textContent: 'Copiar código' });
-        cp.onclick = async () => { try { await navigator.clipboard.writeText(estado.vale_codigo); cp.textContent = 'Copiado ✓'; } catch (e) { cp.textContent = 'Selecione e copie'; } };
+        t.innerHTML = '<b>Cartão presente Cacau Show de R$ 15</b><br>Seu cartão chegou! Guarde o código e o PIN.' + (estado.vale_validade ? '<div class="mimos-aviso">Válido até <b>' + dataBR(estado.vale_validade + 'T12:00:00') + '</b></div>' : '');
+        t.append(campoCopia('Código', estado.vale_codigo));
+        if (estado.vale_pin) t.append(campoCopia('PIN', estado.vale_pin));
+        const como = el('button', { className: 'mimos-btn', textContent: 'Como usar meu cartão' });
+        como.onclick = () => abrirComoUsar();
         const us = el('button', { className: 'mimos-btn sec', textContent: 'Já usei meu vale' });
         us.onclick = async () => { us.disabled = true; await valeUsado(); };
-        t.append(el('div', { className: 'mimos-acoes' }, cp, us));
+        t.append(el('div', { className: 'mimos-acoes' }, como, us));
       } else if (estado.vale_status === 'usado') {
-        t.innerHTML = '<b>Vale-presente de R$ 15</b><br><span class="mimos-ok">Vale utilizado ✓</span>' + (estado.vale_usado_em ? ' em ' + dataBR(estado.vale_usado_em) : '');
+        t.innerHTML = '<b>Cartão presente Cacau Show de R$ 15</b><br><span class="mimos-ok">Cartão utilizado ✓</span>' + (estado.vale_usado_em ? ' em ' + dataBR(estado.vale_usado_em) : '');
         if (estado.vale_codigo) t.append(el('div', {}, el('span', { className: 'mimos-codigo usado', textContent: estado.vale_codigo })));
       } else {
         t.innerHTML = '<b>Vale-presente de R$ 15</b><br>Pedido feito' + (estado.resgatado_em ? ' em ' + dataBR(estado.resgatado_em) : '') + '. O seu código chega aqui em até 2 dias úteis.<div class="mimos-aviso">Volte aqui para pegar. Não enviamos o código por e-mail ou WhatsApp.</div>';
@@ -216,7 +282,7 @@
       const exp = QS.get('perfil') === 'expert';
       estado = Object.assign({}, estado, { admin: false, expert: exp, selo: !exp, aberto: true, visto: false, resgatou: false, vale_status: null, vale_codigo: null,
         prazo: new Date(Date.now() + 3 * 864e5).toISOString() });
-      if (QS.get('vale') === 'enviado') Object.assign(estado, { resgatou: true, vale_status: 'enviado', vale_codigo: 'TESTE-0000-0000', planner: true, resgatado_em: new Date().toISOString() });
+      if (QS.get('vale') === 'enviado') Object.assign(estado, { resgatou: true, vale_status: 'enviado', vale_codigo: '0000000000000000', vale_pin: '000000', vale_validade: '2027-06-16', planner: true, resgatado_em: new Date().toISOString() });
       document.head.append(el('style', { textContent: CSS }));
       document.body.append(el('div', { className: 'mimos-faixa', textContent: 'MODO DE TESTE: nada é gravado e os membros não veem isto.' }));
       abrirJornada();
