@@ -51,7 +51,8 @@ function cartaoItem(x){
     ${acao?`<input type="checkbox" data-feito="${x.id}" ${x.feito?'checked':''} aria-label="Marcar como feito">`:'<span class="cal-bola cal-t-'+x.tipo+'"></span>'}
     <div><strong>${br(x.data)} · ${esc(x.titulo)}</strong>
       <small>${CAMADAS[x.camada]}${acao?' · '+esc(x.canal)+' · avisa '+x.antes+' dias antes':' · '+TIPOS[x.tipo]}</small>
-      ${x.preparo?`<p>${esc(x.preparo)}</p>`:''}</div>
+      ${x.preparo?`<p>${esc(x.preparo)}</p>`:''}
+      ${x.imagem?`<div class="cal-img"><img src="${esc(x.imagem)}" alt="Foto de perfil a aprovar" width="96" height="96"><a class="cal-btn contorno" href="${esc(x.imagem)}" download="${esc(x.imagem.split('/').pop())}">Baixar imagem</a></div>`:''}</div>
     <button class="cal-lapis" data-editar="${x.id}">Editar</button></li>`;
 }
 const lista=(itens,vazio)=>itens.length?`<ul class="cal-lista">${itens.map(cartaoItem).join('')}</ul>`:`<p class="cal-vazio">${vazio}</p>`;

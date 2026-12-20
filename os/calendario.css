@@ -111,3 +111,7 @@ i.cal-p-equipe,i.cal-p-clientes,i.cal-p-kc,.cal-p-equipe i,.cal-p-clientes i,.ca
 #mod-meudia .md-barra{justify-content:space-between;align-items:center}
 button.cal-aviso{display:block;width:100%;text-align:left;border:0;font-family:inherit;cursor:pointer}
 .cal-aviso small{opacity:.75}
+
+.cal-img{display:flex;align-items:center;gap:12px;margin-top:8px}
+.cal-img img{border-radius:50%;border:1px solid rgba(0,0,0,.15);object-fit:cover}
+.cal-img .cal-btn{text-decoration:none;display:inline-block}
