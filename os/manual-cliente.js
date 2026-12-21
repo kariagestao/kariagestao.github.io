@@ -120,15 +120,16 @@ function classifHtml(it, si, idx){
     (it.texto ? '<div class="mc-card-x" style="margin-top:6px">' + nl(it.texto) + '</div>' : '') + '</div>' + lapis(si, idx) + '</div>';
 }
 /* agenda do CPJ: código da agenda e as pessoas a quem as tarefas são atribuídas */
-function agendaHtml(it, si, idx){
-  const ps = it.pessoas || [];
-  return '<div class="mc-ag"><div class="mc-ag-h"><span class="mc-cod mc-cod-g">' + esc(it.codigo || '—') + '</span>' +
-    '<div class="mc-card-t" style="margin:0;flex:1">' + esc(it.titulo) + '</div>' +
-    '<button class="mc-mini" data-act="rap-pessoa" data-s="' + si + '" data-i="' + idx + '">+ Pessoa</button>' + lapis(si, idx) + '</div>' +
+const agKey = (it, si, idx) => 'ag-' + si + '-' + (it.codigo || idx);
+function agendaHtml(it, si, idx, forcar){
+  const ps = it.pessoas || [], k = agKey(it, si, idx), aberta = forcar || !fechados[k];
+  return '<div class="mc-ag' + (aberta ? ' open' : '') + '"><div class="mc-ag-h" data-act="ag-toggle" data-k="' + esc(k) + '"><span class="mc-chev">▸</span><span class="mc-cod mc-cod-g">' + esc(it.codigo || '—') + '</span>' +
+    '<div class="mc-card-t" style="margin:0;flex:1">' + esc(it.titulo) + ' <span class="mc-ag-n">' + ps.length + (ps.length === 1 ? ' pessoa' : ' pessoas') + '</span></div>' +
+    '<button class="mc-mini" data-act="rap-pessoa" data-s="' + si + '" data-i="' + idx + '">+ Pessoa</button>' + lapis(si, idx) + '</div><div class="mc-ag-b">' +
     (it.texto ? '<div class="mc-card-x" style="margin-bottom:6px">' + nl(it.texto) + '</div>' : '') +
     (ps.length ? '<table class="mc-pt"><tr><th style="width:70px">Código</th><th>Nome</th><th>Função</th></tr>' +
       ps.map(p => '<tr><td><span class="mc-cod">' + esc(p.codigo || '—') + '</span></td><td>' + esc(p.nome) + '</td><td>' + esc(p.funcao || '') + '</td></tr>').join('') + '</table>'
-      : '<div class="mc-card-x">Nenhuma pessoa vinculada ainda.</div>') + '</div>';
+      : '<div class="mc-card-x">Nenhuma pessoa vinculada ainda.</div>') + '</div></div>';
 }
 function classifSecaoHtml(its, si){
   const grupos = [];
@@ -142,7 +143,7 @@ function classifSecaoHtml(its, si){
 function secaoHtml(s, si){
   const its = s.itens || [];
   const h = '<h3><span>' + esc(s.icone || '') + '</span>' + esc(s.titulo) + '</h3>' + alertasHtml(s) +
-    '<div class="mc-barra"><button class="mc-btn2" data-act="sec-editar">✏️ Editar</button><button class="mc-novo" data-act="rap-novo">+ Adicionar novo</button></div>';
+    '<div class="mc-barra">' + (s.modo === 'agendas' && its.length > 1 ? '<button class="mc-btn2" data-act="ag-todas" data-v="0">Recolher todas</button><button class="mc-btn2" data-act="ag-todas" data-v="1">Expandir todas</button><span style="flex:1"></span>' : '') + '<button class="mc-btn2" data-act="sec-editar">✏️ Editar</button><button class="mc-novo" data-act="rap-novo">+ Adicionar novo</button></div>';
   if(!its.length) return h + '<div class="mc-vazio">Nada por aqui ainda. Use “+ Adicionar novo”.</div>';
   if(s.modo === 'classificacoes') return h + classifSecaoHtml(its, si);
   if(s.modo === 'agendas') return h + '<div class="mc-lista">' + its.map((it, i) => agendaHtml(it, si, i)).join('') + '</div>';
@@ -165,7 +166,7 @@ function buscaHtml(){
     const lista = f || s.modo === 'texto' || s.modo === 'etapas' ? 'mc-lista' : 'mc-grade';
     h += '<div class="mc-sec-rot">' + esc(s.icone || '') + ' ' + esc(s.titulo) + '</div>' +
       al.map(a => '<div class="mc-alerta"><b>Atenção</b>' + alertaTxt(a) + '</div>').join('') +
-      '<div class="' + lista + '">' + achou.map(it => { const idx = s.itens.indexOf(it); return f ? f(it, si, idx) : s.modo === 'texto' ? textoItemHtml(it, si, idx) : cartaoHtml(it, si, idx); }).join('') + '</div>';
+      '<div class="' + lista + '">' + achou.map(it => { const idx = s.itens.indexOf(it); return f ? f(it, si, idx, true) : s.modo === 'texto' ? textoItemHtml(it, si, idx) : cartaoHtml(it, si, idx); }).join('') + '</div>';
   });
   return total ? h : '<div class="mc-vazio">Nada encontrado para “' + esc(busca) + '”.</div>';
 }
@@ -371,6 +372,8 @@ function onClick(e){
   if(act === 'fechar') return fechar();
   if(act === 'pdf') return exportarPdf();
   if(act === 'toggle'){ aberta[t.dataset.k] = !aberta[t.dataset.k]; return t.classList.toggle('open'); }
+  if(act === 'ag-toggle'){ const k = t.dataset.k; fechados[k] = !fechados[k]; return t.parentElement.classList.toggle('open'); }
+  if(act === 'ag-todas'){ (s.itens || []).forEach((it, n) => { fechados[agKey(it, ativa, n)] = t.dataset.v === '0'; }); return renderMain(); }
   if(act === 'grupo'){ const k = t.dataset.k; fechados[k] = !fechados[k]; return t.parentElement.classList.toggle('open'); }
 
   /* adicionar novo / editar um item (grava na hora) */

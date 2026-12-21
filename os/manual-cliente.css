@@ -114,3 +114,13 @@
 .mc-sn.sim{background:#DCFCE7;color:#166534}.mc-sn.nao{background:#F3F4F6;color:#6B7280}
 .mc-perow{display:grid;grid-template-columns:80px 1fr 170px 32px;gap:8px;margin-top:6px}
 @media(max-width:760px){.mc-perow{grid-template-columns:1fr 1fr}}
+/* agendas recolhíveis */
+.mc-ag-h{cursor:pointer;user-select:none}
+.mc-chev{color:#B87333;font-size:12px;transition:transform .15s;width:12px}
+.mc-ag.open .mc-chev{transform:rotate(90deg)}
+.mc-ag-b{display:none;margin-top:10px}
+.mc-ag.open .mc-ag-b{display:block}
+.mc-ag.open .mc-ag-h{margin-bottom:0}
+.mc-ag:not(.open) .mc-ag-h{margin-bottom:0}
+.mc-ag-n{font-weight:400;font-size:11px;color:#6B7280;margin-left:6px}
+.mc-barra .mc-btn2{font-weight:500}
