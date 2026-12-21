@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="calendario.css?v=2">
 <link rel="stylesheet" href="marketing.css?v=19">
 <link rel="stylesheet" href="kcontrollers.css?v=4">
+<link rel="stylesheet" href="manual-cliente.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -604,7 +605,10 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <div class="top-bar-title" id="topBarTitle">Meu dia</div>
         <div class="top-bar-sub" id="topBarSub">Seu resumo de hoje</div>
       </div>
-      <div class="db-status" id="dbStatus">● Conectado</div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <button class="btn btn-outline" id="mc-btn" style="display:none" onclick="manualClienteAbrir()">📘 Manual do cliente</button>
+        <div class="db-status" id="dbStatus">● Conectado</div>
+      </div>
     </div>
 
     <!-- ===== MÓDULO MEU DIA ===== -->
@@ -2340,6 +2344,7 @@ function switchModule(mod,el){
   document.getElementById('topBarTitle').textContent=modTitles[mod]?.[0]||mod;
   document.getElementById('topBarSub').textContent=modTitles[mod]?.[1]||'';
   closeSidebar();
+  if(window.manualClienteModulo) manualClienteModulo(mod);  /* botão "Manual do cliente" só nas operações de cliente */
   if(mod==='meudia') mdAbrir();
   if(mod==='perfil') mdPerfilAbrir();
   // ao abrir a Linzmeyer, o KA Controller carrega as agendas que o robô já pegou hoje
@@ -8123,5 +8128,6 @@ async function kariaEnviar(){
 <script src="enviar-agenda.js?v=3"></script>
 <script src="agendas-robo.js?v=4"></script>
 <script src="conferencia.js?v=4"></script>
+<script src="manual-cliente.js?v=1"></script>
 </body>
 </html>
