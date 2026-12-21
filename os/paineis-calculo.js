@@ -55,7 +55,7 @@ function criar(M) {
   const cache = {};
   // O que o cliente já alimentou. O painel mostra "aguardando relatório" no que depende de dado que ainda não chegou.
   const disp = Object.assign({
-    proc: M.processos.some((p) => p.aju), enc: M.processos.some((p) => p.enc),
+    proc: M.processos.some((p) => p.aju), cad: M.processos.some((p) => p.entrada), enc: M.processos.some((p) => p.enc),
     pubTrat: M.publicacoes.some((p) => p.tratada), pubRec: M.publicacoes.some((p) => p.data), lag: M.publicacoes.some((p) => p.data && p.tratada),
     abertas: M.tarefas.some((t) => t.fatal), conc: M.tarefas.some((t) => t.conc), por: M.tarefas.some((t) => t.por),
     cap: capTotal > 0, socio: !!socio,
@@ -69,7 +69,10 @@ function criar(M) {
     const ehRecurso = (a) => /agravo|apela|recurso|efeito suspensivo|embargos de declara/i.test(a || '');
     const cart = (lista) => ({ ativos: lista.filter((p) => !p.encerrado).length, encerrados: lista.filter((p) => p.encerrado).length });
     const incs = todosProc.filter((p) => p.incidente);
-    const carteira = { principais: cart(todosProc.filter((p) => !p.incidente && !p.semNumero)), semNumero: cart(todosProc.filter((p) => p.semNumero && !p.incidente)),
+    const carteira = { principais: cart(todosProc.filter((p) => !p.incidente && !p.semNumero)), // ficha principal sem número do Sicredi/Altis = processo ainda a ajuizar; sem número e sem grupo fica à parte
+      aguardando: cart(todosProc.filter((p) => p.semNumero && !p.incidente && p.grupo && p.grupo !== 'Outros clientes')),
+      semNumero: cart(todosProc.filter((p) => p.semNumero && !p.incidente && (!p.grupo || p.grupo === 'Outros clientes'))),
+      fichas: cart(todosProc.filter((p) => !p.semNumero)),
       incidentes: cart(incs), recursos: cart(incs.filter((p) => ehRecurso(p.acao))), decorrentes: cart(incs.filter((p) => !ehRecurso(p.acao))),
       porTipo: Object.entries(incs.filter((p) => !p.encerrado).reduce((o, p) => { const a = p.acao || 'Não informada'; o[a] = (o[a] || 0) + 1; return o; }, {})).map(([nome, v]) => ({ nome, v, recurso: ehRecurso(nome) })).sort((x, y) => y.v - x.v),
       temFicha: todosProc.some((p) => p.incidente || p.semNumero || p.encerrado) };
@@ -94,7 +97,8 @@ function criar(M) {
     const concEm = (m) => tar.filter((t) => t.conc && D.mes(t.conc) === m);
 
     const k = (fn) => { const serie = m12.map(fn); return { v: serie[11], prev: serie[10], serie, delta: varPct(serie[11], serie[10]) }; };
-    const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm);
+    const cadEm = (m) => todosProc.filter((p) => p.entrada && D.mes(p.entrada) === m).length;   // cadastros = data de entrada da ficha (principais e incidentes)
+    const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm), cadastros = k(cadEm);
     const recebidas = k(recEm), tratadas = k(tratEm), lag = k(lagEm), concluidas = k((m) => concEm(m).length);
 
     const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && vivo(p, R));
@@ -219,7 +223,7 @@ function criar(M) {
 
     return (cache[chave] = {
       mes, rotulo: mesLongo(mes), meses12: m12, meses24: m24, mesesRot12: m12.map(mesCurto), mesesRot24: m24.map(mesCurto),
-      essencial: { ativos, novos, encerrados, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
+      essencial: { ativos, novos, encerrados, cadastros, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
       evolucao: { aVencer: { d7: aVencer(7).length, d15: aVencer(15).length, d30: aVencer(30).length }, vencidos: vencidos.length, vencidosSerie, cumprimento,
         tiposAbertos, porResp, proximos, calendario: { mes: prox, dias: diasCal },
         ajuizamento: { serie: nov24, mm3, sazonal, previsao, yoy, g }, metas },

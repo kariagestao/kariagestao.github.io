@@ -70,7 +70,7 @@ async function carregar(SB, cliente) {
     referencia: (cli.config && cli.config.referencia) || mesAnterior(hoje),
     equipe: pessoas,
     grupos,
-    processos: proc.map((p) => ({ id: p.id, numero: p.numero, grupo: p.grupo || OUTROS, acao: p.acao || 'Não informada', tribunal: p.tribunal || 'Outros', aju: p.aju, enc: p.enc, encerrado: p.situacao === 'encerrado', incidente: !!p.incidente, familia: p.familia, semNumero: !p.numero })),
+    processos: proc.map((p) => ({ id: p.id, numero: p.numero, grupo: p.grupo || OUTROS, acao: p.acao || 'Não informada', tribunal: p.tribunal || 'Outros', aju: p.aju, enc: p.enc, encerrado: p.situacao === 'encerrado', incidente: !!p.incidente, familia: p.familia, semNumero: !p.numero, entrada: p.entrada })),
     publicacoes: pub.map((p) => ({ id: p.id, data: p.data, tratada: p.tratada, numero: p.numero, grupo: p.grupo || OUTROS, resp: idDe(p.resp) })),
     tarefas: tar.map((t) => ({ id: t.id, proc: t.numero, numero: t.numero, grupo: grupoDe(t.grupo), tipo: t.tipo || 'Outros', criada: t.criada, fatal: t.fatal, conc: t.conc, resp: idDe(t.resp), por: idDe(t.por), agenda: t.agenda, falhou: t.situacao === 'Não cumprimento', legal: ehPrazo(t) })),
     metas: metas.map((m) => ({ id: m.id, nome: m.nome, alvo: +m.alvo, sentido: m.sentido, un: m.un })),

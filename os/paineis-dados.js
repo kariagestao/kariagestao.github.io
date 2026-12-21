@@ -60,7 +60,7 @@ function gerar(op) {
       const ano = aju.slice(0, 4);
       nProc++;
       processos.push({
-        id: nProc, aju, enc,
+        id: nProc, aju, enc, entrada: D.add(aju, -Math.round(R() * 9)),
         numero: `${String(5000000 + Math.floor(R() * 999999))}-${String(10 + Math.floor(R() * 89))}.${ano}.8.${escolhe(R, [{ p: 1, n: '24' }, { p: 0.4, n: '16' }, { p: 0.25, n: '21' }, { p: 0.1, n: '26' }]).n}.${String(1000 + Math.floor(R() * 8999))}`,
         grupo: escolhe(R, GRUPOS.map((g) => ({ p: g.p, n: g.n }))).n, acao: escolhe(R, ACOES).n, tribunal: escolhe(R, TRIBUNAIS).n,
       });

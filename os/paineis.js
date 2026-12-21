@@ -78,8 +78,8 @@ function delta(d, bom, pp, ref) {
   return `<span class="pn-delta ${t}">${seta} ${nf(Math.abs(d), 1)}${pp ? ' p.p.' : '%'} <i>vs ${esc(ref)}</i></span>`;
 }
 let DISP = {};
-const REPORT = { proc: 'base de processos com a data de ajuizamento', enc: 'data de encerramento dos processos', pubTrat: 'publicações tratadas', pubRec: 'data de recebimento das publicações', lag: 'datas de recebimento e de tratativa das publicações', abertas: 'agenda de prazos em aberto', conc: 'data de conclusão das tarefas', por: 'quem concluiu cada tarefa', cap: 'capacidade mensal de cada pessoa da equipe', socio: 'identificação do sócio na equipe' };
-const REQ = { 'g-novos': ['proc'], 'g-grupo': ['proc'], 'g-acao': ['proc'], 'g-trib': ['proc'], 'g-es': ['proc', 'enc'], 'g-pub': ['pubRec', 'pubTrat'], 'g-lag': ['lag'], 'g-prod': ['conc', 'por'], 'g-part': ['por'], 'g-cump': ['conc'], 'g-tipo': ['abertas'], 'g-resp': ['abertas'], 'g-venc': ['conc', 'abertas'], 'g-curva': ['proc'], 'g-saz': ['proc'], 'g-dep': ['por', 'socio'], 'g-ocp': ['por', 'cap'], 'g-ocs': ['por', 'cap'] };
+const REPORT = { cad: 'data de entrada (cadastro) das fichas', proc: 'base de processos com a data de ajuizamento', enc: 'data de encerramento dos processos', pubTrat: 'publicações tratadas', pubRec: 'data de recebimento das publicações', lag: 'datas de recebimento e de tratativa das publicações', abertas: 'agenda de prazos em aberto', conc: 'data de conclusão das tarefas', por: 'quem concluiu cada tarefa', cap: 'capacidade mensal de cada pessoa da equipe', socio: 'identificação do sócio na equipe' };
+const REQ = { 'g-cad': ['cad'], 'g-novos': ['proc'], 'g-grupo': ['proc'], 'g-acao': ['proc'], 'g-trib': ['proc'], 'g-es': ['proc', 'enc'], 'g-pub': ['pubRec', 'pubTrat'], 'g-lag': ['lag'], 'g-prod': ['conc', 'por'], 'g-part': ['por'], 'g-cump': ['conc'], 'g-tipo': ['abertas'], 'g-resp': ['abertas'], 'g-venc': ['conc', 'abertas'], 'g-curva': ['proc'], 'g-saz': ['proc'], 'g-dep': ['por', 'socio'], 'g-ocp': ['por', 'cap'], 'g-ocs': ['por', 'cap'] };
 const REQK = { ativos: ['proc'], novos: ['proc'], trat: ['pubTrat'], conc: ['conc'], cump: ['conc'], v7: ['abertas'], v15: ['abertas'], v30: ['abertas'], dep: ['por', 'socio'], ocup: ['por', 'cap'], n: ['proc'], mm: ['proc'], yoy: ['proc'], prev: ['proc'] };
 const falta = (rq) => (rq || []).filter((k) => DISP[k] === false);
 function aguarda(titulo, rq, cls, kpi) {
@@ -186,7 +186,9 @@ function montar(host, opts) {
       <table class="pn-tb"><thead><tr><th></th><th>Ativos</th><th>Encerrados</th><th>Total</th></tr></thead><tbody>
       ${L('Processos principais', c.principais, 'Com número de processo cadastrado')}
       ${L('Incidentes', c.incidentes)}${L('&nbsp;&nbsp;↳ Recursos', c.recursos, 'Agravos, apelações, efeitos suspensivos')}${L('&nbsp;&nbsp;↳ Ações decorrentes', c.decorrentes, 'Embargos à execução, cumprimentos de sentença, carta precatória…')}
-      ${c.semNumero.ativos + c.semNumero.encerrados ? L('Fichas principais sem número', c.semNumero, 'Cadastradas no CPJ sem número de processo; não entram nos totais acima') : ''}</tbody></table></section>
+      ${L('<b>Total de fichas com número</b>', c.fichas, 'Principais + incidentes')}
+      ${c.aguardando.ativos + c.aguardando.encerrados ? L('Aguardando ajuizamento', c.aguardando, 'Fichas principais já cadastradas, ainda sem número de processo') : ''}
+      ${c.semNumero.ativos + c.semNumero.encerrados ? L('Fichas sem número e sem grupo', c.semNumero, 'A classificar; não entram nos totais') : ''}</tbody></table></section>
       <section class="pn-card pn-c5"><h3>Incidentes ativos por tipo</h3><div class="pn-leg">Os de maior volume.</div><ul class="pn-lista-tipos">${tipos}</ul></section></div>`;
   }
 
@@ -197,6 +199,7 @@ function montar(host, opts) {
       ${card('g-acao', 'Carteira por tipo de ação', 'Processos ativos', 'pn-c4')}
       ${card('g-trib', 'Carteira por tribunal', 'Processos ativos', 'pn-c4')}</div>
       <div class="pn-grade">
+      ${card('g-cad', 'Cadastros por mês', 'Fichas novas no CPJ (principais e incidentes), pela data de entrada.', 'pn-c4')}
       ${card('g-es', 'Entradas e saídas', 'Processos que entraram e que foram encerrados, por mês.', 'pn-c4')}
       ${card('g-pub', 'Publicações recebidas e tratadas', 'Por mês de recebimento.', 'pn-c4')}
       ${card('g-lag', 'Tempo médio de tratativa', 'Dias entre a publicação e o lançamento do prazo. Meta: até 1,5 dia.', 'pn-c4')}</div>`,
@@ -207,6 +210,7 @@ function montar(host, opts) {
           onClick: (_e, els) => { if (els.length) { const g = grupos[els[0].index].nome; S.grupo = S.grupo === g ? null : g; render(); } }, onHover: (ev, els) => { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; } }) });
       grafico('g-acao', { type: 'bar', data: { labels: e.porAcao.map((x) => quebra(x.nome, 20)), datasets: [barra(COR.azul, { label: 'Processos ativos', data: e.porAcao.map((x) => x.v), barThickness: 20 })] }, options: HORIZ() });
       grafico('g-trib', { type: 'bar', data: { labels: e.porTribunal.map((x) => x.nome), datasets: [barra(COR.azul, { label: 'Processos ativos', data: e.porTribunal.map((x) => x.v), barThickness: 26 })] }, options: HORIZ() });
+      grafico('g-cad', { data: { labels: p.mesesRot12, datasets: [barra(COR.violeta, { label: 'Cadastros', data: e.cadastros.serie })] }, options: junta(BASE, { plugins: { legend: legenda } }) });
       grafico('g-es', { data: { labels: p.mesesRot12, datasets: [barra(COR.azul, { label: 'Entraram', data: e.novos.serie }), barra(COR.cobre, { label: 'Encerrados', data: e.encerrados.serie })] }, options: junta(BASE, { plugins: { legend: legenda } }) });
       grafico('g-pub', { data: { labels: p.mesesRot12, datasets: [linha(COR.azul, { label: 'Recebidas', data: e.recebidas.serie }), linha(COR.cobre, { label: 'Tratadas', data: e.tratadas.serie })] }, options: junta(BASE, { plugins: { legend: legenda } }) });
       grafico('g-lag', { data: { labels: p.mesesRot12, datasets: [linha(COR.azul, { label: 'Dias (média)', data: e.lag.serie.map((x) => +x.toFixed(2)), fill: true, backgroundColor: COR.azul + '1a' }), tracejada(COR.cobre, 'Meta (1,5 dia)', 12, 1.5)] }, options: junta(BASE, { plugins: { legend: legenda } }) });
