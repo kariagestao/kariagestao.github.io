@@ -82,7 +82,11 @@ function lerRegistro(b){
   if(iAutor < 0) avisos.push('autor');
   if(!lReu) avisos.push('réu');
 
-  return { agendado, tramId, sit, sigla, eventoNome, desc, atribuida, fatal,
+  // Agenda com tarefas concluídas (DEV-041): 2ª linha traz a criação; a 3ª, "dd/mm/aaaa hh:mm:ss Nome" de quem concluiu.
+  const mCriada = (b[1] || '').match(new RegExp(`(${DATA}) \\d{2}:\\d{2}`));
+  const mConc = (b[2] || '').match(new RegExp(`^(${DATA}) \\d{2}:\\d{2}:\\d{2}\\s+(.+)$`));
+  const criada = mCriada ? mCriada[1] : '', conc = mConc ? mConc[1] : '', por = mConc ? mConc[2].trim() : '';
+  return { agendado, tramId, estado, sit, sigla, eventoNome, desc, atribuida, fatal, criada, conc, por,
     processo, pj, acao, ficha, grupo, agenda, autor, reu, avisos };
 }
 
