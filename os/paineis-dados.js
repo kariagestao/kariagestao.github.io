@@ -117,6 +117,7 @@ function gerar(op) {
     for (let j = n(150); j > 0; j--) operacoes.push({ tipo: 'Monitoramento Processual \\ Monitoramento Processual', sigla: 'MON', data: dia(), situacao: 'Concluído' });
     for (let j = n(55); j > 0; j--) operacoes.push({ tipo: 'Publicação \\ Vincular publicação à pasta', sigla: 'VPAP', data: dia(), situacao: 'Concluído' });
     for (let j = n(26); j > 0; j--) operacoes.push({ tipo: 'Solicitação de faturamento', agenda: 'Agenda Financeiro', data: dia(), situacao: 'Concluído' });
+    for (let j = n(30); j > 0; j--) operacoes.push({ tipo: 'Analisar Ajuizamento \\ Cumprir tarefa', data: dia(), situacao: 'Concluído' });
     for (let j = n(70); j > 0; j--) operacoes.push({ tipo: 'Publicação \\ Lançar prazo', data: dia(), situacao: R() < 0.85 ? 'Sem prazo' : 'Descartada' });
   });
 

@@ -109,7 +109,9 @@ function criar(M) {
     const descart = OPS.filter((o) => descartou(o.situacao)).map((o) => o.data).concat(M.tarefas.filter((t) => descartou(t.situacao)).map((t) => t.conc || t.fatal));
     const noMes = (arr, g) => (m) => arr.filter((x) => { const d = g(x); return d && D.mes(d) === m; }).length;
     const op = (arr, g) => k(noMes(arr, g));
-    const operacoes = { monitoramentos: op(monitor, (o) => o.data), vinculos: op(vinculos, (o) => o.data), faturamentos: op(fatur.map((t) => t.criada || t.fatal).concat(opsDe((o) => /financeiro/i.test(o.agenda || '')).map((o) => o.data)), (d) => d), descartadas: op(descart, (d) => d), prazos: k(tratEm) };
+    const operacoes = { monitoramentos: op(monitor, (o) => o.data), vinculos: op(vinculos, (o) => o.data), faturamentos: op(fatur.map((t) => t.criada || t.fatal).concat(opsDe((o) => /financeiro/i.test(o.agenda || '')).map((o) => o.data)), (d) => d), descartadas: op(descart, (d) => d), prazos: k(tratEm),
+      // análise de ajuizamento: tarefa do Jurídico (a Controladoria lança e ela vai para a agenda do Jurídico); conta pela conclusão
+      analises: op(M.tarefas.filter((t) => /analisar ajuizamento/i.test(t.tipo || '')).map((t) => t.conc || t.criada).concat(opsDe((x) => /analisar ajuizamento/i.test(x.tipo || '')).map((x) => x.data)), (d) => d) };
     const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm), cadastros = k(cadEm);
     const recebidas = k(recEm), tratadas = k(tratEm), lag = k(lagEm), concluidas = k((m) => concEm(m).length);
 
