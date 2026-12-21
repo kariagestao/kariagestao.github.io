@@ -204,3 +204,10 @@
 .pn-grade5{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:10px}
 .pn-grade5 .pn-cx{grid-column:auto}
 @media(max-width:900px){.pn-grade5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pn-ciclos{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.pn-chip-b{background:#fff;border:1px solid #d9d4cc;border-radius:12px;padding:10px 16px;font:600 14px Poppins,sans-serif;color:#0D1F2D;cursor:pointer;text-align:left}
+.pn-chip-b small{display:block;font-weight:400;font-size:11px;color:#8a8a8a;margin-top:2px}
+.pn-chip-b.on{border-color:#B87333;background:#fbf3ea;color:#8a4f1d}
+.pn-ciclo-txt{font-size:14px;color:#3a4651;margin:8px 0 0}
+.pn-tb td.pn-sel{background:#fbf3ea;font-weight:600}
+.pn-grade5.pn-grade{grid-template-columns:repeat(5,minmax(0,1fr))}

@@ -30,6 +30,7 @@ const D = {
     return Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0');
   },
   fim: (m) => D.add(D.mesAdd(m, 1) + '-01', -1),
+  diffMeses: (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)),
   dow: (s) => new Date(D.parse(s)).getUTCDay(),
   diff: (a, b) => Math.round((D.parse(b) - D.parse(a)) / 864e5),
   addUteis: (s, n) => { let d = s, k = 0; while (k < n) { d = D.add(d, 1); const w = D.dow(d); if (w !== 0 && w !== 6) k++; } return d; },
@@ -108,15 +109,38 @@ function criar(M) {
     const fatur = M.tarefas.filter((t) => /financeiro/i.test(t.agenda || ''));
     const descart = OPS.filter((o) => descartou(o.situacao)).map((o) => o.data).concat(M.tarefas.filter((t) => descartou(t.situacao)).map((t) => t.conc || t.fatal));
     const noMes = (arr, g) => (m) => arr.filter((x) => { const d = g(x); return d && D.mes(d) === m; }).length;
-    const op = (arr, g) => k(noMes(arr, g));
-    const operacoes = { monitoramentos: op(monitor, (o) => o.data), vinculos: op(vinculos, (o) => o.data), faturamentos: op(fatur.map((t) => t.criada || t.fatal).concat(opsDe((o) => /financeiro/i.test(o.agenda || '')).map((o) => o.data)), (d) => d), descartadas: op(descart, (d) => d), prazos: k(tratEm),
-      // análise de ajuizamento: tarefa do Jurídico (a Controladoria lança e ela vai para a agenda do Jurídico); conta pela conclusão
-      analises: op(M.tarefas.filter((t) => /analisar ajuizamento/i.test(t.tipo || '')).map((t) => t.conc || t.criada).concat(opsDe((x) => /analisar ajuizamento/i.test(x.tipo || '')).map((x) => x.data)), (d) => d) };
+    const fMon = noMes(monitor, (o) => o.data), fVin = noMes(vinculos, (o) => o.data);
+    const fFat = noMes(fatur.map((t) => t.criada || t.fatal).concat(opsDe((o) => /financeiro/i.test(o.agenda || '')).map((o) => o.data)), (d) => d);
+    const fDes = noMes(descart, (d) => d);
+    // prazos lançados = publicações tratadas menos os "Lançar prazo" que viraram descartada/sem prazo (esses contam em descartadas)
+    const fDesLP = noMes(opsDe((o) => descartou(o.situacao) && /lan[cç]ar prazo/i.test(o.tipo || '')).map((o) => o.data), (d) => d);
+    const fPrz = (m) => Math.max(0, tratEm(m) - fDesLP(m));
+    // análise de ajuizamento: tarefa do Jurídico (a Controladoria lança e ela vai para a agenda do Jurídico); conta pela conclusão
+    const fAna = noMes(M.tarefas.filter((t) => /analisar ajuizamento/i.test(t.tipo || '')).map((t) => t.conc || t.criada).concat(opsDe((x) => /analisar ajuizamento/i.test(x.tipo || '')).map((x) => x.data)), (d) => d);
+    const operacoes = { monitoramentos: k(fMon), vinculos: k(fVin), faturamentos: k(fFat), descartadas: k(fDes), prazos: k(fPrz), analises: k(fAna) };
     const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm), cadastros = k(cadEm);
     const recebidas = k(recEm), tratadas = k(tratEm), lag = k(lagEm), concluidas = k((m) => concEm(m).length);
 
-    const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && vivo(p, R));
     const contar = (arr, f) => { const o = {}; arr.forEach((x) => { const c = f(x); o[c] = (o[c] || 0) + 1; }); return Object.entries(o).map(([nome, v]) => ({ nome, v })).sort((a, b) => b.v - a.v); };
+    /* --- ciclos (relatório semestral): somas por período de n meses, do mais antigo até o mês de referência --- */
+    // 1º ciclo: do início da parceria até fimPrimeiro (o do Linzmeyer tem 7 meses: set/25 a mar/26); os seguintes têm `meses` meses
+    const cfgC = Object.assign({ primeiro: '2025-09', fimPrimeiro: '2026-03', meses: 6 }, M.ciclo || {});
+    const ciclos = [];
+    for (let ini = cfgC.primeiro, n = 1; ini <= mes && n < 40; ini = D.mesAdd(ini, n === 1 ? D.diffMeses(cfgC.primeiro, cfgC.fimPrimeiro) + 1 : cfgC.meses), n++) {
+      const tam = n === 1 ? D.diffMeses(cfgC.primeiro, cfgC.fimPrimeiro) + 1 : cfgC.meses;
+      const todos = Array.from({ length: tam }, (_, i) => D.mesAdd(ini, i)), ms = todos.filter((m) => m <= mes), ultimo = ms[ms.length - 1];
+      const som = (f) => ms.reduce((t, m) => t + f(m), 0), f = D.fim(ultimo);
+      const doCiclo = tarP.filter((t) => ms.includes(D.mes(t.fatal)));
+      ciclos.push({ n, inicio: ini, fim: todos[todos.length - 1], ultimo, parcial: todos.length !== ms.length, rotulo: mesCurto(ini) + ' a ' + mesCurto(todos[todos.length - 1]),
+        // carteira da base no fim do ciclo = fichas ativas já cadastradas (data de entrada) até aquela data; é a contagem do relatório semestral
+        ...(() => { const base = todosProc.filter((p) => !p.semNumero && ((p.entrada || p.aju || '0000') <= f) && vivo(p, f));
+          return { fichas: base.length, ativos: base.filter((p) => !p.incidente).length, incidentes: base.filter((p) => p.incidente).length, porGrupo: contar(base, (p) => p.grupo) }; })(),
+        cadastros: som(cadEm), novos: som(novosEm), encerrados: som(encEm), concluidas: som((m) => concEm(m).length), tratadas: som(tratEm),
+        cumprimento: doCiclo.length ? pct(doCiclo.filter(noPz).length, doCiclo.length) : null,
+        monitoramentos: som(fMon), prazos: som(fPrz), vinculos: som(fVin), analises: som(fAna), faturamentos: som(fFat), descartadas: som(fDes),
+        total: som(fMon) + som(fPrz) + som(fVin) + som(fAna) + som(fFat) });
+    }
+    const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && vivo(p, R));
     const porGrupo = contar(ativosAgora, (p) => p.grupo);
     const porAcao = contar(ativosAgora, (p) => p.acao);
     const porTribunal = contar(ativosAgora, (p) => p.tribunal);
@@ -237,7 +261,7 @@ function criar(M) {
 
     return (cache[chave] = {
       mes, rotulo: mesLongo(mes), meses12: m12, meses24: m24, mesesRot12: m12.map(mesCurto), mesesRot24: m24.map(mesCurto),
-      essencial: { ativos, novos, encerrados, cadastros, operacoes, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
+      essencial: { ativos, novos, encerrados, cadastros, operacoes, ciclos, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
       evolucao: { aVencer: { d7: aVencer(7).length, d15: aVencer(15).length, d30: aVencer(30).length }, vencidos: vencidos.length, vencidosSerie, cumprimento,
         tiposAbertos, porResp, proximos, calendario: { mes: prox, dias: diasCal },
         ajuizamento: { serie: nov24, mm3, sazonal, previsao, yoy, g }, metas },

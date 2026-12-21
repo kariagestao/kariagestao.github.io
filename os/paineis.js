@@ -16,7 +16,7 @@ const COR_GRUPO = [COR.azul, COR.cobre, COR.aqua, COR.violeta];
 const NIVEIS = { 1: 'Essencial', 2: 'Evolução', 3: 'Estratégico' };
 const ABAS = [
   { id: 'visao', nome: 'Visão geral', nivel: 1 }, { id: 'volume', nome: 'Volumetria', nivel: 1 }, { id: 'equipe', nome: 'Produtividade', nivel: 1 },
-  { id: 'prazos', nome: 'Prazos', nivel: 2 }, { id: 'ajuiz', nome: 'Ajuizamento', nivel: 2 }, { id: 'metas', nome: 'Metas', nivel: 2 },
+  { id: 'prazos', nome: 'Prazos', nivel: 2 }, { id: 'ciclos', nome: 'Ciclos', nivel: 2 }, { id: 'ajuiz', nome: 'Ajuizamento', nivel: 2 }, { id: 'metas', nome: 'Metas', nivel: 2 },
   { id: 'gov', nome: 'Governança', nivel: 3 }, { id: 'reco', nome: 'Recomendações', nivel: 3 },
 ];
 const TRAVA = {
@@ -79,8 +79,8 @@ function delta(d, bom, pp, ref) {
 }
 let DISP = {};
 const REPORT = { ops: 'agenda da Controladoria (monitoramentos, vínculos, descartes) e agenda Financeiro', cad: 'data de entrada (cadastro) das fichas', proc: 'base de processos com a data de ajuizamento', enc: 'data de encerramento dos processos', pubTrat: 'publicações tratadas', pubRec: 'data de recebimento das publicações', lag: 'datas de recebimento e de tratativa das publicações', abertas: 'agenda de prazos em aberto', conc: 'data de conclusão das tarefas', por: 'quem concluiu cada tarefa', cap: 'capacidade mensal de cada pessoa da equipe', socio: 'identificação do sócio na equipe' };
-const REQ = { 'g-cad': ['cad'], 'g-novos': ['proc'], 'g-grupo': ['proc'], 'g-acao': ['proc'], 'g-trib': ['proc'], 'g-es': ['proc', 'enc'], 'g-pub': ['pubRec', 'pubTrat'], 'g-lag': ['lag'], 'g-prod': ['conc', 'por'], 'g-part': ['por'], 'g-cump': ['conc'], 'g-tipo': ['abertas'], 'g-resp': ['abertas'], 'g-venc': ['conc', 'abertas'], 'g-curva': ['proc'], 'g-saz': ['proc'], 'g-dep': ['por', 'socio'], 'g-ocp': ['por', 'cap'], 'g-ocs': ['por', 'cap'] };
-const REQK = { 'o-aju': ['conc'], 'o-mon': ['ops'], 'o-prz': ['pubTrat'], 'o-vin': ['ops'], 'o-fat': ['ops'], 'o-des': ['ops'], ativos: ['proc'], novos: ['proc'], trat: ['pubTrat'], conc: ['conc'], cump: ['conc'], v7: ['abertas'], v15: ['abertas'], v30: ['abertas'], dep: ['por', 'socio'], ocup: ['por', 'cap'], n: ['proc'], mm: ['proc'], yoy: ['proc'], prev: ['proc'] };
+const REQ = { 'g-cic-g': ['proc'], 'g-cic-c': ['proc'], 'g-cad': ['cad'], 'g-novos': ['proc'], 'g-grupo': ['proc'], 'g-acao': ['proc'], 'g-trib': ['proc'], 'g-es': ['proc', 'enc'], 'g-pub': ['pubRec', 'pubTrat'], 'g-lag': ['lag'], 'g-prod': ['conc', 'por'], 'g-part': ['por'], 'g-cump': ['conc'], 'g-tipo': ['abertas'], 'g-resp': ['abertas'], 'g-venc': ['conc', 'abertas'], 'g-curva': ['proc'], 'g-saz': ['proc'], 'g-dep': ['por', 'socio'], 'g-ocp': ['por', 'cap'], 'g-ocs': ['por', 'cap'] };
+const REQK = { 'c-car': ['proc'], 'c-cad': ['cad'], 'c-tot': ['ops'], 'c-prz': ['pubTrat'], 'c-ana': ['conc'], 'c-mon': ['ops'], 'c-fat': ['ops'], 'c-vin': ['ops'], 'c-des': ['ops'], 'c-cump': ['conc'], 'o-aju': ['conc'], 'o-mon': ['ops'], 'o-prz': ['pubTrat'], 'o-vin': ['ops'], 'o-fat': ['ops'], 'o-des': ['ops'], ativos: ['proc'], novos: ['proc'], trat: ['pubTrat'], conc: ['conc'], cump: ['conc'], v7: ['abertas'], v15: ['abertas'], v30: ['abertas'], dep: ['por', 'socio'], ocup: ['por', 'cap'], n: ['proc'], mm: ['proc'], yoy: ['proc'], prev: ['proc'] };
 const falta = (rq) => (rq || []).filter((k) => DISP[k] === false);
 function aguarda(titulo, rq, cls, kpi) {
   const f = falta(rq).map((k) => REPORT[k]);
@@ -103,7 +103,7 @@ function montar(host, opts) {
   prepararChart();
   const M = opts.modelo, calc = criar(M);
   DISP = calc.disp;
-  const S = { nivel: opts.nivel || 3, aba: opts.abrir || 'visao', mes: calc.referencia, grupo: null, pessoa: null, dia: null, rec: false, tour: null, sim: 20 };
+  const S = { ciclo: null, nivel: opts.nivel || 3, aba: opts.abrir || 'visao', mes: calc.referencia, grupo: null, pessoa: null, dia: null, rec: false, tour: null, sim: 20 };
   const vitrine = !!opts.vitrine, fixo = !!opts.nivelFixo;
   let charts = [], pagina = null, timerTour = null;
 
@@ -144,7 +144,7 @@ function montar(host, opts) {
 
   function kpi(id, rotulo, v, o) {
     o = o || {};
-    const refMes = mesNome(D.mesAdd(S.mes, -1));
+    const refMes = o.vs || mesNome(D.mesAdd(S.mes, -1));
     return `<section class="pn-card pn-kpi ${o.cls || 'pn-c3'}"><div class="pn-kpi-r">${rotulo}</div>
       <div class="pn-kpi-v" data-n="${v}" data-dec="${o.dec || 0}" data-suf="${o.suf || ''}">${nf(v, o.dec)}${o.suf ? `<small>${o.suf}</small>` : ''}</div>
       ${o.sub ? `<span class="pn-delta neutro">${o.sub}</span>` : delta(o.delta, o.bom, o.pp, refMes)}
@@ -197,6 +197,41 @@ function montar(host, opts) {
     const t = (id, r, x, cor) => K(id, r, x.v, { delta: x.delta, bom: 'up', serie: x.serie, cor, cls: 'pn-cx' });
     return `<section class="pn-card pn-c12"><h3>Volume de operações</h3><div class="pn-leg">Cada evento é uma ação executada pela Controladoria, do monitoramento ao prazo lançado. Valores do mês e evolução dos últimos 12 meses.</div>
       <div class="pn-grade5">${t('o-mon', 'Monitoramentos', o.monitoramentos, COR.azul)}${t('o-prz', 'Prazos lançados', o.prazos, COR.cobre)}${t('o-vin', 'Publicações vinculadas', o.vinculos, COR.aqua)}${t('o-aju', 'Análises de ajuizamento', o.analises, COR.azulClaro)}${t('o-fat', 'Faturamentos solicitados', o.faturamentos, COR.violeta)}${t('o-des', 'Descartadas / sem prazo', o.descartadas, COR.cinza)}</div></section>`;
+  }
+
+  /* ---- Ciclos: o relatório semestral do cliente, direto da tela ---- */
+  function pCiclos() {
+    const p = P(), cs = p.essencial.ciclos || [];
+    if (!cs.length) return { html: `<div class="pn-grade">${aguarda('Ciclos', ['proc'], 'pn-c12')}</div>`, depois() {} };
+    if (S.ciclo == null || S.ciclo >= cs.length) S.ciclo = cs.length - 1;
+    const i = S.ciclo, c = cs[i], a = cs[i - 1] || null, vs = a ? a.n + 'º ciclo' : '';
+    const pc = (x, y) => (a && y ? ((x - y) / y) * 100 : null);
+    const t = (id, r, f, o) => K(id, r, c[f], Object.assign({ delta: pc(c[f], a && a[f]), bom: 'up', serie: cs.map((x) => x[f]), vs, cls: 'pn-cx' }, o || {}));
+    const chips = cs.map((x, j) => `<button class="pn-chip-b ${j === i ? 'on' : ''}" data-ciclo="${j}">${x.n}º ciclo<small>${esc(x.rotulo)}${x.parcial ? ' · em andamento' : ''}</small></button>`).join('');
+    const linhas = [['Carteira ativa (fichas)', 'fichas', ['proc']], ['  principais', 'ativos', ['proc']], ['  incidentes', 'incidentes', ['proc']], ['Cadastros no ciclo', 'cadastros', ['cad']], ['Total de operações', 'total', ['ops']],
+      ['Monitoramentos', 'monitoramentos', ['ops']], ['Prazos lançados', 'prazos', ['pubTrat']], ['Publicações vinculadas', 'vinculos', ['ops']], ['Análises de ajuizamento', 'analises', ['conc']],
+      ['Faturamentos solicitados', 'faturamentos', ['ops']], ['Descartadas / sem prazo', 'descartadas', ['ops']], ['Prazos cumpridos no prazo (%)', 'cumprimento', ['conc']]].filter((l) => !falta(l[2]).length);
+    const cel = (v, f) => (v == null ? '—' : f === 'cumprimento' ? nf(v, 1) + '%' : nf(v));
+    const tabela = `<div class="pn-scroll"><table class="pn-tb"><thead><tr><th></th>${cs.map((x) => `<th>${x.n}º ciclo<div class="pn-leg">${esc(x.rotulo)}</div></th>`).join('')}<th>Variação</th></tr></thead><tbody>
+      ${linhas.map(([r, f]) => { const d = a ? (f === 'cumprimento' ? (c[f] != null && a[f] != null ? c[f] - a[f] : null) : pc(c[f], a[f])) : null; return `<tr><td>${esc(r)}</td>${cs.map((x, j) => `<td class="pn-n ${j === i ? 'pn-sel' : ''}">${cel(x[f], f)}</td>`).join('')}<td class="pn-n">${d == null ? '—' : (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + nf(Math.abs(d), 1) + (f === 'cumprimento' ? ' p.p.' : '%')}</td></tr>`; }).join('')}</tbody></table></div>`;
+    const g = c.porGrupo || [];
+    const txt = [];
+    if (a && !falta(['proc']).length && a.fichas) txt.push(`A carteira passou de ${nf(a.fichas)} para ${nf(c.fichas)} processos ativos (${nf(pc(c.fichas, a.fichas), 0)}%).`);
+    if (a && !falta(['ops']).length && a.total) txt.push(`O volume de operações da Controladoria foi de ${nf(c.total)} eventos, ${c.total >= a.total ? 'acima' : 'abaixo'} dos ${nf(a.total)} do ciclo anterior.`);
+    if (c.parcial) txt.push('Ciclo em andamento: os números cobrem só os meses já fechados.');
+    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><h3>Relatório do ciclo</h3><div class="pn-leg">Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.</div>
+        <div class="pn-ciclos">${chips}</div><p class="pn-ciclo-txt">${esc(txt.join(' '))}</p></section></div>
+      <div class="pn-grade pn-grade5">${t('c-car', 'Carteira ativa', 'fichas', { sub: undefined })}${t('c-cad', 'Cadastros no ciclo', 'cadastros')}${t('c-tot', 'Total de operações', 'total')}${t('c-prz', 'Prazos lançados', 'prazos')}${t('c-ana', 'Análises de ajuizamento', 'analises')}</div>
+      <div class="pn-grade pn-grade5">${t('c-mon', 'Monitoramentos', 'monitoramentos')}${t('c-vin', 'Publicações vinculadas', 'vinculos')}${t('c-fat', 'Faturamentos solicitados', 'faturamentos')}${t('c-des', 'Descartadas / sem prazo', 'descartadas', { bom: 'down' })}${t('c-cump', 'Prazos no prazo', 'cumprimento', { suf: '%', dec: 1, pp: true, delta: a && a.cumprimento != null && c.cumprimento != null ? c.cumprimento - a.cumprimento : null })}</div>
+      <div class="pn-grade"><section class="pn-card pn-c12"><h3>Comparação entre ciclos</h3>${tabela}</section></div>
+      <div class="pn-grade">${g.length ? card('g-cic-g', 'Carteira por cliente no fim do ciclo', 'Fichas ativas cadastradas até o fim do ciclo.', 'pn-c5') : ''}${card('g-cic-c', 'Evolução em números', 'Este ciclo e o anterior, lado a lado.', g.length ? 'pn-c7' : 'pn-c12', 'alto')}</div>`,
+    depois() {
+      if (g.length) grafico('g-cic-g', { type: 'bar', data: { labels: g.map((x) => x.nome), datasets: [barra(g.map((_, j) => COR_GRUPO[j % 4]), { label: 'Fichas ativas', data: g.map((x) => x.v), barThickness: 26 })] }, options: junta(HORIZ(), { plugins: { pnRotulos: { fmt: (v) => nf(v) } } }) });
+      const ind = [['Cadastros', 'cadastros'], ['Monitoramentos', 'monitoramentos'], ['Prazos lançados', 'prazos'], ['Vínculos de publicação', 'vinculos'], ['Análises de ajuizamento', 'analises'], ['Faturamentos', 'faturamentos']];
+      const ds = [barra(COR.cobre, { label: `${c.n}º ciclo`, data: ind.map((x) => c[x[1]]), barThickness: 14 })];
+      if (a) ds.unshift(barra(COR.cinza, { label: `${a.n}º ciclo`, data: ind.map((x) => a[x[1]]), barThickness: 14 }));
+      grafico('g-cic-c', { type: 'bar', data: { labels: ind.map((x) => x[0]), datasets: ds }, options: junta(HORIZ(), { plugins: { legend: legenda, pnRotulos: { fmt: (v) => nf(v) } } }) });
+    } };
   }
 
   function pVolume() {
@@ -389,7 +424,7 @@ function montar(host, opts) {
       ${rs.map((t) => `<div class="pn-tri"><h4>${esc(t.trimestre)}</h4>${t.itens.map((i) => `<div class="pn-rec-item"><h5>${esc(i.titulo)} <span class="pn-pill ${cor[i.prioridade] || 'neutro'}">Prioridade ${esc(i.prioridade)}</span><span class="pn-pill ${sit[i.situacao] || 'neutro'}">${esc(i.situacao)}</span></h5><p>${esc(i.texto)}</p></div>`).join('')}</div>`).join('')}`, depois() {} };
   }
 
-  const PAGINAS = { visao: pVisao, volume: pVolume, equipe: pEquipe, prazos: pPrazos, ajuiz: pAjuiz, metas: pMetas, gov: pGov, reco: pReco };
+  const PAGINAS = { visao: pVisao, volume: pVolume, ciclos: pCiclos, equipe: pEquipe, prazos: pPrazos, ajuiz: pAjuiz, metas: pMetas, gov: pGov, reco: pReco };
 
   /* ---- render ---- */
   function contar() {
@@ -427,6 +462,7 @@ function montar(host, opts) {
     const t = ev.target.closest('button'); if (!t) return;
     if (t.dataset.aba) { pararTour(); irAba(t.dataset.aba); }
     else if (t.dataset.nivel) { pararTour(); irNivel(+t.dataset.nivel); }
+    else if (t.dataset.ciclo) { S.ciclo = +t.dataset.ciclo; render(); }
     else if (t.dataset.mes) { const i = calc.meses.indexOf(S.mes) + +t.dataset.mes; if (calc.meses[i]) irMes(calc.meses[i]); }
     else if (t.dataset.ver) { irNivel(+t.dataset.ver); }
     else if (t.hasAttribute('data-limpa')) { S.grupo = null; render(); }

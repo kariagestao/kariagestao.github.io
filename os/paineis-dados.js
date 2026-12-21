@@ -124,7 +124,7 @@ function gerar(op) {
   return {
     vitrine: true,
     cliente: { nome: 'Almeida & Prado Advogados', sistema: 'CPJ' },
-    referencia: ref, inicioDados: ini, equipe: EQUIPE, grupos: GRUPOS.map((g) => g.n), processos, publicacoes, tarefas, operacoes,
+    referencia: ref, ciclo: { primeiro: D.mesAdd(ref, -17), fimPrimeiro: D.mesAdd(ref, -12), meses: 6 }, inicioDados: ini, equipe: EQUIPE, grupos: GRUPOS.map((g) => g.n), processos, publicacoes, tarefas, operacoes,
     metas: [
       { id: 'cumprimento', nome: 'Prazos cumpridos dentro do prazo', alvo: 98, sentido: 'min', un: '%' },
       { id: 'lag', nome: 'Tempo médio de tratativa das publicações', alvo: 1.5, sentido: 'max', un: ' dia(s)' },

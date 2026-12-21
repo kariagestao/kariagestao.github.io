@@ -68,6 +68,7 @@ async function carregar(SB, cliente) {
     vitrine: false, hoje, nivel: cli.nivel, disponivel: (cli.config && cli.config.disponivel) || {},
     cliente: { id: cli.id, nome: cli.nome, sistema: cli.sistema },
     referencia: (cli.config && cli.config.referencia) || mesAnterior(hoje),
+    ciclo: (cli.config && cli.config.ciclo) || null,
     equipe: pessoas,
     grupos,
     processos: proc.map((p) => ({ id: p.id, numero: p.numero, grupo: p.grupo || OUTROS, acao: p.acao || 'Não informada', tribunal: p.tribunal || 'Outros', aju: p.aju, enc: p.enc, encerrado: p.situacao === 'encerrado', incidente: !!p.incidente, familia: p.familia, semNumero: !p.numero, entrada: p.entrada })),
