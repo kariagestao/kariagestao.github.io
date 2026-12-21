@@ -67,3 +67,22 @@
   .mc-linha{grid-template-columns:1fr}
   .mc-main{padding:18px}
 }
+/* classificações do CPJ */
+.mc-grupo{margin-top:14px}
+.mc-grupo-h{display:flex;align-items:center;gap:8px;font-family:'Montserrat',sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#8A5222;cursor:pointer;padding:6px 0;border-bottom:2px solid #F3E8DC;user-select:none}
+.mc-grupo-h::before{content:'▸';color:#B87333;transition:transform .15s}
+.mc-grupo.open .mc-grupo-h::before{transform:rotate(90deg)}
+.mc-grupo-h span{background:#F3E8DC;border-radius:20px;padding:0 8px;font-size:11px;font-weight:600}
+.mc-grupo .mc-lista{display:none}
+.mc-grupo.open .mc-lista{display:block}
+.mc-lista{margin-top:8px}
+.mc-cl{display:flex;gap:14px;border:1px solid #E5E7EB;border-radius:12px;padding:12px 15px;margin-bottom:8px;background:#fff;align-items:flex-start}
+.mc-cl:hover{box-shadow:0 4px 16px rgba(13,31,45,.09)}
+.mc-cl-n{min-width:42px;height:42px;border-radius:10px;background:#0D1F2D;color:#F8F6F3;font-family:'Montserrat',sans-serif;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mc-cl-b{flex:1;min-width:0}
+.mc-ev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px}
+.mc-cod{background:#B87333;color:#fff;border-radius:6px;padding:1px 8px;font-weight:700;font-size:11.5px;letter-spacing:.4px}
+.mc-evn em{color:#9CA3AF;font-style:normal;font-size:11px}
+.mc-ev .mc-tag{margin:0}
+.mc-evrow{display:grid;grid-template-columns:90px 110px 1fr 130px 32px;gap:8px;margin-top:6px}
+@media(max-width:760px){.mc-evrow{grid-template-columns:1fr 1fr}}

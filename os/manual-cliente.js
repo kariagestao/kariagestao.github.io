@@ -7,10 +7,10 @@
 'use strict';
 
 const CLIENTES = { linzmeyer: 'linzmeyer' };   // módulo do OS -> cliente na tabela
-const MODOS = { cartoes: 'Cartões', etapas: 'Etapas (passo a passo)', texto: 'Texto' };
+const MODOS = { cartoes: 'Cartões', etapas: 'Etapas (passo a passo)', texto: 'Texto', classificacoes: 'Classificações do CPJ (tabela)' };
 
 let slug = null, row = null, sec = [], orig = null;
-let ativa = 0, busca = '', editando = false, aberta = {};
+let ativa = 0, busca = '', editando = false, aberta = {}, fechados = {};
 
 const $ = s => document.querySelector(s);
 const esc = s => escH(s);
@@ -87,10 +87,30 @@ function etapaHtml(it, n, k){
     (it.tag ? '<span class="mc-tag">' + esc(it.tag) + '</span>' : '') +
     (tem ? '<div class="mc-etapa-x">' + esc(it.texto).replace(/\n/g, '<br>') + '</div>' : '') + '</div></div>';
 }
+/* classificação do CPJ: número, nome e os eventos de prazo que ela lança */
+function classifHtml(it){
+  const ev = (it.eventos || []).map(e =>
+    '<div class="mc-ev"><span class="mc-cod">' + esc(e.codigo || '—') + '</span>' +
+    '<span class="mc-evn">' + esc(e.nome) + (e.antiga ? ' <em>(antiga ' + esc(e.antiga) + ')</em>' : '') + '</span>' +
+    (e.prazo ? '<span class="mc-tag">' + esc(e.prazo) + '</span>' : '') + '</div>').join('');
+  return '<div class="mc-cl"><div class="mc-cl-n">' + esc(it.numero || '·') + '</div><div class="mc-cl-b">' +
+    '<div class="mc-card-t">' + esc(it.titulo) + '</div>' + ev +
+    (it.texto ? '<div class="mc-card-x" style="margin-top:6px">' + esc(it.texto).replace(/\n/g, '<br>') + '</div>' : '') + '</div></div>';
+}
+function classifSecaoHtml(its, si){
+  const grupos = [];
+  its.forEach(it => { const g = (it.grupo || '').trim() || 'Outras'; let x = grupos.find(a => a.nome === g); if(!x) grupos.push(x = { nome: g, its: [] }); x.its.push(it); });
+  return grupos.map(g => {
+    const k = si + '-' + g.nome;
+    return '<div class="mc-grupo' + (fechados[k] ? '' : ' open') + '"><div class="mc-grupo-h" data-act="grupo" data-k="' + esc(k) + '">' + esc(g.nome) + ' <span>' + g.its.length + '</span></div>' +
+      '<div class="mc-lista">' + g.its.map(classifHtml).join('') + '</div></div>';
+  }).join('');
+}
 function secaoHtml(s, si){
   const its = s.itens || [];
   let h = '<h3><span>' + esc(s.icone || '') + '</span>' + esc(s.titulo) + '</h3>' + alertasHtml(s);
   if(!its.length) return h + '<div class="mc-vazio">Esta seção ainda está vazia. Clique em Editar para preencher.</div>';
+  if(s.modo === 'classificacoes') return h + classifSecaoHtml(its, si);
   if(s.modo === 'etapas') return h + '<div class="mc-etapas">' + its.map((it, i) => etapaHtml(it, i + 1, si + '-' + i)).join('') + '</div>';
   if(s.modo === 'texto') return h + '<div class="mc-texto">' + its.map(it => (it.titulo ? '<h4>' + esc(it.titulo) + '</h4>' : '') + fmt(it.texto)).join('') + '</div>';
   return h + '<div class="mc-grade">' + its.map(cartaoHtml).join('') + '</div>';
@@ -99,18 +119,34 @@ function buscaHtml(){
   const q = norm(busca.trim());
   let h = '', total = 0;
   sec.forEach(s => {
-    const achou = (s.itens || []).filter(it => norm([it.titulo, it.tag, it.texto].join(' ')).includes(q));
+    const texto = it => [it.numero, it.titulo, it.tag, it.texto, it.grupo].concat((it.eventos || []).map(e => [e.codigo, e.antiga, e.nome, e.prazo].join(' '))).join(' ');
+    const achou = (s.itens || []).filter(it => norm(texto(it)).includes(q));
     const al = (s.alertas || []).filter(a => norm(a).includes(q));
     if(!achou.length && !al.length) return;
     total += achou.length + al.length;
+    const cl = s.modo === 'classificacoes';
     h += '<div class="mc-sec-rot">' + esc(s.icone || '') + ' ' + esc(s.titulo) + '</div>' +
       al.map(a => '<div class="mc-alerta"><b>Atenção</b>' + esc(a) + '</div>').join('') +
-      '<div class="mc-grade">' + achou.map(cartaoHtml).join('') + '</div>';
+      '<div class="' + (cl ? 'mc-lista' : 'mc-grade') + '">' + achou.map(cl ? classifHtml : cartaoHtml).join('') + '</div>';
   });
   return total ? h : '<div class="mc-vazio">Nada encontrado para “' + esc(busca) + '”.</div>';
 }
 
 /* ---------- edição ---------- */
+function classifEdHtml(it, i){
+  const grupos = [...new Set((sec[ativa].itens || []).map(x => (x.grupo || '').trim()).filter(Boolean))];
+  const inp = (f, v, ph, e) => '<input data-i="' + i + '"' + (e !== undefined ? ' data-e="' + e + '"' : '') + ' data-f="' + f + '" value="' + esc(v || '') + '" placeholder="' + ph + '">';
+  return '<div class="mc-linha" style="grid-template-columns:80px 1fr 200px"><div><label>Nº CPJ</label>' + inp('it-numero', it.numero, '58') + '</div>' +
+    '<div><label>Classificação</label>' + inp('it-titulo', it.titulo, 'Resultado Pesquisa Endereço') + '</div>' +
+    '<div><label>Grupo</label><input list="mc-grupos" data-i="' + i + '" data-f="it-grupo" value="' + esc(it.grupo || '') + '" placeholder="Sentenças"></div></div>' +
+    '<datalist id="mc-grupos">' + grupos.map(g => '<option value="' + esc(g) + '">').join('') + '</datalist>' +
+    '<label>Eventos de prazo que ela lança</label>' +
+    (it.eventos || []).map((e, n) =>
+      '<div class="mc-evrow">' + inp('ev-codigo', e.codigo, 'MAN01', n) + inp('ev-antiga', e.antiga, 'sigla antiga', n) + inp('ev-nome', e.nome, 'Nome do evento', n) + inp('ev-prazo', e.prazo, '30 dias úteis', n) +
+      '<button class="mc-mini del" data-act="ev-del" data-i="' + i + '" data-e="' + n + '">✕</button></div>').join('') +
+    '<button class="mc-mini" data-act="ev-add" data-i="' + i + '" style="margin-top:8px">+ Evento</button>' +
+    '<label>Observação (opcional)</label><textarea data-i="' + i + '" data-f="it-texto">' + esc(it.texto || '') + '</textarea>';
+}
 function edicaoHtml(){
   const s = sec[ativa];
   if(!s) return '<div class="mc-vazio">Adicione uma seção para começar.</div>';
@@ -125,9 +161,10 @@ function edicaoHtml(){
       '<button class="mc-mini" data-act="item-sobe" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
       '<button class="mc-mini" data-act="item-desce" data-i="' + i + '"' + (i === n - 1 ? ' disabled' : '') + '>↓</button>' +
       '<button class="mc-mini del" data-act="item-del" data-i="' + i + '">Excluir</button></div>' +
-      '<div class="mc-linha" style="grid-template-columns:1fr 1fr"><div><label>Título</label><input data-i="' + i + '" data-f="it-titulo" value="' + esc(it.titulo) + '"></div>' +
-      '<div><label>Etiqueta (prazo, responsável…)</label><input data-i="' + i + '" data-f="it-tag" value="' + esc(it.tag || '') + '"></div></div>' +
-      '<label>Texto</label><textarea data-i="' + i + '" data-f="it-texto">' + esc(it.texto || '') + '</textarea></div>').join('') +
+      (s.modo === 'classificacoes' ? classifEdHtml(it, i) :
+        '<div class="mc-linha" style="grid-template-columns:1fr 1fr"><div><label>Título</label><input data-i="' + i + '" data-f="it-titulo" value="' + esc(it.titulo) + '"></div>' +
+        '<div><label>Etiqueta (prazo, responsável…)</label><input data-i="' + i + '" data-f="it-tag" value="' + esc(it.tag || '') + '"></div></div>' +
+        '<label>Texto</label><textarea data-i="' + i + '" data-f="it-texto">' + esc(it.texto || '') + '</textarea>') + '</div>').join('') +
     '<button class="mc-addi" data-act="item-add">+ Adicionar item</button>' +
     '<div style="margin-top:22px;text-align:right"><button class="mc-mini del" data-act="sec-del">Excluir esta seção</button></div></div>';
 }
@@ -191,7 +228,10 @@ function onClick(e){
   }
   if(act === 'sec-add'){ sec.push({ id: 's' + Date.now(), titulo: 'Nova seção', icone: '📌', modo: 'cartoes', alertas: [], itens: [] }); ativa = sec.length - 1; renderNav(); return renderMain(); }
   if(act === 'sec-del'){ if(!confirm('Excluir a seção “' + s.titulo + '” e todo o conteúdo dela?')) return; sec.splice(ativa, 1); ativa = Math.max(0, ativa - 1); renderNav(); return renderMain(); }
-  if(act === 'item-add'){ (s.itens = s.itens || []).push({ titulo: '', tag: '', texto: '' }); renderMain(); const l = document.querySelectorAll('.mc-item-ed'); l[l.length - 1]?.scrollIntoView({ block: 'center' }); return; }
+  if(act === 'grupo'){ const k = t.dataset.k; fechados[k] = !fechados[k]; return t.parentElement.classList.toggle('open'); }
+  if(act === 'ev-add'){ (s.itens[i].eventos = s.itens[i].eventos || []).push({ codigo: '', antiga: '', nome: '', prazo: '' }); return renderMain(); }
+  if(act === 'ev-del'){ s.itens[i].eventos.splice(Number(t.dataset.e), 1); return renderMain(); }
+  if(act === 'item-add'){ (s.itens = s.itens || []).push(s.modo === 'classificacoes' ? { numero: '', titulo: '', grupo: '', eventos: [{ codigo: '', antiga: '', nome: '', prazo: '' }], texto: '' } : { titulo: '', tag: '', texto: '' }); renderMain(); const l = document.querySelectorAll('.mc-item-ed'); l[l.length - 1]?.scrollIntoView({ block: 'center' }); return; }
   if(act === 'item-del'){ if(!confirm('Excluir este item?')) return; s.itens.splice(i, 1); return renderMain(); }
   if(act === 'item-sobe'){ mover(s.itens, i, -1); return renderMain(); }
   if(act === 'item-desce'){ mover(s.itens, i, 1); return renderMain(); }
@@ -203,7 +243,10 @@ function onInput(e){
   if(!editando || !t.dataset.f) return;
   const s = sec[ativa], f = t.dataset.f, i = Number(t.dataset.i);
   if(f === 'alertas') s.alertas = t.value.split('\n');
-  else if(f === 'icone' || f === 'titulo' || f === 'modo'){ s[f] = t.value; if(f !== 'modo') renderNav(); }
+  else if(f === 'icone' || f === 'titulo' || f === 'modo'){ s[f] = t.value; if(f !== 'modo') renderNav(); else renderMain(); }
+  else if(f === 'it-numero') s.itens[i].numero = t.value;
+  else if(f === 'it-grupo') s.itens[i].grupo = t.value;
+  else if(f.startsWith('ev-')) s.itens[i].eventos[Number(t.dataset.e)][{ 'ev-codigo': 'codigo', 'ev-antiga': 'antiga', 'ev-nome': 'nome', 'ev-prazo': 'prazo' }[f]] = t.value;
   else if(f === 'it-titulo') s.itens[i].titulo = t.value;
   else if(f === 'it-tag') s.itens[i].tag = t.value;
   else if(f === 'it-texto') s.itens[i].texto = t.value;
