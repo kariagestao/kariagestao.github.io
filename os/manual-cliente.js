@@ -72,8 +72,15 @@ function fmt(t){
 }
 
 /* ---------- visualização ---------- */
+/* link para outra seção do manual: [[Título da seção]] (só vira link se a seção existir) */
+function alertaTxt(a){
+  return esc(a).replace(/\[\[([^\]]+)\]\]/g, (m, nome) => {
+    const i = sec.findIndex(s => norm(s.titulo) === norm(nome.trim()));
+    return i < 0 ? esc(nome) : '<a href="#" data-act="ir" data-i="' + i + '">' + esc(nome) + ' →</a>';
+  });
+}
 function alertasHtml(s){
-  return (s.alertas || []).filter(a => a.trim()).map(a => '<div class="mc-alerta"><b>Atenção</b>' + esc(a) + '</div>').join('');
+  return (s.alertas || []).filter(a => a.trim()).map(a => '<div class="mc-alerta"><b>Atenção</b>' + alertaTxt(a) + '</div>').join('');
 }
 function cartaoHtml(it){
   return '<div class="mc-card"><div class="mc-card-t">' + esc(it.titulo) + '</div>' +
@@ -126,7 +133,7 @@ function buscaHtml(){
     total += achou.length + al.length;
     const cl = s.modo === 'classificacoes';
     h += '<div class="mc-sec-rot">' + esc(s.icone || '') + ' ' + esc(s.titulo) + '</div>' +
-      al.map(a => '<div class="mc-alerta"><b>Atenção</b>' + esc(a) + '</div>').join('') +
+      al.map(a => '<div class="mc-alerta"><b>Atenção</b>' + alertaTxt(a) + '</div>').join('') +
       '<div class="' + (cl ? 'mc-lista' : 'mc-grade') + '">' + achou.map(cl ? classifHtml : cartaoHtml).join('') + '</div>';
   });
   return total ? h : '<div class="mc-vazio">Nada encontrado para “' + esc(busca) + '”.</div>';
@@ -155,7 +162,7 @@ function edicaoHtml(){
     '<div class="mc-linha"><div><label>Ícone</label><input data-f="icone" value="' + esc(s.icone || '') + '" maxlength="4"></div>' +
     '<div><label>Título da seção</label><input data-f="titulo" value="' + esc(s.titulo) + '"></div>' +
     '<div><label>Formato</label><select data-f="modo">' + Object.entries(MODOS).map(([k, v]) => '<option value="' + k + '"' + (s.modo === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div></div>' +
-    '<label>Alertas de atenção (um por linha)</label><textarea data-f="alertas">' + esc((s.alertas || []).join('\n')) + '</textarea>' +
+    '<label>Alertas de atenção (um por linha; para linkar outra seção escreva [[Título da seção]])</label><textarea data-f="alertas">' + esc((s.alertas || []).join('\n')) + '</textarea>' +
     (s.itens || []).map((it, i) =>
       '<div class="mc-item-ed"><div class="mc-acoes">' +
       '<button class="mc-mini" data-act="item-sobe" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
@@ -214,6 +221,7 @@ function onClick(e){
   if(!t) return;
   const act = t.dataset.act, i = Number(t.dataset.i);
   const s = sec[ativa];
+  if(act === 'ir'){ e.preventDefault(); ativa = i; busca = ''; const b = $('#mc-busca'); if(b) b.value = ''; renderNav(); renderMain(); return $('#mc-main').scrollTo(0, 0); }
   if(act === 'fechar') return fechar();
   if(act === 'editar'){ orig = clone(sec); editando = true; busca = ''; return render(); }
   if(act === 'cancelar'){ if(!confirm('Descartar as alterações?')) return; sec = orig; orig = null; editando = false; ativa = Math.min(ativa, sec.length - 1); if(ativa < 0) ativa = 0; return render(); }

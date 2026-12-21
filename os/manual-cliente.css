@@ -86,3 +86,4 @@
 .mc-ev .mc-tag{margin:0}
 .mc-evrow{display:grid;grid-template-columns:90px 110px 1fr 130px 32px;gap:8px;margin-top:6px}
 @media(max-width:760px){.mc-evrow{grid-template-columns:1fr 1fr}}
+.mc-alerta a{color:#B87333;font-weight:600;text-decoration:underline;cursor:pointer}
