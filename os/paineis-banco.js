@@ -64,13 +64,25 @@ async function carregar(SB, cliente) {
   const grupoDe = (g) => { if (!g) return OUTROS; if (grupos.includes(g)) return g; const c = grupos.filter((x) => x.startsWith(g)); return c.length === 1 ? c[0] : g; };
   const tri = {};
   rec.forEach((r) => { (tri[r.trimestre] = tri[r.trimestre] || []).push({ titulo: r.titulo, texto: r.texto, prioridade: r.prioridade, situacao: r.situacao, ordem: r.ordem }); });
+  // incidentes (fichas .01, .02…) repetem o número do processo: conta o processo uma vez; está ativo se alguma ficha dele é N
+  function unicos(lista) {
+    const m = new Map();
+    lista.forEach((p) => {
+      const k = p.numero || p.id, a = m.get(k);
+      if (!a) { m.set(k, Object.assign({}, p)); return; }
+      if (p.situacao === 'ativo' || (!a.situacao && p.situacao)) a.situacao = p.situacao === 'ativo' ? 'ativo' : a.situacao || p.situacao;
+      if (p.aju && (!a.aju || p.aju < a.aju)) a.aju = p.aju;
+      if (!a.grupo && p.grupo) a.grupo = p.grupo;
+    });
+    return [...m.values()];
+  }
   return {
     vitrine: false, hoje, nivel: cli.nivel, disponivel: (cli.config && cli.config.disponivel) || {},
     cliente: { id: cli.id, nome: cli.nome, sistema: cli.sistema },
     referencia: (cli.config && cli.config.referencia) || mesAnterior(hoje),
     equipe: pessoas,
     grupos,
-    processos: proc.map((p) => ({ id: p.id, numero: p.numero, grupo: p.grupo || OUTROS, acao: p.acao || 'Não informada', tribunal: p.tribunal || 'Outros', aju: p.aju, enc: p.enc })),
+    processos: unicos(proc).map((p) => ({ id: p.id, numero: p.numero, grupo: p.grupo || OUTROS, acao: p.acao || 'Não informada', tribunal: p.tribunal || 'Outros', aju: p.aju, enc: p.enc, encerrado: p.situacao === 'encerrado' })),
     publicacoes: pub.map((p) => ({ id: p.id, data: p.data, tratada: p.tratada, numero: p.numero, grupo: p.grupo || OUTROS, resp: idDe(p.resp) })),
     tarefas: tar.map((t) => ({ id: t.id, proc: t.numero, numero: t.numero, grupo: grupoDe(t.grupo), tipo: t.tipo || 'Outros', criada: t.criada, fatal: t.fatal, conc: t.conc, resp: idDe(t.resp), por: idDe(t.por), agenda: t.agenda, falhou: t.situacao === 'Não cumprimento', legal: ehPrazo(t) })),
     metas: metas.map((m) => ({ id: m.id, nome: m.nome, alvo: +m.alvo, sentido: m.sentido, un: m.un })),

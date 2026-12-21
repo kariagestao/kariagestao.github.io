@@ -75,7 +75,9 @@ function criar(M) {
     const R = D.fim(mes);
 
     /* --- volumetria --- */
-    const ativosEm = (m) => { const f = D.fim(m); return proc.filter((p) => p.aju && p.aju <= f && (!p.enc || p.enc > f)).length; };
+    // encerrado sem data (só a ficha M): vale como encerrado de hoje em diante; antes disso estava ativo
+    const vivo = (p, f) => !p.enc ? !(p.encerrado && f >= R) : p.enc > f;
+    const ativosEm = (m) => { const f = D.fim(m); return proc.filter((p) => p.aju && p.aju <= f && vivo(p, f)).length; };
     const novosEm = (m) => proc.filter((p) => p.aju && D.mes(p.aju) === m).length;
     const encEm = (m) => proc.filter((p) => p.enc && D.mes(p.enc) === m).length;
     const recEm = (m) => pub.filter((p) => p.data && D.mes(p.data) === m).length;
@@ -87,7 +89,7 @@ function criar(M) {
     const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm);
     const recebidas = k(recEm), tratadas = k(tratEm), lag = k(lagEm), concluidas = k((m) => concEm(m).length);
 
-    const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && (!p.enc || p.enc > R));
+    const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && vivo(p, R));
     const contar = (arr, f) => { const o = {}; arr.forEach((x) => { const c = f(x); o[c] = (o[c] || 0) + 1; }); return Object.entries(o).map(([nome, v]) => ({ nome, v })).sort((a, b) => b.v - a.v); };
     const porGrupo = contar(ativosAgora, (p) => p.grupo);
     const porAcao = contar(ativosAgora, (p) => p.acao);
