@@ -94,3 +94,23 @@
 .mc-cl{position:relative}
 .mc-lapis{background:none;border:none;cursor:pointer;font-size:14px;opacity:.35;align-self:flex-start;padding:4px;transition:opacity .15s}
 .mc-cl:hover .mc-lapis,.mc-lapis:focus{opacity:1}
+/* Editar + Adicionar novo em cada aba; agendas */
+.mc-barra{gap:8px;align-items:center}
+.mc-btn2{background:#fff;color:#0D1F2D;border:1px solid #D1D5DB;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;padding:8px 16px;cursor:pointer}
+.mc-btn2:hover{border-color:#B87333;color:#B87333}
+.mc-card,.mc-etapa-c,.mc-tx{position:relative}
+.mc-card .mc-lapis,.mc-etapa-c .mc-lapis,.mc-tx .mc-lapis{position:absolute;top:8px;right:8px}
+.mc-card:hover .mc-lapis,.mc-etapa-c:hover .mc-lapis,.mc-tx:hover .mc-lapis{opacity:1}
+.mc-card-t{padding-right:26px}
+.mc-tx{padding:2px 28px 2px 0;border-bottom:1px dashed #F0E6DA;margin-bottom:6px}
+.mc-ag{border:1px solid #E5E7EB;border-radius:12px;padding:12px 15px;margin-bottom:12px;background:#fff}
+.mc-ag-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mc-ag-h .mc-lapis{opacity:.5}
+.mc-cod-g{background:#0D1F2D;font-size:12.5px;padding:3px 10px}
+.mc-pt{width:100%;border-collapse:collapse;font-size:12.5px}
+.mc-pt th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:#6B7280;font-weight:600;padding:4px 8px;border-bottom:1px solid #E5E7EB}
+.mc-pt td{padding:6px 8px;border-bottom:1px solid #F3F4F6}
+.mc-sn{border-radius:20px;font-size:11px;font-weight:600;padding:1px 10px}
+.mc-sn.sim{background:#DCFCE7;color:#166534}.mc-sn.nao{background:#F3F4F6;color:#6B7280}
+.mc-perow{display:grid;grid-template-columns:80px 1fr 170px 32px;gap:8px;margin-top:6px}
+@media(max-width:760px){.mc-perow{grid-template-columns:1fr 1fr}}
