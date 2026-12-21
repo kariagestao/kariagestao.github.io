@@ -58,7 +58,7 @@ function criar(M) {
     proc: M.processos.some((p) => p.aju), cad: M.processos.some((p) => p.entrada), enc: M.processos.some((p) => p.enc),
     pubTrat: M.publicacoes.some((p) => p.tratada), pubRec: M.publicacoes.some((p) => p.data), lag: M.publicacoes.some((p) => p.data && p.tratada),
     abertas: M.tarefas.some((t) => t.fatal), conc: M.tarefas.some((t) => t.conc), por: M.tarefas.some((t) => t.por),
-    cap: capTotal > 0, socio: !!socio,
+    cap: capTotal > 0, socio: !!socio, ops: (M.operacoes || []).length > 0,
   }, M.disponivel || {});
 
   function painel(mes, grupo) {
@@ -98,6 +98,18 @@ function criar(M) {
 
     const k = (fn) => { const serie = m12.map(fn); return { v: serie[11], prev: serie[10], serie, delta: varPct(serie[11], serie[10]) }; };
     const cadEm = (m) => todosProc.filter((p) => p.entrada && D.mes(p.entrada) === m).length;   // cadastros = data de entrada da ficha (principais e incidentes)
+    // volume de operações: eventos da Controladoria (monitoramentos, vínculos de publicação), prazos lançados (= publicações tratadas),
+    // faturamentos solicitados (agenda Financeiro) e tarefas descartadas ou sem prazo. Não filtra por grupo (o CPJ não traz grupo nesses eventos).
+    const descartou = (s) => s === 'Descartada' || s === 'Sem prazo';
+    const OPS = M.operacoes || [];
+    const opsDe = (f) => OPS.filter(f);
+    const monitor = opsDe((o) => !descartou(o.situacao) && (o.sigla === 'MON' || /^monitoramento processual \\ monitoramento/i.test(o.tipo || '')));
+    const vinculos = opsDe((o) => !descartou(o.situacao) && (o.sigla === 'VPAP' || /vincular publica/i.test(o.tipo || '')));
+    const fatur = M.tarefas.filter((t) => /financeiro/i.test(t.agenda || ''));
+    const descart = OPS.filter((o) => descartou(o.situacao)).map((o) => o.data).concat(M.tarefas.filter((t) => descartou(t.situacao)).map((t) => t.conc || t.fatal));
+    const noMes = (arr, g) => (m) => arr.filter((x) => { const d = g(x); return d && D.mes(d) === m; }).length;
+    const op = (arr, g) => k(noMes(arr, g));
+    const operacoes = { monitoramentos: op(monitor, (o) => o.data), vinculos: op(vinculos, (o) => o.data), faturamentos: op(fatur.map((t) => t.criada || t.fatal).concat(opsDe((o) => /financeiro/i.test(o.agenda || '')).map((o) => o.data)), (d) => d), descartadas: op(descart, (d) => d), prazos: k(tratEm) };
     const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm), cadastros = k(cadEm);
     const recebidas = k(recEm), tratadas = k(tratEm), lag = k(lagEm), concluidas = k((m) => concEm(m).length);
 
@@ -223,7 +235,7 @@ function criar(M) {
 
     return (cache[chave] = {
       mes, rotulo: mesLongo(mes), meses12: m12, meses24: m24, mesesRot12: m12.map(mesCurto), mesesRot24: m24.map(mesCurto),
-      essencial: { ativos, novos, encerrados, cadastros, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
+      essencial: { ativos, novos, encerrados, cadastros, operacoes, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
       evolucao: { aVencer: { d7: aVencer(7).length, d15: aVencer(15).length, d30: aVencer(30).length }, vencidos: vencidos.length, vencidosSerie, cumprimento,
         tiposAbertos, porResp, proximos, calendario: { mes: prox, dias: diasCal },
         ajuizamento: { serie: nov24, mm3, sazonal, previsao, yoy, g }, metas },

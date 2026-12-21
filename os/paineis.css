@@ -201,3 +201,6 @@
 .pn-lista-tipos li span{flex:1}
 .pn-lista-tipos em{font-style:normal;font-size:11px;color:#8a8a8a}
 .pn-tb td.pn-n,.pn-tb th:not(:first-child){text-align:right}
+.pn-grade5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:10px}
+.pn-grade5 .pn-cx{grid-column:auto}
+@media(max-width:900px){.pn-grade5{grid-template-columns:repeat(2,minmax(0,1fr))}}

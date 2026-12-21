@@ -78,9 +78,9 @@ function delta(d, bom, pp, ref) {
   return `<span class="pn-delta ${t}">${seta} ${nf(Math.abs(d), 1)}${pp ? ' p.p.' : '%'} <i>vs ${esc(ref)}</i></span>`;
 }
 let DISP = {};
-const REPORT = { cad: 'data de entrada (cadastro) das fichas', proc: 'base de processos com a data de ajuizamento', enc: 'data de encerramento dos processos', pubTrat: 'publicações tratadas', pubRec: 'data de recebimento das publicações', lag: 'datas de recebimento e de tratativa das publicações', abertas: 'agenda de prazos em aberto', conc: 'data de conclusão das tarefas', por: 'quem concluiu cada tarefa', cap: 'capacidade mensal de cada pessoa da equipe', socio: 'identificação do sócio na equipe' };
+const REPORT = { ops: 'agenda da Controladoria (monitoramentos, vínculos, descartes) e agenda Financeiro', cad: 'data de entrada (cadastro) das fichas', proc: 'base de processos com a data de ajuizamento', enc: 'data de encerramento dos processos', pubTrat: 'publicações tratadas', pubRec: 'data de recebimento das publicações', lag: 'datas de recebimento e de tratativa das publicações', abertas: 'agenda de prazos em aberto', conc: 'data de conclusão das tarefas', por: 'quem concluiu cada tarefa', cap: 'capacidade mensal de cada pessoa da equipe', socio: 'identificação do sócio na equipe' };
 const REQ = { 'g-cad': ['cad'], 'g-novos': ['proc'], 'g-grupo': ['proc'], 'g-acao': ['proc'], 'g-trib': ['proc'], 'g-es': ['proc', 'enc'], 'g-pub': ['pubRec', 'pubTrat'], 'g-lag': ['lag'], 'g-prod': ['conc', 'por'], 'g-part': ['por'], 'g-cump': ['conc'], 'g-tipo': ['abertas'], 'g-resp': ['abertas'], 'g-venc': ['conc', 'abertas'], 'g-curva': ['proc'], 'g-saz': ['proc'], 'g-dep': ['por', 'socio'], 'g-ocp': ['por', 'cap'], 'g-ocs': ['por', 'cap'] };
-const REQK = { ativos: ['proc'], novos: ['proc'], trat: ['pubTrat'], conc: ['conc'], cump: ['conc'], v7: ['abertas'], v15: ['abertas'], v30: ['abertas'], dep: ['por', 'socio'], ocup: ['por', 'cap'], n: ['proc'], mm: ['proc'], yoy: ['proc'], prev: ['proc'] };
+const REQK = { 'o-mon': ['ops'], 'o-prz': ['pubTrat'], 'o-vin': ['ops'], 'o-fat': ['ops'], 'o-des': ['ops'], ativos: ['proc'], novos: ['proc'], trat: ['pubTrat'], conc: ['conc'], cump: ['conc'], v7: ['abertas'], v15: ['abertas'], v30: ['abertas'], dep: ['por', 'socio'], ocup: ['por', 'cap'], n: ['proc'], mm: ['proc'], yoy: ['proc'], prev: ['proc'] };
 const falta = (rq) => (rq || []).filter((k) => DISP[k] === false);
 function aguarda(titulo, rq, cls, kpi) {
   const f = falta(rq).map((k) => REPORT[k]);
@@ -192,9 +192,16 @@ function montar(host, opts) {
       <section class="pn-card pn-c5"><h3>Incidentes ativos por tipo</h3><div class="pn-leg">Os de maior volume.</div><ul class="pn-lista-tipos">${tipos}</ul></section></div>`;
   }
 
+  function blocoOperacoes(e) {
+    const o = e.operacoes; if (!o) return '';
+    const t = (id, r, x, cor) => K(id, r, x.v, { delta: x.delta, bom: 'up', serie: x.serie, cor, cls: 'pn-cx' });
+    return `<section class="pn-card pn-c12"><h3>Volume de operações</h3><div class="pn-leg">Cada evento é uma ação executada pela Controladoria, do monitoramento ao prazo lançado. Valores do mês e evolução dos últimos 12 meses.</div>
+      <div class="pn-grade5">${t('o-mon', 'Monitoramentos', o.monitoramentos, COR.azul)}${t('o-prz', 'Prazos lançados', o.prazos, COR.cobre)}${t('o-vin', 'Publicações vinculadas', o.vinculos, COR.aqua)}${t('o-fat', 'Faturamentos solicitados', o.faturamentos, COR.violeta)}${t('o-des', 'Descartadas / sem prazo', o.descartadas, COR.cinza)}</div></section>`;
+  }
+
   function pVolume() {
     const p = P(), e = p.essencial, todos = calc.painel(S.mes, null).essencial;
-    return { html: blocoCarteira(e.carteira) + `<div class="pn-grade">
+    return { html: blocoCarteira(e.carteira) + `<div class="pn-grade">${blocoOperacoes(e)}</div><div class="pn-grade">
       ${card('g-grupo', 'Carteira por grupo de trabalho', 'Processos ativos. Clique em um grupo para filtrar todo o painel.', 'pn-c4')}
       ${card('g-acao', 'Carteira por tipo de ação', 'Processos ativos', 'pn-c4')}
       ${card('g-trib', 'Carteira por tribunal', 'Processos ativos', 'pn-c4')}</div>

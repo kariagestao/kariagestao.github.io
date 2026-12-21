@@ -110,16 +110,19 @@ function situacaoDe(r, conc) {
   return conc ? 'Concluído' : (texto(r.sit) || 'Pendente');
 }
 function deRegistros(registros, esperado) {
-  const linhas = [], pubs = [], vistos = new Set(), vistosP = new Set(); let cancel = 0, semData = 0, karia = 0;
+  const linhas = [], pubs = [], ops = [], vistos = new Set(), vistosP = new Set(), vistosO = new Set(); let cancel = 0, semData = 0;
   const unico = (set, id) => { let k = 2, x = id; while (set.has(x)) x = id + '#' + k++; set.add(x); return x; };
   registros.forEach((r) => {
     const esq = (r.desc.split('\\')[0] || r.eventoNome || '').trim(), dir = (r.desc.split('\\')[1] || '').trim();
     const numero = r.processo && !r.processo.startsWith('PJ ') ? r.processo : (r.pj ? 'PJ ' + r.pj : null);
-    if (ehKaria(r.agenda)) {   // tarefas da KARIA: o "Lançar prazo" de uma publicação é a publicação tratada; o resto (monitoramentos) não entra
-      if (esq === 'Publicação' && /lan[cç]ar prazo/i.test(dir)) {
-        if (/cancel/i.test(r.estado || '')) { cancel++; return; }
-        pubs.push({ id: unico(vistosP, r.tramId + '|pub'), numero, grupo: r.grupo || null, data: data(r.criada), tratada: data(r.conc), resp: texto(r.por) || null });
-      } else karia++;
+    if (ehKaria(r.agenda)) {   // tarefas da KARIA: o "Lançar prazo" de uma publicação é a publicação tratada; o resto (monitoramentos, vínculos…) vira volume de operações
+      if (/cancel/i.test(r.estado || '')) { cancel++; return; }
+      const sitK = situacaoDe(r, data(r.conc)), lancar = esq === 'Publicação' && /lan[cç]ar prazo/i.test(dir);
+      if (lancar) pubs.push({ id: unico(vistosP, r.tramId + '|pub'), numero, grupo: r.grupo || null, data: data(r.criada), tratada: data(r.conc), resp: texto(r.por) || null });
+      if (!lancar || sitK === 'Descartada' || sitK === 'Sem prazo') {   // prazos lançados já são as publicações; só descartes dessa tarefa entram também como operação
+        ops.push({ id: unico(vistosO, r.tramId + '|op'), tipo: (esq + (dir ? ' \\ ' + dir : '')).slice(0, 90), sigla: texto(r.sigla) || null, agenda: texto(r.agenda) || null, numero,
+          criada: data(r.criada), conc: data(r.conc), data: data(r.conc) || data(r.criada), por: texto(r.por) || null, situacao: sitK });
+      }
       return;
     }
     const sit = situacaoDe(r, data(r.conc));
@@ -131,10 +134,10 @@ function deRegistros(registros, esperado) {
   const T = CPJ.tarefas, campos = ['id', 'numero', 'grupo', 'tipo', 'criada', 'fatal', 'conc', 'resp', 'por', 'situacao', 'agenda', 'natureza'];
   const mapa = {}; campos.forEach((c, i) => { mapa[c] = i; });
   const ag = {}; linhas.forEach((l) => { ag[l.agenda] = (ag[l.agenda] || 0) + 1; });
-  return { tipo: 'tarefas', T, cab: campos, mapa, faltam: [], linhas, pubs, descartadas: [], total: registros.length, fonte: 'PDF',
+  return { tipo: 'tarefas', T, cab: campos, mapa, faltam: [], linhas, pubs, ops, descartadas: [], total: registros.length, fonte: 'PDF',
     extra: [Object.keys(ag).length ? 'Agendas neste arquivo: ' + Object.entries(ag).map(([k, v]) => k + ' (' + v + ')').join('; ') + '.' : '',
       pubs.length ? pubs.length + ' publicação(ões) tratada(s) lidas das tarefas "Lançar prazo" da Controladoria.' : '',
-      karia ? karia + ' tarefa(s) da Controladoria (monitoramentos e vínculos) não entram no painel do cliente.' : '',
+      ops.length ? ops.length + ' operação(ões) da Controladoria (monitoramentos, vínculos de publicação etc.) guardadas para o volume de operações.' : '',
       cancel ? cancel + ' cancelada(s) ficaram de fora.' : '', semData ? semData + ' sem data foram ignoradas.' : '',
       esperado != null && esperado !== registros.length ? 'Atenção: o PDF diz ' + esperado + ' registros e li ' + registros.length + '.' : ''].filter(Boolean) };
 }
@@ -166,6 +169,14 @@ async function gravar(SB, cliente, res, opc) {
       if (error) throw new Error(error.message);
     }
     ok += ps.length;
+  }
+  if (res.ops && res.ops.length) {
+    const os = res.ops.map((l) => Object.assign({ cliente, atualizado_em: agora }, l));
+    for (let i = 0; i < os.length; i += 400) {
+      const { error } = await SB.from('painel_operacoes').upsert(os.slice(i, i + 400), { onConflict: 'cliente,id' });
+      if (error) throw new Error(error.message);
+    }
+    ok += os.length;
   }
   let removidas = 0;
   if (res.tipo === 'tarefas' && opc.agendaCompleta) {
@@ -215,7 +226,7 @@ function abrir(SB, cliente, aoFinalizar) {
   fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(); });
   const saida = fundo.querySelector('#pn-imp-res');
   let itens = [], ocupado = false;
-  const qtd = (r) => r.linhas.length + (r.pubs ? r.pubs.length : 0);
+  const qtd = (r) => r.linhas.length + (r.pubs ? r.pubs.length : 0) + (r.ops ? r.ops.length : 0);
 
   const desenhar = () => {
     const validos = itens.filter((i) => i.res && !i.res.faltam.length && qtd(i.res));
@@ -224,7 +235,7 @@ function abrir(SB, cliente, aoFinalizar) {
       if (i.erro) return `<div class="pn-imp-item"><b>${esc(i.nome)}</b><p class="pn-imp-av" style="border-color:#a33">Não consegui ler: ${esc(i.erro)}</p></div>`;
       if (!i.res) return `<div class="pn-imp-item"><b>${esc(i.nome)}</b><p class="pn-leg">${esc(i.status || 'Aguardando…')}</p></div>`;
       const r = i.res, av = resumo(r);
-      return `<div class="pn-imp-item"><b>${esc(i.nome)}</b> · ${r.T.rotulo} · ${r.linhas.length}${r.pubs && r.pubs.length ? ' tarefas + ' + r.pubs.length + ' publicações' : ' linhas'} de ${r.total}
+      return `<div class="pn-imp-item"><b>${esc(i.nome)}</b> · ${r.T.rotulo} · ${r.linhas.length}${r.pubs && r.pubs.length ? ' tarefas + ' + r.pubs.length + ' publicações' + (r.ops && r.ops.length ? ' + ' + r.ops.length + ' operações' : '') : ' linhas'} de ${r.total}
         ${i.gravado ? '<span class="pn-pill bom">✓ gravado</span>' : ''}${i.falha ? `<span class="pn-pill critico">${esc(i.falha)}</span>` : ''}
         ${av.map((a) => `<p class="pn-imp-av">⚠ ${esc(a)}</p>`).join('')}</div>`;
     };

@@ -23,10 +23,10 @@ async function clientes(SB) {
 }
 
 async function carregar(SB, cliente) {
-  const [cli, equipe, proc, pub, tar, metas, rec] = await Promise.all([
+  const [cli, equipe, proc, pub, tar, metas, rec, ops] = await Promise.all([
     SB.from('painel_clientes').select('*').eq('id', cliente).single().then((r) => { if (r.error) throw new Error(r.error.message); return r.data; }),
     tudo(SB, 'painel_equipe', cliente), tudo(SB, 'painel_processos', cliente), tudo(SB, 'painel_publicacoes', cliente),
-    tudo(SB, 'painel_tarefas', cliente), tudo(SB, 'painel_metas', cliente), tudo(SB, 'painel_recomendacoes', cliente),
+    tudo(SB, 'painel_tarefas', cliente), tudo(SB, 'painel_metas', cliente), tudo(SB, 'painel_recomendacoes', cliente), tudo(SB, 'painel_operacoes', cliente),
   ]);
   const hoje = hojeISO();
   // Pessoas: vale a equipe cadastrada; sem ela, deduz dos relatórios ("Marcelo" e "MARCELO VOLLES" viram uma só pessoa).
@@ -71,6 +71,7 @@ async function carregar(SB, cliente) {
     equipe: pessoas,
     grupos,
     processos: proc.map((p) => ({ id: p.id, numero: p.numero, grupo: p.grupo || OUTROS, acao: p.acao || 'Não informada', tribunal: p.tribunal || 'Outros', aju: p.aju, enc: p.enc, encerrado: p.situacao === 'encerrado', incidente: !!p.incidente, familia: p.familia, semNumero: !p.numero, entrada: p.entrada })),
+    operacoes: ops.map((o) => ({ tipo: o.tipo, sigla: o.sigla, agenda: o.agenda, data: o.data, situacao: o.situacao })),
     publicacoes: pub.map((p) => ({ id: p.id, data: p.data, tratada: p.tratada, numero: p.numero, grupo: p.grupo || OUTROS, resp: idDe(p.resp) })),
     tarefas: tar.map((t) => ({ id: t.id, proc: t.numero, numero: t.numero, grupo: grupoDe(t.grupo), tipo: t.tipo || 'Outros', criada: t.criada, fatal: t.fatal, conc: t.conc, resp: idDe(t.resp), por: idDe(t.por), agenda: t.agenda, falhou: t.situacao === 'Não cumprimento', legal: ehPrazo(t) })),
     metas: metas.map((m) => ({ id: m.id, nome: m.nome, alvo: +m.alvo, sentido: m.sentido, un: m.un })),

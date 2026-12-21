@@ -109,10 +109,21 @@ function gerar(op) {
     }
   }
 
+  // volume de operações da controladoria (fictício): cresce junto com a carteira
+  const operacoes = [];
+  D.meses(ref, 36).forEach((m, i) => {
+    const f = 0.55 + i * 0.013, n = (b) => Math.round(b * f * (0.85 + R() * 0.3));
+    const dia = () => m + '-' + String(1 + Math.floor(R() * 27)).padStart(2, '0');
+    for (let j = n(150); j > 0; j--) operacoes.push({ tipo: 'Monitoramento Processual \\ Monitoramento Processual', sigla: 'MON', data: dia(), situacao: 'Concluído' });
+    for (let j = n(55); j > 0; j--) operacoes.push({ tipo: 'Publicação \\ Vincular publicação à pasta', sigla: 'VPAP', data: dia(), situacao: 'Concluído' });
+    for (let j = n(26); j > 0; j--) operacoes.push({ tipo: 'Solicitação de faturamento', agenda: 'Agenda Financeiro', data: dia(), situacao: 'Concluído' });
+    for (let j = n(70); j > 0; j--) operacoes.push({ tipo: 'Publicação \\ Lançar prazo', data: dia(), situacao: R() < 0.85 ? 'Sem prazo' : 'Descartada' });
+  });
+
   return {
     vitrine: true,
     cliente: { nome: 'Almeida & Prado Advogados', sistema: 'CPJ' },
-    referencia: ref, inicioDados: ini, equipe: EQUIPE, grupos: GRUPOS.map((g) => g.n), processos, publicacoes, tarefas,
+    referencia: ref, inicioDados: ini, equipe: EQUIPE, grupos: GRUPOS.map((g) => g.n), processos, publicacoes, tarefas, operacoes,
     metas: [
       { id: 'cumprimento', nome: 'Prazos cumpridos dentro do prazo', alvo: 98, sentido: 'min', un: '%' },
       { id: 'lag', nome: 'Tempo médio de tratativa das publicações', alvo: 1.5, sentido: 'max', un: ' dia(s)' },
