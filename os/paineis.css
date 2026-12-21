@@ -194,3 +194,5 @@
 .pn-imp-acoes .pn-btn:disabled{opacity:.4;cursor:not-allowed}
 .pn-modal code{background:#f3efe9;padding:1px 5px;border-radius:4px;font-size:11.5px}
 .pn-seletor [hidden]{display:none!important}
+.pn-imp-item{border-bottom:1px solid #eee;padding:10px 0;font-size:13px}
+.pn-imp-item .pn-pill{margin-left:8px}

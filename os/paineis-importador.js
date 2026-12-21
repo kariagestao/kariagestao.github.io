@@ -176,54 +176,97 @@ async function gravar(SB, cliente, res, opc) {
 }
 
 /* ---- janela ---- */
+function lerPlanilha(f, forcar) {
+  return new Promise((ok, falha) => {
+    const rd = new FileReader();
+    rd.onerror = () => falha(new Error('não consegui abrir o arquivo'));
+    const csv = /\.csv$/i.test(f.name);
+    rd.onload = (ev) => {
+      try {
+        let wb;
+        if (csv) {   // CSV: tenta UTF-8; se vier com caracteres quebrados, é Windows-1252 (padrão do CPJ/Excel em português)
+          let txt = new TextDecoder('utf-8').decode(ev.target.result);
+          if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(ev.target.result);
+          const sep = (txt.split('\n')[0].match(/;/g) || []).length > (txt.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+          wb = XLSX.read(txt, { type: 'string', raw: true, FS: sep });
+        } else wb = XLSX.read(ev.target.result, { type: 'array', raw: true });
+        ok(ler(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }), forcar));
+      } catch (err) { falha(err); }
+    };
+    rd.readAsArrayBuffer(f);
+  });
+}
+
 function abrir(SB, cliente, aoFinalizar) {
   const fundo = document.createElement('div');
   fundo.className = 'pn-modal';
-  fundo.innerHTML = `<div class="pn-modal-c"><button class="pn-x" title="Fechar">✕</button><h2>Importar relatório do CPJ</h2>
-    <p class="pn-leg">Solte o Excel, CSV ou PDF que o CPJ gerou (o PDF “Agenda da Pessoa” com tarefas concluídas traz quem concluiu). Nada é gravado antes do seu “Confirmar”.</p>
-    <div class="pn-imp-linha"><label>Tipo de relatório <select id="pn-imp-tipo"><option value="">Reconhecer sozinho</option>${Object.entries(CPJ).map(([k, t]) => `<option value="${k}">${t.rotulo}</option>`).join('')}</select></label>
-      <input type="file" id="pn-imp-arq" accept=".xlsx,.xls,.csv,.pdf"></div><div id="pn-imp-res"></div></div>`;
+  fundo.innerHTML = `<div class="pn-modal-c"><button class="pn-x" title="Fechar">✕</button><h2>Importar relatórios do CPJ</h2>
+    <p class="pn-leg">Selecione de uma vez todos os arquivos (Excel, CSV ou PDF do CPJ). O PDF de agenda com tarefas concluídas traz quem concluiu e quando. Nada é gravado antes do seu “Confirmar”.</p>
+    <div class="pn-imp-linha"><label>Tipo de relatório (só para Excel/CSV) <select id="pn-imp-tipo"><option value="">Reconhecer sozinho</option>${Object.entries(CPJ).map(([k, t]) => `<option value="${k}">${t.rotulo}</option>`).join('')}</select></label>
+      <input type="file" id="pn-imp-arq" accept=".xlsx,.xls,.csv,.pdf" multiple></div><div id="pn-imp-res"></div></div>`;
   document.body.appendChild(fundo);
   const fechar = () => fundo.remove();
   fundo.querySelector('.pn-x').onclick = fechar;
   fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(); });
-  let ultimo = null, nome = '', matriz = null, pdfRes = null;
   const saida = fundo.querySelector('#pn-imp-res');
-  const mostrar = () => {
-    const forcar = fundo.querySelector('#pn-imp-tipo').value || null;
-    const res = ultimo = pdfRes || ler(matriz, forcar);
-    const av = resumo(res), pode = !res.faltam.length && (res.linhas.length || (res.pubs && res.pubs.length));
-    const amostra = res.linhas.slice(0, 5);
-    const cols = Object.keys(res.T.col).filter((c) => res.mapa[c] != null);
-    saida.innerHTML = `<p><b>${res.T.rotulo}</b> · ${res.linhas.length}${res.pubs && res.pubs.length ? ' tarefas + ' + res.pubs.length + ' publicações' : ''} de ${res.total} linhas válidas</p>
-      <p class="pn-leg">Colunas reconhecidas: ${cols.map((c) => `<code>${esc(c)}</code> ← ${esc(res.cab[res.mapa[c]])}`).join(' · ') || 'nenhuma'}</p>
-      ${av.map((a) => `<p class="pn-imp-av">⚠ ${esc(a)}</p>`).join('')}
-      ${amostra.length ? `<div class="pn-scroll"><table class="pn-tb"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${amostra.map((l) => `<tr>${cols.map((c) => `<td>${esc(l[c] == null ? '' : l[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
-      ${res.tipo === 'tarefas' ? '<label class="pn-imp-ck"><input type="checkbox" id="pn-imp-ag"> Este arquivo é a agenda completa em aberto (as tarefas em aberto que não vierem nele saem do painel)</label>' : ''}
-      <div class="pn-imp-acoes"><button class="pn-btn" id="pn-imp-ok" ${pode ? '' : 'disabled'}>Confirmar e gravar ${res.linhas.length + (res.pubs ? res.pubs.length : 0)} linhas</button></div><div id="pn-imp-msg"></div>`;
+  let itens = [], ocupado = false;
+  const qtd = (r) => r.linhas.length + (r.pubs ? r.pubs.length : 0);
+
+  const desenhar = () => {
+    const validos = itens.filter((i) => i.res && !i.res.faltam.length && qtd(i.res));
+    const unico = itens.length === 1 && itens[0].res ? itens[0].res : null;
+    const bloco = (i) => {
+      if (i.erro) return `<div class="pn-imp-item"><b>${esc(i.nome)}</b><p class="pn-imp-av" style="border-color:#a33">Não consegui ler: ${esc(i.erro)}</p></div>`;
+      if (!i.res) return `<div class="pn-imp-item"><b>${esc(i.nome)}</b><p class="pn-leg">${esc(i.status || 'Aguardando…')}</p></div>`;
+      const r = i.res, av = resumo(r);
+      return `<div class="pn-imp-item"><b>${esc(i.nome)}</b> · ${r.T.rotulo} · ${r.linhas.length}${r.pubs && r.pubs.length ? ' tarefas + ' + r.pubs.length + ' publicações' : ' linhas'} de ${r.total}
+        ${i.gravado ? '<span class="pn-pill bom">✓ gravado</span>' : ''}${i.falha ? `<span class="pn-pill critico">${esc(i.falha)}</span>` : ''}
+        ${av.map((a) => `<p class="pn-imp-av">⚠ ${esc(a)}</p>`).join('')}</div>`;
+    };
+    let amostra = '';
+    if (unico && unico.linhas.length) {
+      const cols = Object.keys(unico.T.col).filter((c) => unico.mapa[c] != null);
+      amostra = `<div class="pn-scroll"><table class="pn-tb"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${unico.linhas.slice(0, 5).map((l) => `<tr>${cols.map((c) => `<td>${esc(l[c] == null ? '' : l[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    const agOpcao = unico && unico.tipo === 'tarefas' && unico.fonte !== 'PDF' ? '<label class="pn-imp-ck"><input type="checkbox" id="pn-imp-ag"> Este arquivo é a agenda completa em aberto (as tarefas em aberto que não vierem nele saem do painel)</label>' : '';
+    const total = validos.reduce((n, i) => n + qtd(i.res), 0);
+    saida.innerHTML = itens.map(bloco).join('') + amostra + agOpcao +
+      `<div class="pn-imp-acoes"><button class="pn-btn" id="pn-imp-ok" ${validos.length && !ocupado ? '' : 'disabled'}>Confirmar e gravar ${validos.length} arquivo(s) · ${total} linhas</button></div><div id="pn-imp-msg"></div>`;
     const ok = saida.querySelector('#pn-imp-ok');
-    if (ok) ok.onclick = async () => {
-      const msg = saida.querySelector('#pn-imp-msg'), ag = !!(saida.querySelector('#pn-imp-ag') || {}).checked;
-      if (ag && !confirm('As tarefas em aberto que não estiverem neste arquivo serão removidas do painel. Continuar?')) return;
-      ok.disabled = true; msg.textContent = 'Gravando…';
-      try { const r = await gravar(SB, cliente, res, { agendaCompleta: ag, arquivo: nome }); msg.innerHTML = `✓ ${r.ok} linhas gravadas${r.removidas ? ' · ' + r.removidas + ' tarefas fora da agenda removidas' : ''}.`; if (aoFinalizar) aoFinalizar(); }
-      catch (e) { msg.innerHTML = '<span style="color:#a33">Não gravou: ' + esc(e.message) + '</span>'; ok.disabled = false; }
-    };
+    if (ok) ok.onclick = gravarTodos;
   };
-  fundo.querySelector('#pn-imp-tipo').onchange = () => { if (matriz && !pdfRes) mostrar(); };
-  fundo.querySelector('#pn-imp-arq').onchange = (e) => {
-    const f = e.target.files[0]; if (!f) return; nome = f.name; saida.textContent = 'Lendo o arquivo…'; pdfRes = null;
-    if (/\.pdf$/i.test(f.name)) { lerPdf(f, (n, t) => { saida.textContent = 'Lendo o PDF: página ' + n + ' de ' + t + '…'; }).then((r) => { pdfRes = r; matriz = [[]]; mostrar(); }).catch((err) => { saida.innerHTML = '<span style="color:#a33">Não consegui ler o PDF: ' + esc(err.message) + '</span>'; }); return; }
-    const rd = new FileReader();
-    rd.onload = (ev) => {
+
+  async function gravarTodos() {
+    const ag = !!(saida.querySelector('#pn-imp-ag') || {}).checked;
+    if (ag && !confirm('As tarefas em aberto que não estiverem neste arquivo serão removidas do painel. Continuar?')) return;
+    ocupado = true; desenhar();
+    const msg = saida.querySelector('#pn-imp-msg');
+    let n = 0, falhas = 0;
+    for (const i of itens.filter((x) => x.res && !x.res.faltam.length && qtd(x.res) && !x.gravado)) {
+      msg.textContent = 'Gravando ' + i.nome + '…';
+      try { await gravar(SB, cliente, i.res, { agendaCompleta: ag, arquivo: i.nome }); i.gravado = true; n++; }
+      catch (e) { i.falha = 'não gravou: ' + e.message; falhas++; }
+    }
+    ocupado = false; desenhar();
+    saida.querySelector('#pn-imp-msg').innerHTML = `✓ ${n} arquivo(s) gravado(s)${falhas ? ' · <span style="color:#a33">' + falhas + ' com erro (tente de novo)</span>' : ''}.`;
+    if (n && aoFinalizar) aoFinalizar();
+  }
+
+  async function lerTodos(arquivos) {
+    const forcar = fundo.querySelector('#pn-imp-tipo').value || null;
+    itens = arquivos.map((f) => ({ nome: f.name, arq: f, res: null, status: 'Na fila…' }));
+    ocupado = true; desenhar();
+    for (const i of itens) {
       try {
-        const wb = XLSX.read(ev.target.result, { type: 'array', raw: true });
-        matriz = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
-        mostrar();
-      } catch (err) { saida.innerHTML = '<span style="color:#a33">Não consegui ler o arquivo: ' + esc(err.message) + '</span>'; }
-    };
-    rd.readAsArrayBuffer(f);
-  };
+        i.status = 'Lendo…'; desenhar();
+        i.res = /\.pdf$/i.test(i.nome) ? await lerPdf(i.arq, (n, t) => { i.status = 'Lendo o PDF: página ' + n + ' de ' + t + '…'; const el = saida.querySelectorAll('.pn-imp-item .pn-leg'); const k = itens.indexOf(i); if (el[k]) el[k].textContent = i.status; }) : await lerPlanilha(i.arq, forcar);
+      } catch (e) { i.erro = e.message; }
+      i.arq = null;   // libera a memória do arquivo
+      desenhar();
+    }
+    ocupado = false; desenhar();
+  }
+  fundo.querySelector('#pn-imp-arq').onchange = (e) => { const fs = [...e.target.files]; if (fs.length) lerTodos(fs); };
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
