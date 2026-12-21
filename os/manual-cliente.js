@@ -242,8 +242,7 @@ function render(){
 }
 function renderNav(){
   $('#mc-nav').innerHTML = sec.map((s, i) =>
-    '<button data-act="sec" data-i="' + i + '" class="' + (i === ativa && !(busca.trim() && !editando) ? 'on' : '') + '"><span class="mc-ic">' + esc(s.icone || '•') + '</span>' + esc(s.titulo) + '</button>').join('') +
-    (editando ? '' : '<button class="mc-add" data-act="sec-add">+ Nova seção</button>');
+    '<button data-act="sec" data-i="' + i + '" class="' + (i === ativa && !(busca.trim() && !editando) ? 'on' : '') + '"><span class="mc-ic">' + esc(s.icone || '•') + '</span>' + esc(s.titulo) + '</button>').join('');
 }
 /* adicionar novo / editar um item só: grava na hora */
 function rapidoHtml(){
@@ -255,7 +254,7 @@ function rapidoHtml(){
     '<span style="flex:1"></span><button class="mc-mini" data-act="rap-cancelar">Cancelar</button><button class="mc-novo" data-act="rap-salvar">Salvar</button></div></div>';
 }
 function renderMain(){
-  $('#mc-main').innerHTML = rapido ? rapidoHtml() : editando ? edicaoHtml() : (busca.trim() ? buscaHtml() : (sec[ativa] ? secaoHtml(sec[ativa], ativa) : '<div class="mc-vazio">Manual vazio. Use “+ Nova seção”.</div>'));
+  $('#mc-main').innerHTML = rapido ? rapidoHtml() : editando ? edicaoHtml() : (busca.trim() ? buscaHtml() : (sec[ativa] ? secaoHtml(sec[ativa], ativa) : '<div class="mc-vazio">Manual vazio.</div>'));
 }
 
 /* ---------- gravação ---------- */
