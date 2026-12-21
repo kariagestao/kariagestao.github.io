@@ -10,7 +10,7 @@ const CLIENTES = { linzmeyer: 'linzmeyer' };   // módulo do OS -> cliente na ta
 const MODOS = { cartoes: 'Cartões', etapas: 'Etapas (passo a passo)', texto: 'Texto', classificacoes: 'Classificações do CPJ (tabela)' };
 
 let slug = null, row = null, sec = [], orig = null;
-let ativa = 0, busca = '', editando = false, aberta = {}, fechados = {};
+let ativa = 0, busca = '', editando = false, aberta = {}, fechados = {}, rapido = null;
 
 const $ = s => document.querySelector(s);
 const esc = s => escH(s);
@@ -37,13 +37,13 @@ window.manualClienteAbrir = async function(){
     $('.mc-modal', o).innerHTML = '<div class="mc-vazio" style="margin:auto">Não consegui abrir o manual deste cliente.<br><button class="mc-mini" data-act="fechar" style="margin-top:12px">Fechar</button></div>';
     return;
   }
-  row = data; sec = row.secoes || []; ativa = 0; busca = ''; editando = false; aberta = {};
+  row = data; sec = row.secoes || []; ativa = 0; busca = ''; editando = false; rapido = null; aberta = {};
   render();
 };
 
 function fechar(){
-  if(editando && !confirm('Sair sem salvar as alterações?')) return;
-  editando = false;
+  if((editando || rapido) && !confirm('Sair sem salvar as alterações?')) return;
+  editando = false; rapido = null;
   $('#mc-overlay')?.classList.remove('open');
 }
 
@@ -95,14 +95,15 @@ function etapaHtml(it, n, k){
     (tem ? '<div class="mc-etapa-x">' + esc(it.texto).replace(/\n/g, '<br>') + '</div>' : '') + '</div></div>';
 }
 /* classificação do CPJ: número, nome e os eventos de prazo que ela lança */
-function classifHtml(it){
+function classifHtml(it, si, idx){
   const ev = (it.eventos || []).map(e =>
     '<div class="mc-ev"><span class="mc-cod">' + esc(e.codigo || '—') + '</span>' +
     '<span class="mc-evn">' + esc(e.nome) + (e.antiga ? ' <em>(antiga ' + esc(e.antiga) + ')</em>' : '') + '</span>' +
     (e.prazo ? '<span class="mc-tag">' + esc(e.prazo) + '</span>' : '') + '</div>').join('');
   return '<div class="mc-cl"><div class="mc-cl-n">' + esc(it.numero || '·') + '</div><div class="mc-cl-b">' +
     '<div class="mc-card-t">' + esc(it.titulo) + '</div>' + ev +
-    (it.texto ? '<div class="mc-card-x" style="margin-top:6px">' + esc(it.texto).replace(/\n/g, '<br>') + '</div>' : '') + '</div></div>';
+    (it.texto ? '<div class="mc-card-x" style="margin-top:6px">' + esc(it.texto).replace(/\n/g, '<br>') + '</div>' : '') + '</div>' +
+    '<button class="mc-lapis" title="Editar só esta classificação" data-act="rap-edit" data-s="' + si + '" data-i="' + idx + '">✏️</button></div>';
 }
 function classifSecaoHtml(its, si){
   const grupos = [];
@@ -110,14 +111,15 @@ function classifSecaoHtml(its, si){
   return grupos.map(g => {
     const k = si + '-' + g.nome;
     return '<div class="mc-grupo' + (fechados[k] ? '' : ' open') + '"><div class="mc-grupo-h" data-act="grupo" data-k="' + esc(k) + '">' + esc(g.nome) + ' <span>' + g.its.length + '</span></div>' +
-      '<div class="mc-lista">' + g.its.map(classifHtml).join('') + '</div></div>';
+      '<div class="mc-lista">' + g.its.map(it => classifHtml(it, si, its.indexOf(it))).join('') + '</div></div>';
   }).join('');
 }
 function secaoHtml(s, si){
   const its = s.itens || [];
   let h = '<h3><span>' + esc(s.icone || '') + '</span>' + esc(s.titulo) + '</h3>' + alertasHtml(s);
+  if(s.modo === 'classificacoes') return h + '<div class="mc-barra"><button class="mc-novo" data-act="rap-novo">+ Nova classificação</button></div>' +
+    (its.length ? classifSecaoHtml(its, si) : '<div class="mc-vazio">Nenhuma classificação ainda.</div>');
   if(!its.length) return h + '<div class="mc-vazio">Esta seção ainda está vazia. Clique em Editar para preencher.</div>';
-  if(s.modo === 'classificacoes') return h + classifSecaoHtml(its, si);
   if(s.modo === 'etapas') return h + '<div class="mc-etapas">' + its.map((it, i) => etapaHtml(it, i + 1, si + '-' + i)).join('') + '</div>';
   if(s.modo === 'texto') return h + '<div class="mc-texto">' + its.map(it => (it.titulo ? '<h4>' + esc(it.titulo) + '</h4>' : '') + fmt(it.texto)).join('') + '</div>';
   return h + '<div class="mc-grade">' + its.map(cartaoHtml).join('') + '</div>';
@@ -125,7 +127,7 @@ function secaoHtml(s, si){
 function buscaHtml(){
   const q = norm(busca.trim());
   let h = '', total = 0;
-  sec.forEach(s => {
+  sec.forEach((s, si) => {
     const texto = it => [it.numero, it.titulo, it.tag, it.texto, it.grupo].concat((it.eventos || []).map(e => [e.codigo, e.antiga, e.nome, e.prazo].join(' '))).join(' ');
     const achou = (s.itens || []).filter(it => norm(texto(it)).includes(q));
     const al = (s.alertas || []).filter(a => norm(a).includes(q));
@@ -134,7 +136,7 @@ function buscaHtml(){
     const cl = s.modo === 'classificacoes';
     h += '<div class="mc-sec-rot">' + esc(s.icone || '') + ' ' + esc(s.titulo) + '</div>' +
       al.map(a => '<div class="mc-alerta"><b>Atenção</b>' + alertaTxt(a) + '</div>').join('') +
-      '<div class="' + (cl ? 'mc-lista' : 'mc-grade') + '">' + achou.map(cl ? classifHtml : cartaoHtml).join('') + '</div>';
+      '<div class="' + (cl ? 'mc-lista' : 'mc-grade') + '">' + achou.map(it => cl ? classifHtml(it, si, s.itens.indexOf(it)) : cartaoHtml(it)).join('') + '</div>';
   });
   return total ? h : '<div class="mc-vazio">Nada encontrado para “' + esc(busca) + '”.</div>';
 }
@@ -195,25 +197,60 @@ function renderNav(){
     (editando ? '<span class="mc-mv"><span data-act="sec-sobe" data-i="' + i + '">↑</span><span data-act="sec-desce" data-i="' + i + '">↓</span></span>' : '') + '</button>').join('') +
     (editando ? '<button class="mc-add" data-act="sec-add">+ Nova seção</button>' : '');
 }
+/* edição rápida: uma classificação só (nova ou existente), grava na hora */
+function rapidoHtml(){
+  const novo = rapido.idx === null;
+  return '<h3><span>' + esc(sec[rapido.si].icone || '') + '</span>' + (novo ? 'Nova classificação' : 'Editar classificação') + '</h3>' +
+    '<div class="mc-ed">' + classifEdHtml(rapido.item, 0) +
+    '<div class="form-actions" style="display:flex;gap:10px;margin-top:20px;align-items:center">' +
+    (novo ? '' : '<button class="mc-mini del" data-act="rap-excluir">Excluir</button>') +
+    '<span style="flex:1"></span><button class="mc-mini" data-act="rap-cancelar">Cancelar</button><button class="mc-novo" data-act="rap-salvar">Salvar</button></div></div>';
+}
 function renderMain(){
-  $('#mc-main').innerHTML = editando ? edicaoHtml() : (busca.trim() ? buscaHtml() : (sec[ativa] ? secaoHtml(sec[ativa], ativa) : '<div class="mc-vazio">Manual vazio.</div>'));
+  $('#mc-main').innerHTML = rapido ? rapidoHtml() : editando ? edicaoHtml() : (busca.trim() ? buscaHtml() : (sec[ativa] ? secaoHtml(sec[ativa], ativa) : '<div class="mc-vazio">Manual vazio.</div>'));
 }
 
 /* ---------- eventos ---------- */
 function mover(arr, i, d){ const j = i + d; if(j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return j; }
 
-async function salvar(){
-  if(sec.some(s => !String(s.titulo || '').trim())) return showToast('Toda seção precisa de título.', 'err');
+/* grava no banco; trava por updated_at para não sobrescrever edição de outra pessoa */
+async function persistir(novo){
   const { data: u } = await SB.auth.getUser();
   const { data, error } = await SB.from('karia_manuais_cliente')
-    .update({ secoes: sec, revisado_por: u?.user?.id || null })
+    .update({ secoes: novo, revisado_por: u?.user?.id || null })
     .eq('id', row.id).eq('updated_at', row.updated_at).select().maybeSingle();
   if(error || !data){
-    return showToast(error ? 'Erro ao salvar o manual.' : 'Outra pessoa alterou o manual enquanto você editava. Feche e abra de novo.', 'err');
+    showToast(error ? 'Erro ao salvar o manual.' : 'Outra pessoa alterou o manual enquanto você editava. Feche e abra de novo.', 'err');
+    return false;
   }
-  row = data; sec = row.secoes; orig = null; editando = false;
+  row = data; sec = row.secoes;
+  return true;
+}
+async function salvar(){
+  if(sec.some(s => !String(s.titulo || '').trim())) return showToast('Toda seção precisa de título.', 'err');
+  if(!await persistir(sec)) return;
+  orig = null; editando = false;
   showToast('Manual salvo.');
   render();
+}
+async function salvarRapido(){
+  const it = rapido.item;
+  if(!String(it.titulo || '').trim()) return showToast('Dê um nome para a classificação.', 'err');
+  it.eventos = (it.eventos || []).filter(e => [e.codigo, e.antiga, e.nome, e.prazo].some(v => String(v || '').trim()));
+  const novo = clone(sec), its = novo[rapido.si].itens = novo[rapido.si].itens || [];
+  if(rapido.idx === null){
+    // entra no fim do mesmo grupo
+    let pos = -1; its.forEach((x, n) => { if((x.grupo || '').trim() === (it.grupo || '').trim()) pos = n; });
+    its.splice(pos < 0 ? its.length : pos + 1, 0, it);
+  } else its[rapido.idx] = it;
+  if(!await persistir(novo)) return;
+  rapido = null; showToast('Classificação salva.'); render();
+}
+async function excluirRapido(){
+  if(!confirm('Excluir esta classificação? Não dá para desfazer.')) return;
+  const novo = clone(sec); novo[rapido.si].itens.splice(rapido.idx, 1);
+  if(!await persistir(novo)) return;
+  rapido = null; showToast('Classificação excluída.'); render();
 }
 
 function onClick(e){
@@ -223,11 +260,21 @@ function onClick(e){
   const s = sec[ativa];
   if(act === 'ir'){ e.preventDefault(); ativa = i; busca = ''; const b = $('#mc-busca'); if(b) b.value = ''; renderNav(); renderMain(); return $('#mc-main').scrollTo(0, 0); }
   if(act === 'fechar') return fechar();
-  if(act === 'editar'){ orig = clone(sec); editando = true; busca = ''; return render(); }
+  if(act === 'rap-novo'){ rapido = { si: ativa, idx: null, item: { numero: '', titulo: '', grupo: '', eventos: [{ codigo: '', antiga: '', nome: '', prazo: '' }], texto: '' } }; return renderMain(); }
+  if(act === 'rap-edit'){ const si = Number(t.dataset.s); ativa = si; rapido = { si, idx: i, item: clone(sec[si].itens[i]) }; renderNav(); return renderMain(); }
+  if(act === 'rap-cancelar'){ rapido = null; return renderMain(); }
+  if(act === 'rap-salvar') return salvarRapido();
+  if(act === 'rap-excluir') return excluirRapido();
+  if(rapido && (act === 'ev-add' || act === 'ev-del')){
+    if(act === 'ev-add') (rapido.item.eventos = rapido.item.eventos || []).push({ codigo: '', antiga: '', nome: '', prazo: '' });
+    else rapido.item.eventos.splice(Number(t.dataset.e), 1);
+    return renderMain();
+  }
+  if(act === 'editar'){ if(rapido && !confirm('Descartar a classificação em edição?')) return; rapido = null; orig = clone(sec); editando = true; busca = ''; return render(); }
   if(act === 'cancelar'){ if(!confirm('Descartar as alterações?')) return; sec = orig; orig = null; editando = false; ativa = Math.min(ativa, sec.length - 1); if(ativa < 0) ativa = 0; return render(); }
   if(act === 'salvar') return salvar();
   if(act === 'toggle'){ aberta[t.dataset.k] = !aberta[t.dataset.k]; return t.classList.toggle('open'); }
-  if(act === 'sec'){ if(e.target.closest('.mc-mv')) return; ativa = i; if(!editando) busca = ''; const b = $('#mc-busca'); if(b) b.value = busca; renderNav(); return renderMain(); }
+  if(act === 'sec'){ if(e.target.closest('.mc-mv')) return; if(rapido){ if(!confirm('Descartar a classificação em edição?')) return; rapido = null; } ativa = i; if(!editando) busca = ''; const b = $('#mc-busca'); if(b) b.value = busca; renderNav(); return renderMain(); }
   if(act === 'sec-sobe' || act === 'sec-desce'){
     e.stopPropagation();
     const j = mover(sec, i, act === 'sec-sobe' ? -1 : 1);
@@ -248,6 +295,15 @@ function onClick(e){
 function onInput(e){
   const t = e.target;
   if(t.id === 'mc-busca'){ busca = t.value; renderNav(); return renderMain(); }
+  if(rapido && t.dataset.f){
+    const f = t.dataset.f, it = rapido.item;
+    if(f === 'it-numero') it.numero = t.value;
+    else if(f === 'it-titulo') it.titulo = t.value;
+    else if(f === 'it-grupo') it.grupo = t.value;
+    else if(f === 'it-texto') it.texto = t.value;
+    else if(f.startsWith('ev-')) it.eventos[Number(t.dataset.e)][{ 'ev-codigo': 'codigo', 'ev-antiga': 'antiga', 'ev-nome': 'nome', 'ev-prazo': 'prazo' }[f]] = t.value;
+    return;
+  }
   if(!editando || !t.dataset.f) return;
   const s = sec[ativa], f = t.dataset.f, i = Number(t.dataset.i);
   if(f === 'alertas') s.alertas = t.value.split('\n');
