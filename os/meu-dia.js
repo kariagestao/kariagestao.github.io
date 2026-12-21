@@ -149,7 +149,7 @@ async function carregarDia(){
   const pedidos=[
     SB.from('karia_desenvolvimento').select('id,numero,titulo,status,vencimento,updated_at').eq('responsavel_id',eu),
     SB.from('karia_pipeline').select('id,numero,etapa,followup,followups,responsavel_id,user_id,produto,contato:karia_contatos(nome,empresa)').or('followup.not.is.null,followups.not.is.null'),
-    SB.from('karia_tarefas').select('*').eq('user_id',eu).lte('data',hoje).order('created_at'),
+    SB.from('karia_tarefas').select('*').eq('user_id',eu).lte('data',limite).order('created_at'),
     SB.from('karia_marcacoes').select('*').eq('user_id',eu),
     SB.rpc('karia_agenda_periodo',{p_de:ini.toISOString(),p_ate:somaDias(ini,8).toISOString()}),
     md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]}),
@@ -210,12 +210,13 @@ async function carregarDia(){
   });
 
   tar.forEach(t=>{
-    const item={tipo:'tarefa',id:t.id,titulo:t.titulo,rotulo:t.fixa?'Fixa':'Minha',data:t.data,fixa:!!t.fixa};
+    const item={tipo:'tarefa',id:t.id,titulo:t.titulo,rotulo:t.fixa?'Fixa':'Minha',data:t.data,fixa:!!t.fixa,obs:t.observacoes||''};
     const feitaHoje=t.concluida_em && isoDe(new Date(t.concluida_em))===hoje;
     if(feitaHoje) feitas.push(item);
     /* a fixa volta desmarcada a cada dia útil e nunca fica atrasada */
     else if(t.fixa){ if(diaUtil(ini)) abertas.push({...item,data:hoje}); }
-    else if(!t.concluida_em) abertas.push(item);
+    /* tarefa com vencimento futuro só entra na checklist no dia; até lá fica no radar */
+    else if(!t.concluida_em) (t.data>hoje?proximas:abertas).push(item);
   });
 
   /* stories: uma pendência por dia, que some quando tudo está aprovado no Marketing */
@@ -274,11 +275,16 @@ async function novaTarefa(){
   const campo=document.getElementById('md-nova'), titulo=campo.value.trim();
   if(!titulo){ campo.focus(); return; }
   const opcao=document.getElementById('md-nova-fixa'), fixa=opcao.checked;
+  const campoData=document.getElementById('md-nova-data'), hoje=hojeIso();
+  /* fixa repete todo dia útil: a data de vencimento não vale para ela */
+  const data=(!fixa && /^\d{4}-\d{2}-\d{2}$/.test(campoData.value)) ? campoData.value : hoje;
+  const campoObs=document.getElementById('md-nova-obs'), obs=campoObs.value.trim().slice(0,1000);
   campo.value='';
-  const {error}=await SB.from('karia_tarefas').insert({user_id:currentUser.id,titulo:titulo.slice(0,200),data:hojeIso(),fixa});
+  const {error}=await SB.from('karia_tarefas').insert({user_id:currentUser.id,titulo:titulo.slice(0,200),data,fixa,observacoes:obs||null});
   if(error){ campo.value=titulo; showToast('Não foi possível salvar: '+error.message,'err'); return; }
-  opcao.checked=false;
+  opcao.checked=false; campoData.value=''; campoObs.value='';
   if(fixa && !diaUtil(new Date())) showToast('Tarefa fixa salva: aparece no próximo dia útil');
+  else if(data>hoje) showToast('Tarefa salva: aparece na checklist em '+br(data));
   await carregarDia();
 }
 /* ao deixar de ser fixa, a tarefa continua na lista de hoje como comum */
@@ -361,7 +367,8 @@ function linha(item,grupo,i){
     ${atraso?`<span class="md-tag md-atraso">atrasada · ${br(item.data)}</span>`:grupo==='p'&&item.data?`<span class="md-tag">${br(item.data)}</span>`:''}
     <span class="md-tag">${item.rotulo}</span>
     ${item.tipo==='tarefa'?`<button class="md-pino" data-acao="fixar" data-g="${grupo}" data-i="${i}" aria-pressed="${item.fixa}" title="${item.fixa?'Parar de repetir':'Repetir de segunda a sexta'}">📌</button>`:''}
-    ${item.tipo==='tarefa'?`<button class="md-x" data-acao="apagar" data-id="${item.id}" aria-label="Apagar tarefa">×</button>`:''}</li>`;
+    ${item.tipo==='tarefa'?`<button class="md-x" data-acao="apagar" data-id="${item.id}" aria-label="Apagar tarefa">×</button>`:''}
+    ${item.obs?`<div class="md-itemobs">${escH(item.obs)}</div>`:''}</li>`;
 }
 function htmlAgenda(){
   const hoje=hojeIso(), hora=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
