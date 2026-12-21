@@ -186,7 +186,7 @@ function render(){
     '<div class="mc-head"><h2>📘 ' + esc(row.titulo) + '<small>Consulta interna da equipe KARIA' + (editando ? ' · modo edição' : '') + '</small></h2>' +
     (editando
       ? '<button class="mc-hbtn cobre" data-act="salvar">Salvar</button><button class="mc-hbtn" data-act="cancelar">Cancelar</button>'
-      : '<input class="mc-busca" id="mc-busca" placeholder="Buscar no manual…" value="' + esc(busca) + '"><button class="mc-hbtn" data-act="editar">✏️ Editar</button><button class="mc-hbtn" data-act="fechar">Fechar ✕</button>') +
+      : '<input class="mc-busca" id="mc-busca" placeholder="Buscar no manual…" value="' + esc(busca) + '"><button class="mc-hbtn" data-act="pdf" title="Gerar um PDF com todas as regras">📄 PDF</button><button class="mc-hbtn" data-act="editar">✏️ Editar</button><button class="mc-hbtn" data-act="fechar">Fechar ✕</button>') +
     '</div><div class="mc-corpo"><div class="mc-nav" id="mc-nav"></div><div class="mc-main" id="mc-main"></div></div>' +
     '<div class="mc-rodape"><span>Última revisão: ' + rev + '</span><span>' + (editando ? 'As alterações só valem depois de Salvar.' : 'Dúvida de direcionamento? Consulte aqui antes de lançar.') + '</span></div>';
   renderNav(); renderMain();
@@ -253,6 +253,59 @@ async function excluirRapido(){
   rapido = null; showToast('Classificação excluída.'); render();
 }
 
+/* ---------- exportar PDF: abre uma página de impressão com a marca; "Salvar como PDF" ---------- */
+function pdfSecao(s){
+  const sem = a => esc(a).replace(/\[\[([^\]]+)\]\]/g, '$1');
+  const its = s.itens || [];
+  let h = '<section><h2>' + esc(s.titulo) + '</h2>' +
+    (s.alertas || []).filter(a => a.trim()).map(a => '<div class="al"><b>Atenção</b> ' + sem(a) + '</div>').join('');
+  const tag = it => it.tag ? '<span class="tg">' + esc(it.tag) + '</span>' : '';
+  const par = t => esc(t || '').replace(/\n/g, '<br>');
+  if(!its.length) return h + '<p class="mu">Sem conteúdo.</p></section>';
+  if(s.modo === 'classificacoes'){
+    const grupos = [];
+    its.forEach(it => { const g = (it.grupo || '').trim() || 'Outras'; let x = grupos.find(a => a.nome === g); if(!x) grupos.push(x = { nome: g, its: [] }); x.its.push(it); });
+    h += grupos.map(g => '<h3>' + esc(g.nome) + '</h3><table><tr><th style="width:9%">Nº CPJ</th><th style="width:34%">Classificação</th><th>Eventos lançados</th></tr>' +
+      g.its.map(it => '<tr><td class="num">' + esc(it.numero || '') + '</td><td><b>' + esc(it.titulo) + '</b>' + (it.texto ? '<div class="mu">' + par(it.texto) + '</div>' : '') + '</td><td>' +
+        ((it.eventos || []).map(e => '<div><span class="cod">' + esc(e.codigo || '—') + '</span> ' + esc(e.nome) + (e.antiga ? ' <span class="mu">(antiga ' + esc(e.antiga) + ')</span>' : '') + (e.prazo ? ' — <b>' + esc(e.prazo) + '</b>' : '') + '</div>').join('') || '<span class="mu">—</span>') + '</td></tr>').join('') + '</table>').join('');
+  } else if(s.modo === 'etapas'){
+    h += '<ol class="et">' + its.map(it => '<li><div><b>' + esc(it.titulo) + '</b> ' + tag(it) + (it.texto ? '<div class="mu">' + par(it.texto) + '</div>' : '') + '</div></li>').join('') + '</ol>';
+  } else if(s.modo === 'texto'){
+    h += its.map(it => (it.titulo ? '<h3>' + esc(it.titulo) + '</h3>' : '') + fmt(it.texto)).join('');
+  } else {
+    h += '<table><tr><th style="width:38%">Item</th><th>Descrição</th></tr>' + its.map(it => '<tr><td><b>' + esc(it.titulo) + '</b><br>' + tag(it) + '</td><td>' + par(it.texto) + '</td></tr>').join('') + '</table>';
+  }
+  return h + '</section>';
+}
+function exportarPdf(){
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const rev = row.updated_at ? new Date(row.updated_at).toLocaleDateString('pt-BR') : hoje;
+  const nome = row.titulo + ' - ' + hoje.replace(/\//g, '-');
+  const css = '@page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body{font-family:Poppins,Arial,sans-serif;color:#0D1F2D;font-size:10.5pt;line-height:1.5;margin:0}' +
+    '.cab{background:#0D1F2D;color:#F8F6F3;padding:18px 22px;border-radius:8px;margin-bottom:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.cab small{color:#E0B98A;letter-spacing:2px;font-size:8pt;font-weight:700}.cab h1{font-family:Montserrat,Arial,sans-serif;font-size:17pt;margin:4px 0 2px}.cab p{margin:0;font-size:9pt;color:#C9D1D9}' +
+    'h2{font-family:Montserrat,Arial,sans-serif;font-size:13pt;color:#0D1F2D;border-bottom:2px solid #B87333;padding-bottom:4px;margin:22px 0 10px;break-after:avoid}' +
+    'h3{font-family:Montserrat,Arial,sans-serif;font-size:9.5pt;text-transform:uppercase;letter-spacing:.6px;color:#8A5222;margin:14px 0 6px;break-after:avoid}' +
+    '.al{background:#FFF7ED;border-left:4px solid #B87333;padding:7px 11px;margin:6px 0;font-size:9.5pt;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.al b{color:#B87333;text-transform:uppercase;font-size:8pt;letter-spacing:.5px}' +
+    'table{width:100%;border-collapse:collapse;margin:6px 0 10px}th{background:#F3E8DC;text-align:left;font-size:8.5pt;text-transform:uppercase;letter-spacing:.4px;padding:6px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'td{padding:7px 8px;border-bottom:1px solid #E5E7EB;vertical-align:top}tr{break-inside:avoid}.num{font-weight:700;font-family:Montserrat,Arial,sans-serif}' +
+    '.cod{background:#B87333;color:#fff;border-radius:4px;padding:0 6px;font-weight:700;font-size:8.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.tg{background:#F3E8DC;color:#8A5222;border-radius:10px;padding:0 8px;font-size:8.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}.mu{color:#6B7280;font-size:9pt}' +
+    'ol.et{list-style:none;counter-reset:n;padding:0;margin:8px 0}ol.et li{counter-increment:n;display:flex;gap:12px;margin-bottom:9px;break-inside:avoid}' +
+    'ol.et li::before{content:counter(n);flex:0 0 24px;height:24px;border-radius:50%;background:#B87333;color:#fff;font-weight:700;font-size:9pt;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'p{margin:4px 0}ul{margin:4px 0;padding-left:18px}.rod{margin-top:22px;padding-top:8px;border-top:1px solid #E5E7EB;font-size:8.5pt;color:#6B7280}';
+  const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + esc(nome) + '</title>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"><style>' + css + '</style></head><body>' +
+    '<div class="cab"><small>KARIA GESTÃO</small><h1>' + esc(row.titulo) + '</h1><p>Documento de regras da operação · atualizado em ' + rev + '</p></div>' +
+    sec.map(pdfSecao).join('') +
+    '<div class="rod">KARIA Gestão · Gestão Jurídica Estratégica · Gerado em ' + hoje + ' a partir do manual no KARIA OS.</div></body></html>';
+  const w = window.open('', '_blank');
+  if(!w) return showToast('O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.', 'err');
+  w.document.open(); w.document.write(html); w.document.close();
+  const imprimir = () => { w.focus(); w.print(); };
+  if(w.document.fonts && w.document.fonts.ready) w.document.fonts.ready.then(() => setTimeout(imprimir, 300)); else setTimeout(imprimir, 1200);
+}
+
 function onClick(e){
   const t = e.target.closest('[data-act]');
   if(!t) return;
@@ -260,6 +313,7 @@ function onClick(e){
   const s = sec[ativa];
   if(act === 'ir'){ e.preventDefault(); ativa = i; busca = ''; const b = $('#mc-busca'); if(b) b.value = ''; renderNav(); renderMain(); return $('#mc-main').scrollTo(0, 0); }
   if(act === 'fechar') return fechar();
+  if(act === 'pdf') return exportarPdf();
   if(act === 'rap-novo'){ rapido = { si: ativa, idx: null, item: { numero: '', titulo: '', grupo: '', eventos: [{ codigo: '', antiga: '', nome: '', prazo: '' }], texto: '' } }; return renderMain(); }
   if(act === 'rap-edit'){ const si = Number(t.dataset.s); ativa = si; rapido = { si, idx: i, item: clone(sec[si].itens[i]) }; renderNav(); return renderMain(); }
   if(act === 'rap-cancelar'){ rapido = null; return renderMain(); }
