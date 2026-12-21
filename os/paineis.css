@@ -196,3 +196,8 @@
 .pn-seletor [hidden]{display:none!important}
 .pn-imp-item{border-bottom:1px solid #eee;padding:10px 0;font-size:13px}
 .pn-imp-item .pn-pill{margin-left:8px}
+.pn-lista-tipos{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+.pn-lista-tipos li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #eee}
+.pn-lista-tipos li span{flex:1}
+.pn-lista-tipos em{font-style:normal;font-size:11px;color:#8a8a8a}
+.pn-tb td.pn-n,.pn-tb th:not(:first-child){text-align:right}

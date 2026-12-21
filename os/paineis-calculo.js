@@ -64,7 +64,15 @@ function criar(M) {
   function painel(mes, grupo) {
     const chave = mes + '|' + (grupo || '');
     if (cache[chave]) return cache[chave];
-    const proc = grupo ? M.processos.filter((p) => p.grupo === grupo) : M.processos;
+    const todosProc = grupo ? M.processos.filter((p) => p.grupo === grupo) : M.processos;
+    const proc = todosProc.filter((p) => !p.incidente && !p.semNumero);   // volumetria = processos principais; incidentes e fichas sem número vão para a "carteira"
+    const ehRecurso = (a) => /agravo|apela|recurso|efeito suspensivo|embargos de declara/i.test(a || '');
+    const cart = (lista) => ({ ativos: lista.filter((p) => !p.encerrado).length, encerrados: lista.filter((p) => p.encerrado).length });
+    const incs = todosProc.filter((p) => p.incidente);
+    const carteira = { principais: cart(todosProc.filter((p) => !p.incidente && !p.semNumero)), semNumero: cart(todosProc.filter((p) => p.semNumero && !p.incidente)),
+      incidentes: cart(incs), recursos: cart(incs.filter((p) => ehRecurso(p.acao))), decorrentes: cart(incs.filter((p) => !ehRecurso(p.acao))),
+      porTipo: Object.entries(incs.filter((p) => !p.encerrado).reduce((o, p) => { const a = p.acao || 'Não informada'; o[a] = (o[a] || 0) + 1; return o; }, {})).map(([nome, v]) => ({ nome, v, recurso: ehRecurso(nome) })).sort((x, y) => y.v - x.v),
+      temFicha: todosProc.some((p) => p.incidente || p.semNumero || p.encerrado) };
     const baseT = M.tarefas.filter((t) => t.fatal);
     const tar = grupo ? baseT.filter((t) => t.grupo === grupo) : baseT;
     const tarP = tar.filter((t) => t.legal !== false);   // prazos legais (cumprimento, vencidos, a vencer)
@@ -211,7 +219,7 @@ function criar(M) {
 
     return (cache[chave] = {
       mes, rotulo: mesLongo(mes), meses12: m12, meses24: m24, mesesRot12: m12.map(mesCurto), mesesRot24: m24.map(mesCurto),
-      essencial: { ativos, novos, encerrados, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length },
+      essencial: { ativos, novos, encerrados, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
       evolucao: { aVencer: { d7: aVencer(7).length, d15: aVencer(15).length, d30: aVencer(30).length }, vencidos: vencidos.length, vencidosSerie, cumprimento,
         tiposAbertos, porResp, proximos, calendario: { mes: prox, dias: diasCal },
         ajuizamento: { serie: nov24, mm3, sazonal, previsao, yoy, g }, metas },

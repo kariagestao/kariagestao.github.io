@@ -178,9 +178,21 @@ function montar(host, opts) {
     } };
   }
 
+  function blocoCarteira(c) {
+    if (!c || !c.temFicha) return '';
+    const L = (t, x, dica) => `<tr><td>${t}${dica ? `<div class="pn-leg">${dica}</div>` : ''}</td><td class="pn-n">${nf(x.ativos)}</td><td class="pn-n">${nf(x.encerrados)}</td><td class="pn-n"><b>${nf(x.ativos + x.encerrados)}</b></td></tr>`;
+    const tipos = c.porTipo.slice(0, 8).map((x) => `<li><span>${esc(x.nome)}</span><b>${nf(x.v)}</b> <em>${x.recurso ? 'recurso' : 'ação decorrente'}</em></li>`).join('');
+    return `<div class="pn-grade"><section class="pn-card pn-c7"><h3>Processos principais e incidentes</h3><div class="pn-leg">Cada ficha do CPJ conta uma vez. A principal (.00) é o processo; os incidentes (.01, .02…) são recursos e ações decorrentes, cada um com seu próprio PJ.</div>
+      <table class="pn-tb"><thead><tr><th></th><th>Ativos</th><th>Encerrados</th><th>Total</th></tr></thead><tbody>
+      ${L('Processos principais', c.principais, 'Com número de processo cadastrado')}
+      ${L('Incidentes', c.incidentes)}${L('&nbsp;&nbsp;↳ Recursos', c.recursos, 'Agravos, apelações, efeitos suspensivos')}${L('&nbsp;&nbsp;↳ Ações decorrentes', c.decorrentes, 'Embargos à execução, cumprimentos de sentença, carta precatória…')}
+      ${c.semNumero.ativos + c.semNumero.encerrados ? L('Fichas principais sem número', c.semNumero, 'Cadastradas no CPJ sem número de processo; não entram nos totais acima') : ''}</tbody></table></section>
+      <section class="pn-card pn-c5"><h3>Incidentes ativos por tipo</h3><div class="pn-leg">Os de maior volume.</div><ul class="pn-lista-tipos">${tipos}</ul></section></div>`;
+  }
+
   function pVolume() {
     const p = P(), e = p.essencial, todos = calc.painel(S.mes, null).essencial;
-    return { html: `<div class="pn-grade">
+    return { html: blocoCarteira(e.carteira) + `<div class="pn-grade">
       ${card('g-grupo', 'Carteira por grupo de trabalho', 'Processos ativos. Clique em um grupo para filtrar todo o painel.', 'pn-c4')}
       ${card('g-acao', 'Carteira por tipo de ação', 'Processos ativos', 'pn-c4')}
       ${card('g-trib', 'Carteira por tribunal', 'Processos ativos', 'pn-c4')}</div>

@@ -30,9 +30,13 @@ const CPJ = {
     obrig: ['numero', 'aju'],
     col: { numero: ['numero do processo', 'processo', 'n do processo', 'numero processo'], pj: ['pj protocolo juridico', 'pj', 'protocolo juridico'], ficha: ['arquivo ficha incidente', 'ficha', 'ficha incidente'], entrada: ['data de entrada'], grupo: ['grupo de trabalho', 'grupo'], acao: ['acao', 'tipo de acao', 'classe'],
       tribunal: ['tribunal', 'orgao'], aju: ['data de ajuizamento', 'ajuizamento', 'data ajuizamento', 'data de distribuicao', 'distribuicao'], enc: ['data de encerramento', 'encerramento', 'data de baixa', 'data baixa', 'data do arquivamento', 'arquivamento'] },
-    linha(r) { const numero = texto(r.numero); if (!numero) return null; const pj = texto(r.pj).replace(/\.0$/, '');
-      return { id: pj ? pj + '|' + numero : numero, numero, pj: pj || null, grupo: texto(r.grupo) || null, acao: texto(r.acao) || null, tribunal: texto(r.tribunal) || tribunal(numero), aju: data(r.aju), enc: data(r.enc), ficha: texto(r.ficha) || null, entrada: data(r.entrada),
-        situacao: /^n/i.test(texto(r.ficha)) ? 'ativo' : /^m/i.test(texto(r.ficha)) ? 'encerrado' : null }; } },   // ficha N = ativo, M = encerrado (convenção do CPJ do escritório)
+    // Ficha do CPJ: N000011.00 = processo principal; N000011.01, .02… = incidentes (recursos e ações decorrentes), cada um com seu PJ.
+    // N = ativo, M = encerrado. Ficha sem número de processo é mantida (conta à parte), pois ainda é uma ficha principal.
+    linha(r) { const numero = texto(r.numero), ficha = texto(r.ficha).toUpperCase(); if (!numero && !ficha) return null;
+      const pj = texto(r.pj).replace(/\.0$/, ''), m = ficha.match(/^([A-Z]\d+)\.(\d+)$/);
+      return { id: numero ? (pj ? pj + '|' + numero : numero) : (pj || ficha) + '|' + (ficha || 'sem-numero'), numero: numero || null, pj: pj || null, grupo: texto(r.grupo) || null, acao: texto(r.acao) || null, tribunal: texto(r.tribunal) || (numero ? tribunal(numero) : null), aju: data(r.aju), enc: data(r.enc),
+        ficha: ficha || null, familia: m ? m[1] : null, incidente: m ? +m[2] > 0 : false, entrada: data(r.entrada),
+        situacao: /^N/.test(ficha) ? 'ativo' : /^M/.test(ficha) ? 'encerrado' : null }; } },
   publicacoes: { tabela: 'painel_publicacoes', rotulo: 'Publicações',
     obrig: ['numero'],
     col: { id: ['numero da tramitacao', 'tramitacao', 'id'], numero: ['numero do processo', 'processo'], grupo: ['grupo de trabalho', 'grupo'], data: ['data de publicacao', 'data publicacao', 'data de recebimento', 'recebimento', 'publicado em'],
