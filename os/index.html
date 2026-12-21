@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="marketing.css?v=19">
 <link rel="stylesheet" href="kcontrollers.css?v=4">
 <link rel="stylesheet" href="manual-cliente.css?v=1">
+<link rel="stylesheet" href="paineis.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -568,6 +569,9 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
       <div class="nav-item" id="nav-marketing" onclick="switchModule('marketing',this)">
         <span class="icon">📣</span> <span>Marketing</span>
       </div>
+      <div class="nav-item" id="nav-paineis" onclick="switchModule('paineis',this)">
+        <span class="icon">📈</span> <span>Painéis</span>
+      </div>
       <div class="nav-item" id="nav-kc" onclick="switchModule('kc',this)" style="display:none">
         <span class="icon">🎟️</span> <span>K Controllers</span>
       </div>
@@ -884,6 +888,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
 
     <!-- ===== MÓDULO DESENVOLVIMENTO ===== -->
     <div class="module" id="mod-marketing"></div>
+    <div class="module" id="mod-paineis"></div>
 
     <div class="module" id="mod-kc">
       <div class="kc-abas" role="tablist">
@@ -2328,6 +2333,7 @@ const modTitles={
   crm:['Comercial CRM','Pipeline de clientes'],
   pessoas:['Pessoas','Colaboradores, fornecedores e usuários do sistema'],
   marketing:['Marketing','Stories da KARIA Gestão e da Comunidade K'],
+  paineis:['Painéis','Painéis de indicadores do Acompanhamento Estratégico (vitrine com dados fictícios)'],
   kc:['K Controllers','Cupons, materiais e membros'],
   dev:['Desenvolvimento','Pipeline de projetos e melhorias da KARIA Gestão'],
   linzmeyer:['Op. Linzmeyer','Controle de prazos e publicações'],
@@ -2351,6 +2357,7 @@ function switchModule(mod,el){
   if(mod==='linzmeyer'){ linzInit(); if(window.agendasDoDia) agendasDoDia(false); }
   if(mod==='pessoas') cntLoad();
   if(mod==='marketing') mkAbrir();
+  if(mod==='paineis') paineisAbrir();
   if(mod==='kc') kcAbrir();
   if(mod==='dev') devLoad();
   if(mod==='config') configCarregar();
@@ -8118,12 +8125,18 @@ async function kariaEnviar(){
 <script src="ka-site.js?v=1"></script>
 <script src="ka-grupo.js?v=1"></script>
 <script src="marketing.js?v=20"></script>
+<script src="paineis-calculo.js?v=1"></script>
+<script src="paineis-banco.js?v=1"></script>
+<script src="paineis-importador.js?v=1"></script>
+<script src="paineis-dados.js?v=1"></script>
+<script src="paineis.js?v=1"></script>
+<script src="paineis-os.js?v=1"></script>
 <script src="kcontrollers.js?v=5"></script>
 <script src="kcontrollers-materiais.js?v=2"></script>
 <script src="kcontrollers-mimo.js?v=6"></script>
 <script src="kcontrollers-membros.js?v=3"></script>
 <script src="roteiro.js"></script>
-<script src="pdf-cpj.js?v=3"></script>
+<script src="pdf-cpj.js?v=4"></script>
 <script src="agenda-planilha.js?v=1"></script>
 <script src="enviar-agenda.js?v=3"></script>
 <script src="agendas-robo.js?v=4"></script>

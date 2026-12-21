@@ -1,0 +1,226 @@
+/* ===== PAINÉIS DE INDICADORES — motor de cálculo (DEV-041) =====
+   Recebe o MODELO ÚNICO de um cliente e devolve todos os indicadores dos 3 níveis do Acompanhamento Estratégico.
+   O modelo é o mesmo para qualquer sistema (CPJ, Astrea, Projuris...): cada sistema ganha só um adaptador que
+   traduz o relatório dele para este formato. Nada aqui conhece o CPJ.
+
+   MODELO (datas sempre 'aaaa-mm-dd'):
+   {
+     cliente: { nome, sistema },
+     referencia: 'aaaa-mm',                     // último mês fechado
+     equipe:  [{ id, nome, papel: 'socio'|'coordenador'|'controller'|'advogado'|'analista'|'estagio', capacidade }],   // capacidade = tarefas/mês
+     grupos:  ['Cooperativas', ...],
+     processos: [{ id, numero, grupo, acao, tribunal, aju, enc|null }],
+     publicacoes: [{ id, data, tratada|null, grupo, resp }],
+     tarefas: [{ id, proc, numero, grupo, tipo, criada, fatal, conc|null, resp, por|null }],  // resp = atribuída; por = quem concluiu
+     metas: [{ id, nome, alvo, sentido: 'min'|'max', un }],
+     recomendacoes: [{ trimestre, itens: [{ titulo, texto, prioridade, situacao }] }]
+   }
+*/
+(function (raiz) {
+'use strict';
+
+/* ---------- datas ---------- */
+const D = {
+  parse: (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)),
+  fmt: (t) => new Date(t).toISOString().slice(0, 10),
+  add: (s, n) => D.fmt(D.parse(s) + n * 864e5),
+  mes: (s) => s.slice(0, 7),
+  mesAdd: (m, n) => {
+    const t = +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1) + n;
+    return Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0');
+  },
+  fim: (m) => D.add(D.mesAdd(m, 1) + '-01', -1),
+  dow: (s) => new Date(D.parse(s)).getUTCDay(),
+  diff: (a, b) => Math.round((D.parse(b) - D.parse(a)) / 864e5),
+  addUteis: (s, n) => { let d = s, k = 0; while (k < n) { d = D.add(d, 1); const w = D.dow(d); if (w !== 0 && w !== 6) k++; } return d; },
+  meses: (m, n) => Array.from({ length: n }, (_, i) => D.mesAdd(m, i - n + 1)),
+};
+const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const mesCurto = (m) => NOMES_MES[+m.slice(5, 7) - 1].slice(0, 3) + '/' + m.slice(2, 4);
+const mesLongo = (m) => NOMES_MES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4);
+const mesNome = (m) => NOMES_MES[+m.slice(5, 7) - 1];
+
+const soma = (a) => a.reduce((x, y) => x + y, 0);
+const media = (a) => (a.length ? soma(a) / a.length : 0);
+const pct = (a, b) => (b ? (a / b) * 100 : 0);
+const varPct = (v, p) => (p ? ((v - p) / p) * 100 : null);
+
+/* ---------- motor ---------- */
+function criar(M) {
+  const ref = M.referencia;
+  const eq = Object.fromEntries(M.equipe.map((e) => [e.id, e]));
+  const socio = (M.equipe.find((e) => e.papel === 'socio') || {}).id;
+  const ops = M.equipe.filter((e) => e.papel !== 'socio' && e.papel !== 'administrativo' && e.ativo !== false);   // capacidade e ocupação: só a equipe ativa que executa
+  const capTotal = soma(ops.map((e) => e.capacidade));
+  const cache = {};
+  // O que o cliente já alimentou. O painel mostra "aguardando relatório" no que depende de dado que ainda não chegou.
+  const disp = Object.assign({
+    proc: M.processos.some((p) => p.aju), enc: M.processos.some((p) => p.enc),
+    pubTrat: M.publicacoes.some((p) => p.tratada), pubRec: M.publicacoes.some((p) => p.data), lag: M.publicacoes.some((p) => p.data && p.tratada),
+    abertas: M.tarefas.some((t) => t.fatal), conc: M.tarefas.some((t) => t.conc), por: M.tarefas.some((t) => t.por),
+    cap: capTotal > 0, socio: !!socio,
+  }, M.disponivel || {});
+
+  function painel(mes, grupo) {
+    const chave = mes + '|' + (grupo || '');
+    if (cache[chave]) return cache[chave];
+    const proc = grupo ? M.processos.filter((p) => p.grupo === grupo) : M.processos;
+    const baseT = M.tarefas.filter((t) => t.fatal);
+    const tar = grupo ? baseT.filter((t) => t.grupo === grupo) : baseT;
+    const tarP = tar.filter((t) => t.legal !== false);   // prazos legais (cumprimento, vencidos, a vencer)
+    const noPz = (t) => t.conc && t.conc <= t.fatal && !t.falhou;
+    const pub = grupo ? M.publicacoes.filter((p) => p.grupo === grupo) : M.publicacoes;
+    const m12 = D.meses(mes, 12), m24 = D.meses(mes, 24);
+    const ant = D.mesAdd(mes, -1);
+    const R = D.fim(mes);
+
+    /* --- volumetria --- */
+    const ativosEm = (m) => { const f = D.fim(m); return proc.filter((p) => p.aju && p.aju <= f && (!p.enc || p.enc > f)).length; };
+    const novosEm = (m) => proc.filter((p) => p.aju && D.mes(p.aju) === m).length;
+    const encEm = (m) => proc.filter((p) => p.enc && D.mes(p.enc) === m).length;
+    const recEm = (m) => pub.filter((p) => p.data && D.mes(p.data) === m).length;
+    const tratEm = (m) => pub.filter((p) => p.tratada && D.mes(p.tratada) === m).length;
+    const lagEm = (m) => media(pub.filter((p) => p.data && D.mes(p.data) === m && p.tratada).map((p) => D.diff(p.data, p.tratada)));
+    const concEm = (m) => tar.filter((t) => t.conc && D.mes(t.conc) === m);
+
+    const k = (fn) => { const serie = m12.map(fn); return { v: serie[11], prev: serie[10], serie, delta: varPct(serie[11], serie[10]) }; };
+    const ativos = k(ativosEm), novos = k(novosEm), encerrados = k(encEm);
+    const recebidas = k(recEm), tratadas = k(tratEm), lag = k(lagEm), concluidas = k((m) => concEm(m).length);
+
+    const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && (!p.enc || p.enc > R));
+    const contar = (arr, f) => { const o = {}; arr.forEach((x) => { const c = f(x); o[c] = (o[c] || 0) + 1; }); return Object.entries(o).map(([nome, v]) => ({ nome, v })).sort((a, b) => b.v - a.v); };
+    const porGrupo = contar(ativosAgora, (p) => p.grupo);
+    const porAcao = contar(ativosAgora, (p) => p.acao);
+    const porTribunal = contar(ativosAgora, (p) => p.tribunal);
+
+    /* --- produtividade --- */
+    const doMes = concEm(mes), doAnt = concEm(ant);
+    const produtividade = M.equipe.filter((e) => e.ativo !== false || m12.some((m) => tar.some((t) => t.por === e.id && t.conc && D.mes(t.conc) === m))).map((e) => {
+      const minhas = doMes.filter((t) => t.por === e.id);
+      const minhasP = minhas.filter((t) => t.legal !== false), noPrazo = minhasP.filter(noPz).length;
+      return {
+        id: e.id, nome: e.nome, papel: e.papel, capacidade: e.capacidade,
+        concluidas: minhas.length, anterior: doAnt.filter((t) => t.por === e.id).length,
+        noPrazo, pctPrazo: minhasP.length ? pct(noPrazo, minhasP.length) : null,
+        serie: m12.map((m) => tar.filter((t) => t.por === e.id && t.conc && D.mes(t.conc) === m).length),
+      };
+    });
+
+    /* --- prazos --- */
+    const abertosEm = (f) => tarP.filter((t) => (!t.criada || t.criada <= f) && (!t.conc || t.conc > f));
+    // sem data de conclusão no relatório, só dá para olhar a agenda de hoje (o que está pendente agora)
+    const RP = disp.conc ? R : (M.hoje || R);
+    const abertos = abertosEm(RP);
+    const aVencer = (n) => abertos.filter((t) => t.fatal >= RP && t.fatal <= D.add(RP, n));   // inclui o que vence no último dia
+    const vencidos = abertos.filter((t) => t.fatal < RP);
+    const cumpEm = (m) => { const doMesF = tarP.filter((t) => D.mes(t.fatal) === m); return pct(doMesF.filter(noPz).length, doMesF.length); };
+    const cumprimento = k(cumpEm);
+    const vencidosSerie = m12.map((m) => abertosEm(D.fim(m)).filter((t) => t.fatal < D.fim(m)).length);
+
+    const tiposAbertos = contar(abertos, (t) => t.tipo).map((x) => ({
+      nome: x.nome, v: x.v,
+      pctPrazo: pct(tarP.filter((t) => t.tipo === x.nome && D.mes(t.fatal) === mes && noPz(t)).length, tarP.filter((t) => t.tipo === x.nome && D.mes(t.fatal) === mes).length),
+    }));
+    const porResp = ops.concat(socio ? [eq[socio]] : []).map((e) => ({ id: e.id, nome: e.nome, v: abertos.filter((t) => t.resp === e.id).length, criticos: aVencer(7).filter((t) => t.resp === e.id).length }));
+
+    // calendário do mês seguinte: prazos abertos por dia de vencimento
+    const prox = disp.conc ? D.mesAdd(mes, 1) : D.mes(RP);
+    const diasCal = {};
+    abertos.filter((t) => D.mes(t.fatal) === prox).forEach((t) => { diasCal[t.fatal] = (diasCal[t.fatal] || 0) + 1; });
+    const proximos = abertos.filter((t) => t.fatal >= RP).sort((a, b) => (a.fatal < b.fatal ? -1 : a.fatal > b.fatal ? 1 : 0)).slice(0, 400)
+      .map((t) => ({ numero: t.numero, tipo: t.tipo, grupo: t.grupo, fatal: t.fatal, dias: D.diff(RP, t.fatal), resp: (eq[t.resp] || {}).nome || '—', respId: t.resp }));
+
+    /* --- curva de ajuizamento --- */
+    const nov24 = m24.map(novosEm);
+    const mm3 = nov24.map((_, i) => (i < 2 ? null : media(nov24.slice(i - 2, i + 1))));
+    const ano = +mes.slice(0, 4);
+    const doAno = (a) => Array.from({ length: 12 }, (_, i) => { const m = a + '-' + String(i + 1).padStart(2, '0'); return m > mes && a === ano ? null : (m < m24[0] ? null : novosEm(m)); });
+    const sazonal = { anoAtual: ano, anoAnterior: ano - 1, atual: doAno(ano), anterior: doAno(ano - 1) };
+    const s6 = soma(nov24.slice(18)), s6a = soma(nov24.slice(6, 12));
+    const g = Math.max(-0.3, Math.min(0.5, s6a ? s6 / s6a - 1 : 0));
+    const previsao = [1, 2, 3].map((i) => {
+      const m = D.mesAdd(mes, i), base = novosEm(D.mesAdd(m, -12)) || media(nov24);
+      const v = Math.round(base * (1 + g));
+      return { m, v, lo: Math.round(v * 0.88), hi: Math.round(v * 1.12) };
+    });
+    const yoy = varPct(s6, s6a);
+
+    /* --- governança --- */
+    const depEm = (m) => { const c = concEm(m); return pct(c.filter((t) => t.por === socio).length, c.length); };
+    const dependencia = k(depEm);
+    const criticos = aVencer(7);
+    const criticosSocio = criticos.filter((t) => t.resp === socio).length;
+    const ult3 = m24.slice(21);
+    const tiposSocio = contar(tar.filter((t) => t.por === socio && t.conc && ult3.includes(D.mes(t.conc))), (t) => t.tipo).slice(0, 4);
+
+    const ocupEm = (m) => { const c = concEm(m).filter((t) => t.por !== socio); return pct(c.length, capTotal); };
+    const ocupSerie = m12.map(ocupEm);
+    const cargaOps = doMes.filter((t) => t.por !== socio).length;
+    const cargaSocio = doMes.length - cargaOps;
+    const ocupacao = { v: ocupSerie[11], prev: ocupSerie[10], serie: ocupSerie, delta: ocupSerie[11] - ocupSerie[10] };
+    const capacidadePessoas = ops.map((e) => {
+      const carga = doMes.filter((t) => t.por === e.id).length;
+      return { id: e.id, nome: e.nome, papel: e.papel, carga, cap: e.capacidade, ocup: pct(carga, e.capacidade) };
+    });
+    const simular = (cresc, folga) => {
+      const carga = (cargaOps + cargaSocio) * (1 + cresc / 100);          // se o sócio parasse de executar, a equipe absorve tudo
+      const base = cargaOps * (1 + cresc / 100);
+      const capMedia = media(ops.filter((e) => e.papel === 'analista' || e.papel === 'advogado').map((e) => e.capacidade)) || media(ops.map((e) => e.capacidade));
+      const alvo = capTotal * (folga || 0.85);
+      return {
+        cargaEquipe: base, ocup: pct(base, capTotal),
+        ocupSemSocio: pct(carga, capTotal),
+        pessoas: Math.max(0, Math.ceil((base - alvo) / capMedia)),
+        pessoasSemSocio: Math.max(0, Math.ceil((carga - alvo) / capMedia)),
+      };
+    };
+
+    /* --- metas --- */
+    const atual = { cumprimento: cumprimento.v, lag: lag.v, dependencia: dependencia.v, ocupacao: ocupacao.v, vencidos: vencidos.length };
+    const metas = (M.metas || []).map((m) => {
+      const v = atual[m.id];
+      const ok = m.sentido === 'min' ? v >= m.alvo : v <= m.alvo;
+      const prog = m.sentido === 'min' ? Math.min(1, v / m.alvo) : (v <= m.alvo ? 1 : Math.min(1, m.alvo / v));
+      return Object.assign({}, m, { v, ok, prog: m.alvo === 0 ? (v === 0 ? 1 : 0) : prog });
+    });
+
+    /* --- semáforos --- */
+    const sem = (v, verde, amar, inverso) => (inverso ? (v >= verde ? 'bom' : v >= amar ? 'atencao' : 'critico') : (v <= verde ? 'bom' : v <= amar ? 'atencao' : 'critico'));
+    const semaforos = [
+      { id: 'prazo', nome: 'Cumprimento de prazos', v: cumprimento.v, un: '%', est: sem(cumprimento.v, 97, 93, true), regra: 'Verde a partir de 97%; amarelo de 93% a 97%.' },
+      { id: 'dep', nome: 'Dependência do sócio', v: dependencia.v, un: '%', est: sem(dependencia.v, 20, 30), regra: 'Verde até 20%; amarelo até 30%.' },
+      { id: 'cap', nome: 'Ocupação da equipe', v: ocupacao.v, un: '%', est: sem(ocupacao.v, 85, 100), regra: 'Verde até 85%; amarelo até 100%.' },
+    ];
+
+    /* --- destaques automáticos (texto gerado pelas regras: não depende de redação manual) --- */
+    const f1 = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const f0 = (n) => Math.round(n).toLocaleString('pt-BR');
+    const d = [];
+    if (novos.delta != null) d.push({ n: 1, r: ['proc'], t: Math.abs(novos.delta) >= 8 ? (novos.delta > 0 ? 'alta' : 'queda') : 'neutro',
+      x: `Entraram ${f0(novos.v)} processos novos em ${mesNome(mes)}, ${novos.delta >= 0 ? 'alta' : 'queda'} de ${f1(Math.abs(novos.delta))}% sobre ${mesNome(ant)}.` });
+    d.push({ n: 1, r: ['proc'], t: 'neutro', x: `A carteira fechou com ${f0(ativos.v)} processos ativos${porGrupo[0] ? `; ${porGrupo[0].nome} concentra ${f0(pct(porGrupo[0].v, ativosAgora.length))}%.` : '.'}` });
+    d.push({ n: 1, r: ['lag'], t: lag.v <= 1.5 ? 'alta' : 'atencao', x: `As publicações foram tratadas em ${f1(lag.v)} dia(s), em média (${f0(recebidas.v)} recebidas, ${f0(tratadas.v)} tratadas no mês).` });
+    d.push({ n: 2, r: ['conc'], t: cumprimento.v >= 97 ? 'alta' : 'atencao', x: `${f1(cumprimento.v)}% dos prazos do mês foram cumpridos dentro do prazo${cumprimento.prev ? ` (${cumprimento.v - cumprimento.prev >= 0 ? '+' : ''}${f1(cumprimento.v - cumprimento.prev)} p.p. sobre ${mesNome(ant)})` : ''}.` });
+    d.push({ n: 2, r: ['abertas'], t: vencidos.length ? 'atencao' : 'alta', x: vencidos.length ? `Há ${vencidos.length} prazo(s) vencido(s) ainda em aberto, que pedem tratativa imediata.` : 'Nenhum prazo vencido em aberto ao fechar o mês.' });
+    d.push({ n: 2, r: ['abertas'], t: 'neutro', x: `${f0(aVencer(7).length)} prazos vencem nos próximos 7 dias e ${f0(aVencer(30).length)} nos próximos 30.` });
+    if (yoy != null) d.push({ n: 2, r: ['proc'], t: 'neutro', x: `No semestre, os ajuizamentos estão ${yoy >= 0 ? 'acima' : 'abaixo'} ${f1(Math.abs(yoy))}% do mesmo período do ano anterior; a projeção para ${mesNome(previsao[0].m)} é de cerca de ${previsao[0].v} processos.` });
+    d.push({ n: 3, r: ['por', 'socio'], t: dependencia.v <= 20 ? 'alta' : 'atencao', x: `O sócio executou ${f1(dependencia.v)}% das tarefas do mês${dependencia.prev ? ` (${dependencia.v - dependencia.prev >= 0 ? '+' : ''}${f1(dependencia.v - dependencia.prev)} p.p. sobre ${mesNome(ant)})` : ''}${criticosSocio ? `; ${criticosSocio} prazo(s) crítico(s) estão com ele.` : '.'}` });
+    d.push({ n: 3, r: ['por', 'cap'], t: ocupacao.v <= 85 ? 'alta' : 'atencao', x: `A equipe operou a ${f0(ocupacao.v)}% da capacidade${ocupacao.v > 85 ? ', acima da faixa saudável de 85%' : ''}.` });
+
+    return (cache[chave] = {
+      mes, rotulo: mesLongo(mes), meses12: m12, meses24: m24, mesesRot12: m12.map(mesCurto), mesesRot24: m24.map(mesCurto),
+      essencial: { ativos, novos, encerrados, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length },
+      evolucao: { aVencer: { d7: aVencer(7).length, d15: aVencer(15).length, d30: aVencer(30).length }, vencidos: vencidos.length, vencidosSerie, cumprimento,
+        tiposAbertos, porResp, proximos, calendario: { mes: prox, dias: diasCal },
+        ajuizamento: { serie: nov24, mm3, sazonal, previsao, yoy, g }, metas },
+      estrategico: { dependencia, criticos: { total: criticos.length, socio: criticosSocio }, tiposSocio, ocupacao, capacidadePessoas, capTotal, cargaOps, cargaSocio, simular, semaforos },
+      destaques: d.filter((x) => x.r.every((k) => disp[k])), disp,
+    });
+  }
+
+  return { painel, disp, modelo: M, equipe: M.equipe, grupos: M.grupos, referencia: ref, meses: D.meses(ref, 13) };   // meses navegáveis: os que têm 24 meses de histórico antes
+}
+
+raiz.PainelCalc = { criar, D, mesCurto, mesLongo, mesNome };
+if (typeof module !== 'undefined' && module.exports) module.exports = raiz.PainelCalc;
+})(typeof window !== 'undefined' ? window : globalThis);
