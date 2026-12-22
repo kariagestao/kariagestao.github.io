@@ -302,3 +302,8 @@
 .pn-vis button{background:none;border:0;border-radius:7px;padding:6px 12px;font:600 12px Poppins,sans-serif;color:#0D1F2D;cursor:pointer}
 .pn-vis button.on{background:#0D1F2D;color:#fff}
 .pn-vis button{white-space:nowrap}
+
+/* alternância Mês / Ano */
+.pn-mod{display:inline-flex;background:rgba(255,255,255,.08);border-radius:9px;padding:3px;gap:2px}
+.pn-mod button{background:none;border:0;color:#F8F6F3;font:600 12.5px Poppins,sans-serif;padding:5px 12px;border-radius:7px;cursor:pointer}
+.pn-mod button.on{background:#B87333;color:#fff}

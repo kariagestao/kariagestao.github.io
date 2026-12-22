@@ -112,7 +112,7 @@ function montar(host, opts) {
   prepararChart();
   const M = opts.modelo, calc = criar(M);
   DISP = calc.disp;
-  const S = { ciclo: null, nivel: opts.nivel || 3, aba: opts.abrir || 'visao', mes: calc.referencia, grupo: null, pessoa: null, dia: null, rec: false, tour: null, sim: 20 };
+  const S = { ciclo: null, nivel: opts.nivel || 3, aba: opts.abrir || 'visao', mes: calc.referencia, modo: 'mes', grupo: null, pessoa: null, dia: null, rec: false, tour: null, sim: 20 };
   const vitrine = !!opts.vitrine, fixo = !!opts.nivelFixo;
   let charts = [], pagina = null, timerTour = null;
 
@@ -122,6 +122,7 @@ function montar(host, opts) {
     <header class="pn-topo">
       <div class="pn-marca"><div class="pn-logo">K</div><div><div class="pn-tit">Painel de Indicadores</div><div class="pn-sub">${esc(M.cliente.nome)} · Acompanhamento Estratégico · KARIA Gestão</div></div></div>
       <div class="pn-ctl">
+        <div class="pn-mod pn-grp-ed" title="Ver mês a mês ou o acumulado do ano"><button data-modo="mes">Mês</button><button data-modo="ano">Ano</button></div>
         <div class="pn-mes"><button data-mes="-1" title="Mês anterior">‹</button><div class="pn-arv"><button type="button" class="pn-arv-b" data-arv-b aria-haspopup="true"></button><div class="pn-arv-p" data-arv-p hidden></div></div><button data-mes="1" title="Próximo mês">›</button></div>
         <div class="pn-seg pn-grp-ed" data-seg ${fixo ? 'hidden' : ''}>${[1, 2, 3].map((n) => `<button data-nivel="${n}">${NIVEIS[n]}</button>`).join('')}</div>
         <button class="pn-btn pn-grp-ed" data-tour title="Percorre os módulos sozinho (tecla T)">▶ Tour</button>
@@ -138,14 +139,22 @@ function montar(host, opts) {
   const arvB = $('[data-arv-b]'), arvP = $('[data-arv-p]');
   const anos = [...new Set(calc.meses.map((m) => m.slice(0, 4)))].reverse();
   const nomeMes = (m) => mesLongo(m).replace(/^./, (c) => c.toUpperCase());
+  const anosAsc = [...anos].reverse();
   const selMes = { set value(m) {
+    if (S.modo === 'ano') {
+      arvB.textContent = m.slice(0, 4) + ' ▾';
+      arvP.innerHTML = anos.map((a) => `<button type="button" class="pn-arv-m ${a === m.slice(0, 4) ? 'on' : ''}" data-a="${a}">${a}</button>`).join('');
+      return;
+    }
     arvB.textContent = nomeMes(m) + ' ▾';
     arvP.innerHTML = anos.map((a) => { const aberto = m.slice(0, 4) === a;
       return `<div class="pn-arv-a"><button type="button" class="pn-arv-ano" data-ano="${a}" aria-expanded="${aberto}"><span>${aberto ? '▾' : '▸'}</span> ${a}</button><div class="pn-arv-ms" ${aberto ? '' : 'hidden'}>` +
         calc.meses.filter((x) => x.slice(0, 4) === a).reverse().map((x) => `<button type="button" class="pn-arv-m ${x === m ? 'on' : ''}" data-m="${x}">${nomeMes(x).replace(/ de \d{4}$/, '')}</button>`).join('') + '</div></div>'; }).join('');
   } };
+  const ultimoDe = (a) => calc.meses.filter((x) => x.slice(0, 4) === String(a)).slice(-1)[0];
 
-  const P = () => calc.painel(S.mes, S.grupo);
+  const P = () => calc.painel(S.mes, S.grupo, S.modo === 'ano' ? 'ano' : undefined);
+  const ANOM = () => S.modo === 'ano';
   // posição de cada pessoa pelo total de tarefas que concluiu na história toda (a cor não muda de um mês para outro)
   const contaPor = {}; (M.tarefas || []).forEach((t) => { if (t.por) contaPor[t.por] = (contaPor[t.por] || 0) + 1; });
   const ordemP = Object.keys(contaPor).sort((a, b) => contaPor[b] - contaPor[a]);
@@ -167,7 +176,7 @@ function montar(host, opts) {
 
   function kpi(id, rotulo, v, o) {
     o = o || {};
-    const refMes = o.vs || mesNome(D.mesAdd(S.mes, -1));
+    const refMes = o.vs || (S.modo === 'ano' ? String(+S.mes.slice(0, 4) - 1) : mesNome(D.mesAdd(S.mes, -1)));
     return `<section class="pn-card pn-kpi ${o.cls || 'pn-c3'}"><div class="pn-kpi-r">${rotulo}</div>
       <div class="pn-kpi-v" data-n="${v}" data-dec="${o.dec || 0}" data-suf="${o.suf || ''}">${nf(v, o.dec)}${o.suf ? `<small>${o.suf}</small>` : ''}</div>
       ${o.sub ? `<span class="pn-delta neutro">${o.sub}</span>` : delta(o.delta, o.bom, o.pp, refMes)}
@@ -191,11 +200,11 @@ function montar(host, opts) {
     const ic = { alta: '✓', atencao: '!', neutro: '•' };
     const dest = p.destaques.filter((d) => d.n <= N).map((d) => `<li><span class="pn-ic ${d.t === 'queda' ? 'atencao' : d.t}">${ic[d.t === 'queda' ? 'atencao' : d.t]}</span><span>${esc(d.x)}</span></li>`).join('');
     return { html: `<div class="pn-grade">${k}</div><div class="pn-grade">
-      <section class="pn-card pn-c5"><h3>Destaques de ${mesNome(S.mes)}</h3><div class="pn-leg">Texto gerado automaticamente a partir dos números do mês.</div><ul class="pn-dest">${dest}</ul></section>
+      <section class="pn-card pn-c5"><h3>Destaques de ${S.modo === 'ano' ? S.mes.slice(0, 4) : mesNome(S.mes)}</h3><div class="pn-leg">Texto gerado automaticamente a partir dos números do mês.</div><ul class="pn-dest">${dest}</ul></section>
       ${card('g-novos', 'Processos novos por mês', 'Últimos 12 meses. Clique em uma barra para abrir aquele mês.', 'pn-c7', 'alto')}</div>`,
     depois() {
       const sel = p.meses12.indexOf(S.mes);
-      grafico('g-novos', { data: { labels: p.mesesRot12, datasets: [barra(p.meses12.map((m) => (m === S.mes ? COR.cobre : COR.azul)), { label: 'Processos novos', data: e.novos.serie })] },
+      grafico('g-novos', { data: { labels: p.mesesRot12, datasets: [barra(p.meses12.map((m) => (S.modo !== 'ano' && m === S.mes ? COR.cobre : COR.azul)), { label: 'Processos novos', data: e.novos.serie })] },
         options: junta(BASE, { onClick: (_e, els) => { if (els.length) irMes(p.meses12[els[0].index]); }, onHover: (ev, els) => { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; } }) });
       void sel;
     } };
@@ -243,7 +252,7 @@ function montar(host, opts) {
     if (a && !falta(['proc']).length && a.fichas) txt.push(`A carteira passou de ${nf(a.fichas)} para ${nf(c.fichas)} processos ativos (${nf(pc(c.fichas, a.fichas), 0)}%).`);
     if (a && !falta(['ops']).length && a.total) txt.push(`O volume de operações da Controladoria foi de ${nf(c.total)} eventos, ${c.total >= a.total ? 'acima' : 'abaixo'} dos ${nf(a.total)} d${ehAno ? 'o ano' : 'o ciclo'} anterior.`);
     if (c.parcial) txt.push((ehAno ? 'Ano' : 'Ciclo') + ' em andamento: os números cobrem só os meses já fechados.');
-    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><div class="pn-cab"><div><h3>${ehAno ? 'Relatório anual' : 'Relatório do ciclo'}</h3><div class="pn-leg">${ehAno ? 'Consolidado de cada ano civil (janeiro a dezembro). Escolha um ano para ver o resumo e a comparação com o anterior.' : 'Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.'}</div></div><div class="pn-seg pn-vis"><button data-visao="ciclo" class="${ehAno ? '' : 'on'}">Por ciclo</button><button data-visao="ano" class="${ehAno ? 'on' : ''}">Por ano</button></div><button class="pn-btn pn-grp-ed" data-rel title="Abrir os slides do relatório para salvar em PDF">▣ Gerar relatório (PDF)</button></div>
+    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><div class="pn-cab"><div><h3>${ehAno ? 'Relatório anual' : 'Relatório do ciclo'}</h3><div class="pn-leg">${ehAno ? 'Consolidado de cada ano civil (janeiro a dezembro). Escolha um ano para ver o resumo e a comparação com o anterior.' : 'Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.'}</div></div><button class="pn-btn pn-grp-ed" data-rel title="Abrir os slides do relatório para salvar em PDF">▣ Gerar relatório (PDF)</button></div>
         <div class="pn-ciclos">${chips}</div><p class="pn-ciclo-txt">${esc(txt.join(' '))}</p></section></div>
       <div class="pn-grade pn-grade5">${t('c-car', 'Carteira ativa', 'fichas', { sub: undefined })}${t('c-cad', ehAno ? 'Cadastros no ano' : 'Cadastros no ciclo', 'cadastros')}${t('c-tot', 'Total de operações', 'total')}${t('c-prz', 'Prazos lançados', 'prazos')}${t('c-ana', 'Análises de ajuizamento', 'analises')}</div>
       <div class="pn-grade pn-grade5">${t('c-mon', 'Monitoramentos', 'monitoramentos')}${t('c-vin', 'Publicações vinculadas', 'vinculos')}${t('c-fat', 'Faturamentos solicitados', 'faturamentos')}${t('c-des', 'Descartadas / sem prazo', 'descartadas', { bom: 'down' })}${t('c-cump', 'Prazos no prazo', 'cumprimento', { suf: '%', dec: 1, pp: true, delta: a && a.cumprimento != null && c.cumprimento != null ? c.cumprimento - a.cumprimento : null })}</div>
@@ -259,7 +268,7 @@ function montar(host, opts) {
   }
 
   function pVolume() {
-    const p = P(), e = p.essencial, todos = calc.painel(S.mes, null).essencial;
+    const p = P(), e = p.essencial, todos = calc.painel(S.mes, null, S.modo === 'ano' ? 'ano' : undefined).essencial;
     return { html: blocoCarteira(e.carteira) + `<div class="pn-grade">${blocoOperacoes(e)}</div><div class="pn-grade">
       ${card('g-grupo', 'Carteira por grupo de trabalho', 'Processos ativos. Clique em um grupo para filtrar todo o painel.', 'pn-c4')}
       ${card('g-acao', 'Carteira por tipo de ação', 'Processos ativos', 'pn-c4')}
@@ -304,7 +313,7 @@ function montar(host, opts) {
     }).join('');
     return { html: `<div class="pn-grade">
       ${card('g-prod', 'Tarefas concluídas por pessoa', 'Últimos 12 meses. Clique em uma pessoa na tabela para destacá-la.', 'pn-c8', 'alto')}
-      ${card('g-part', 'Quem executou em ' + mesNome(S.mes), 'Participação nas tarefas do mês.', 'pn-c4', 'alto')}</div>
+      ${card('g-part', 'Quem executou em ' + (S.modo === 'ano' ? S.mes.slice(0, 4) : mesNome(S.mes)), 'Participação nas tarefas do mês.', 'pn-c4', 'alto')}</div>
       <div class="pn-grade"><section class="pn-card pn-c12"><h3>Produtividade no mês</h3><div class="pn-leg">Tarefas concluídas, variação sobre o mês anterior e percentual concluído dentro do prazo.</div>
       <table class="pn-tb"><thead><tr><th>Pessoa</th><th>Papel</th><th class="n">Concluídas</th><th class="n">vs mês anterior</th><th>No prazo</th><th></th></tr></thead><tbody>${linhas}</tbody></table></section></div>`,
     depois() {
@@ -402,8 +411,8 @@ function montar(host, opts) {
     if (N >= 3 && !falta(['por', 'cap']).length) lin.push(['Ocupação da equipe (%)', g.ocupacao.prev, g.ocupacao.v, 0, 'down']);
     const tb = lin.map(([n, a, b, d, bom]) => { const dd = b - a, t = tom(dd, bom); return `<tr><td>${n}</td><td class="n">${nf(a, d)}</td><td class="n"><b>${nf(b, d)}</b></td><td class="n"><span class="pn-delta ${t}">${Math.abs(dd) < 0.05 ? '■' : dd > 0 ? '▲' : '▼'} ${nf(Math.abs(dd), d)}</span></td></tr>`; }).join('');
     return { html: `<div class="pn-grade"><section class="pn-card pn-c7"><h3>Metas do ciclo</h3><div class="pn-leg">Indicadores combinados com o escritório para o ciclo de acompanhamento em curso.</div>${metas || '<p class="pn-vazio">As metas aparecem conforme os relatórios correspondentes chegam.</p>'}</section>
-      <section class="pn-card pn-c5"><h3>Comparativo mês a mês</h3><div class="pn-leg">${mesNome(D.mesAdd(S.mes, -1))} e ${mesNome(S.mes)}.</div>
-      <table class="pn-tb"><thead><tr><th>Indicador</th><th class="n">${mesCurto(D.mesAdd(S.mes, -1))}</th><th class="n">${mesCurto(S.mes)}</th><th class="n">Variação</th></tr></thead><tbody>${tb}</tbody></table></section></div>`, depois() {} };
+      <section class="pn-card pn-c5"><h3>${ANOM() ? 'Comparativo ano a ano' : 'Comparativo mês a mês'}</h3><div class="pn-leg">${ANOM() ? (+S.mes.slice(0, 4) - 1) + ' e ' + S.mes.slice(0, 4) + ' (mesmo período).' : mesNome(D.mesAdd(S.mes, -1)) + ' e ' + mesNome(S.mes) + '.'}</div>
+      <table class="pn-tb"><thead><tr><th>Indicador</th><th class="n">${ANOM() ? +S.mes.slice(0, 4) - 1 : mesCurto(D.mesAdd(S.mes, -1))}</th><th class="n">${ANOM() ? S.mes.slice(0, 4) : mesCurto(S.mes)}</th><th class="n">Variação</th></tr></thead><tbody>${tb}</tbody></table></section></div>`, depois() {} };
   }
 
   function pGov() {
@@ -473,13 +482,17 @@ function montar(host, opts) {
     limpar(); sparks.length = 0;
     const aba = ABAS.find((a) => a.id === S.aba);
     selMes.value = S.mes;
-    host.querySelector('[data-mes="-1"]').disabled = S.mes <= calc.meses[0];
-    host.querySelector('[data-mes="1"]').disabled = S.mes >= fim(calc.meses);
+    host.querySelectorAll('[data-modo]').forEach((b) => b.classList.toggle('on', b.dataset.modo === S.modo));
+    const bA = host.querySelector('[data-mes="-1"]'), bP = host.querySelector('[data-mes="1"]');
+    bA.title = ANOM() ? 'Ano anterior' : 'Mês anterior'; bP.title = ANOM() ? 'Próximo ano' : 'Próximo mês';
+    bA.disabled = ANOM() ? S.mes.slice(0, 4) <= calc.meses[0].slice(0, 4) : S.mes <= calc.meses[0];
+    bP.disabled = ANOM() ? S.mes.slice(0, 4) >= fim(calc.meses).slice(0, 4) : S.mes >= fim(calc.meses);
     host.querySelectorAll('[data-nivel]').forEach((b) => b.classList.toggle('on', +b.dataset.nivel === S.nivel));
     $('.pn-abas').innerHTML = ABAS.map((a) => `<button class="pn-aba ${a.id === S.aba ? 'on' : ''} ${nivelOk(a.nivel) ? '' : 'trava'}" data-aba="${a.id}">${nivelOk(a.nivel) ? '' : '🔒 '}${a.nome}<span class="pn-nv">${NIVEIS[a.nivel]}</span></button>`).join('');
     $('.pn-filtro').innerHTML = S.grupo ? `<span class="pn-chip">Filtro: grupo ${esc(S.grupo)} <button data-limpa title="Remover filtro">✕</button></span><span class="pn-dica">Todos os indicadores abaixo consideram só este grupo.</span>` : (S.aba === 'volume' ? '<span class="pn-dica">Dica: clique em um grupo para filtrar todo o painel.</span>' : '');
     const pg = PAGINAS[S.aba](); pagina = pg;
     const bloq = !nivelOk(aba.nivel);
+    if (ANOM()) pg.html = pg.html.replace(/Comparativo mês a mês/g, 'Comparativo ano a ano').replace(/vs mês anterior/g, 'vs ano anterior').replace(/sobre o mês anterior/g, 'sobre o ano anterior').replace(/\b(no|do|ao fim do|de cada) mês\b/g, '$1 ano').replace(/Valores do mês/g, 'Valores do ano').replace(/Produtividade no mês/g, 'Produtividade no ano').replace(/tarefas do mês/g, 'tarefas do ano').replace(/Novos no mês/g, 'Novos no ano').replace(/Últimos 12 meses/g, 'Mês a mês no ano').replace(/dos últimos 12 meses/g, 'mês a mês no ano');
     corpo.innerHTML = bloq
       ? `<div class="pn-bloq"><div class="pn-pagina">${pg.html}</div><div class="pn-trava"><div class="pn-trava-card"><div class="pn-cad">🔒</div><h3>Disponível a partir do nível ${NIVEIS[aba.nivel]}</h3><p>Esta parte do painel faz parte do Acompanhamento Estratégico no nível ${NIVEIS[aba.nivel]}.</p><ul>${TRAVA[aba.nivel].map((x) => `<li>${x}</li>`).join('')}</ul>${fixo ? '' : `<button data-ver="${aba.nivel}">Ver como fica no nível ${NIVEIS[aba.nivel]}</button>`}</div></div></div>`
       : `<div class="pn-pagina">${pg.html}</div>`;
@@ -487,7 +500,8 @@ function montar(host, opts) {
     pg.depois();
     if (!bloq) contar();
   }
-  function irMes(m) { if (calc.meses.includes(m)) { S.mes = m; S.dia = null; render(); } }
+  function irMes(m) { if (calc.meses.includes(m)) { S.mes = m; S.modo = 'mes'; S.dia = null; render(); } }
+  function irAnoNav(a) { const m = ultimoDe(a); if (m) { S.mes = m; S.modo = 'ano'; S.dia = null; render(); } }
   function irAba(id) { S.aba = id; S.dia = null; render(); }
   function irNivel(n) { S.nivel = n; render(); }
 
@@ -499,7 +513,8 @@ function montar(host, opts) {
     else if (t.hasAttribute('data-rel')) { const cs = (S.visao === 'ano' ? P().essencial.anos : P().essencial.ciclos) || []; if (cs.length && window.PainelRelatorio) PainelRelatorio.abrir({ ciclos: cs, i: S.ciclo == null ? cs.length - 1 : S.ciclo, cliente: M.cliente.nome, nota: M.notaEscopo, dadosAte: M.dadosAte }); }
     else if (t.dataset.ciclo) { S.ciclo = +t.dataset.ciclo; render(); }
     else if (t.dataset.visao) { S.visao = t.dataset.visao; S.ciclo = null; render(); }
-    else if (t.dataset.mes) { const i = calc.meses.indexOf(S.mes) + +t.dataset.mes; if (calc.meses[i]) irMes(calc.meses[i]); }
+    else if (t.dataset.modo) { pararTour(); if (t.dataset.modo === 'ano') irAnoNav(S.mes.slice(0, 4)); else irMes(S.mes); }
+    else if (t.dataset.mes) { if (ANOM()) { const i = anosAsc.indexOf(S.mes.slice(0, 4)) + +t.dataset.mes; if (anosAsc[i]) irAnoNav(anosAsc[i]); } else { const i = calc.meses.indexOf(S.mes) + +t.dataset.mes; if (calc.meses[i]) irMes(calc.meses[i]); } }
     else if (t.dataset.ver) { irNivel(+t.dataset.ver); }
     else if (t.hasAttribute('data-limpa')) { S.grupo = null; render(); }
     else if (t.dataset.tab) {
@@ -514,7 +529,8 @@ function montar(host, opts) {
   arvB.addEventListener('click', (e) => { e.stopPropagation(); arvP.hidden = !arvP.hidden; });
   arvP.addEventListener('click', (e) => { e.stopPropagation(); const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.ano) { const ms = t.nextElementSibling, ab = ms.hidden; arvP.querySelectorAll('.pn-arv-ms').forEach((x) => { x.hidden = true; x.previousElementSibling.setAttribute('aria-expanded', false); x.previousElementSibling.firstElementChild.textContent = '▸'; }); ms.hidden = !ab; t.setAttribute('aria-expanded', ab); t.firstElementChild.textContent = ab ? '▾' : '▸'; }
-    else if (t.dataset.m) { arvP.hidden = true; pararTour(); irMes(t.dataset.m); } });
+    else if (t.dataset.m) { arvP.hidden = true; pararTour(); irMes(t.dataset.m); }
+    else if (t.dataset.a) { arvP.hidden = true; pararTour(); irAnoNav(t.dataset.a); } });
   document.addEventListener('click', () => { arvP.hidden = true; });
 
   function alternarRec(v) { S.rec = v == null ? !S.rec : v; host.classList.toggle('rec', S.rec); const b = $('[data-rec]'); if (b) b.classList.toggle('on', S.rec); setTimeout(() => charts.forEach((c) => c.resize()), 50); }
