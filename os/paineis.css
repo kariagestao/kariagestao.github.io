@@ -236,6 +236,7 @@
 .pn-s-marca{font:700 22px Montserrat,sans-serif;letter-spacing:.12em;color:#B87333}
 .pn-s-capac{margin-bottom:60px}
 .pn-s-rodape{font-size:14px;opacity:.55}
+.pn-s-dados{position:absolute;left:100px;right:100px;bottom:26px;font:500 13px Poppins,sans-serif;letter-spacing:.04em;opacity:.6;text-align:right}.pn-s-capa .pn-s-dados{color:#F8F6F3}
 .pn-s-duas{display:grid;grid-template-columns:1fr 1.25fr;gap:70px;margin-top:26px}
 .pn-s-sec{font:600 13px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a95a1;text-align:left;margin-bottom:18px}
 .pn-s-donut{display:flex;justify-content:center}

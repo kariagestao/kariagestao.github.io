@@ -16,7 +16,8 @@ const ultimoDia = (m) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7), 0)
 const nomeGrupo = (g) => (/sicredi/i.test(g) ? 'Sicredi' : g);
 const CORES = ['#0D1F2D', '#92B0CF', '#B87333', '#6a4ce2'];
 
-function pagina(cls, corpo) { return `<section class="pn-slide ${cls || ''}">${corpo}</section>`; }
+let DADOS_ATE = null;
+function pagina(cls, corpo) { return `<section class="pn-slide ${cls || ''}">${corpo}${DADOS_ATE ? `<div class="pn-s-dados">Dados atualizados até ${dmy(DADOS_ATE)}</div>` : ''}</section>`; }
 const cab = (olho, titulo, texto) => `<div class="pn-s-olho">${esc(olho)}</div><h1>${esc(titulo)}</h1>${texto ? `<p class="pn-s-txt">${esc(texto)}</p>` : ''}`;
 const tile = (rot, v, sub) => `<div class="pn-s-tile"><div class="pn-s-rot">${esc(rot)}</div><div class="pn-s-num">${nf(v)}</div>${sub ? `<div class="pn-s-sub">${esc(sub)}</div>` : ''}</div>`;
 const op = (rot, v) => `<div class="pn-s-op"><div class="pn-s-opn">${nf(v)}</div><div class="pn-s-opr">${esc(rot)}</div></div>`;
@@ -30,6 +31,7 @@ const barras = (itens, max, cor) => itens.map((x) => `<div class="pn-s-br"><div 
 
 function slides(d) {
   const cs = d.ciclos, i = d.i, c = cs[i], a = cs[i - 1] || null, cli = d.cliente;
+  DADOS_ATE = d.dadosAte || null;
   const ate = c.parcial ? c.ultimo : c.fim;
   const per = `${mesExt(c.inicio)} a ${mesExt(ate)}`;
   const S = [];

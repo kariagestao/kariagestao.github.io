@@ -122,7 +122,7 @@ function montar(host, opts) {
     </header>
     ${vitrine ? '<div class="pn-faixa">DADOS FICTÍCIOS · VERSÃO DE DEMONSTRAÇÃO DO PAINEL DE INDICADORES KARIA</div>' : ''}
     <nav class="pn-abas"></nav><div class="pn-filtro"></div><main class="pn-corpo"></main>
-    <footer class="pn-rodape">${vitrine ? 'Escritório, equipe e números inventados para demonstração.' : 'Painel gerado a partir dos relatórios do ' + esc(M.cliente.sistema) + '.'} · KARIA Gestão — Gestão que entrega. Estratégia que transforma.</footer>`;
+    <footer class="pn-rodape">${vitrine ? 'Escritório, equipe e números inventados para demonstração.' : 'Painel gerado a partir dos relatórios do ' + esc(M.cliente.sistema) + (M.dadosAte ? ' · Dados atualizados até ' + M.dadosAte.slice(8, 10) + '/' + M.dadosAte.slice(5, 7) + '/' + M.dadosAte.slice(0, 4) : '') + '.'} · KARIA Gestão — Gestão que entrega. Estratégia que transforma.</footer>`;
   const $ = (s) => host.querySelector(s);
   const corpo = $('.pn-corpo');
   const selMes = $('[data-sel=mes]');
@@ -462,7 +462,7 @@ function montar(host, opts) {
     const t = ev.target.closest('button'); if (!t) return;
     if (t.dataset.aba) { pararTour(); irAba(t.dataset.aba); }
     else if (t.dataset.nivel) { pararTour(); irNivel(+t.dataset.nivel); }
-    else if (t.hasAttribute('data-rel')) { const cs = P().essencial.ciclos || []; if (cs.length && window.PainelRelatorio) PainelRelatorio.abrir({ ciclos: cs, i: S.ciclo == null ? cs.length - 1 : S.ciclo, cliente: M.cliente.nome, nota: M.notaEscopo }); }
+    else if (t.hasAttribute('data-rel')) { const cs = P().essencial.ciclos || []; if (cs.length && window.PainelRelatorio) PainelRelatorio.abrir({ ciclos: cs, i: S.ciclo == null ? cs.length - 1 : S.ciclo, cliente: M.cliente.nome, nota: M.notaEscopo, dadosAte: M.dadosAte }); }
     else if (t.dataset.ciclo) { S.ciclo = +t.dataset.ciclo; render(); }
     else if (t.dataset.mes) { const i = calc.meses.indexOf(S.mes) + +t.dataset.mes; if (calc.meses[i]) irMes(calc.meses[i]); }
     else if (t.dataset.ver) { irNivel(+t.dataset.ver); }
