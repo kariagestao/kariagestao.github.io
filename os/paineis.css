@@ -286,3 +286,14 @@
   .pn-grade5.pn-grade{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pn-rel-bar span{display:none}.pn-rel-bar{padding:10px 12px}
 }
+
+/* seletor de mês em árvore (ano > mês) */
+.pn-arv{position:relative}
+.pn-arv-b{width:auto!important;min-width:150px;padding:0 10px;font:600 13px Poppins,sans-serif;color:#fff;background:none;border:0;cursor:pointer}
+.pn-arv-p{position:absolute;top:34px;left:50%;transform:translateX(-50%);z-index:60;background:#fff;color:#0D1F2D;border-radius:10px;box-shadow:0 10px 30px rgba(13,31,45,.28);padding:6px;min-width:190px;max-height:340px;overflow:auto;font:500 13px Poppins,sans-serif}
+.pn-arv-p[hidden],.pn-arv-ms[hidden]{display:none}
+.pn-mes .pn-arv-p button{width:100%;height:auto;text-align:left;color:#0D1F2D;background:none;border:0;border-radius:7px;padding:7px 10px;font:500 13px Poppins,sans-serif;cursor:pointer}
+.pn-mes .pn-arv-p button:hover{background:#f3ece4}
+.pn-mes .pn-arv-ano{font-weight:700;color:#0D1F2D}
+.pn-arv-ms{padding-left:14px}
+.pn-mes .pn-arv-m.on{background:#B87333;color:#fff}

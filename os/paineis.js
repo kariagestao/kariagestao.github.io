@@ -122,7 +122,7 @@ function montar(host, opts) {
     <header class="pn-topo">
       <div class="pn-marca"><div class="pn-logo">K</div><div><div class="pn-tit">Painel de Indicadores</div><div class="pn-sub">${esc(M.cliente.nome)} · Acompanhamento Estratégico · KARIA Gestão</div></div></div>
       <div class="pn-ctl">
-        <div class="pn-mes"><button data-mes="-1" title="Mês anterior">‹</button><select data-sel="mes"></select><button data-mes="1" title="Próximo mês">›</button></div>
+        <div class="pn-mes"><button data-mes="-1" title="Mês anterior">‹</button><div class="pn-arv"><button type="button" class="pn-arv-b" data-arv-b aria-haspopup="true"></button><div class="pn-arv-p" data-arv-p hidden></div></div><button data-mes="1" title="Próximo mês">›</button></div>
         <div class="pn-seg pn-grp-ed" data-seg ${fixo ? 'hidden' : ''}>${[1, 2, 3].map((n) => `<button data-nivel="${n}">${NIVEIS[n]}</button>`).join('')}</div>
         <button class="pn-btn pn-grp-ed" data-tour title="Percorre os módulos sozinho (tecla T)">▶ Tour</button>
         <button class="pn-btn pn-grp-ed" data-rec title="Esconde os controles para gravar (tecla G)">● Gravação</button>
@@ -134,9 +134,16 @@ function montar(host, opts) {
     <footer class="pn-rodape">${vitrine ? 'Escritório, equipe e números inventados para demonstração.' : 'Painel gerado a partir dos relatórios do ' + esc(M.cliente.sistema) + (M.dadosAte ? ' · Dados atualizados até ' + M.dadosAte.slice(8, 10) + '/' + M.dadosAte.slice(5, 7) + '/' + M.dadosAte.slice(0, 4) : '') + '.'} · KARIA Gestão — Gestão que entrega. Estratégia que transforma.</footer>`;
   const $ = (s) => host.querySelector(s);
   const corpo = $('.pn-corpo');
-  const selMes = $('[data-sel=mes]');
-  // árvore ano > mês: um grupo por ano (mais recente primeiro), meses dentro dele
-selMes.innerHTML = [...new Set(calc.meses.map((m) => m.slice(0, 4)))].reverse().map((a) => `<optgroup label="${a}">` + calc.meses.filter((m) => m.slice(0, 4) === a).reverse().map((m) => `<option value="${m}">${mesLongo(m).replace(/^./, (c) => c.toUpperCase())}</option>`).join('') + '</optgroup>').join('');
+  // seletor de mês em árvore: botão com o mês atual; ao abrir, uma pasta por ano (só o ano do mês atual aberto)
+  const arvB = $('[data-arv-b]'), arvP = $('[data-arv-p]');
+  const anos = [...new Set(calc.meses.map((m) => m.slice(0, 4)))].reverse();
+  const nomeMes = (m) => mesLongo(m).replace(/^./, (c) => c.toUpperCase());
+  const selMes = { set value(m) {
+    arvB.textContent = nomeMes(m) + ' ▾';
+    arvP.innerHTML = anos.map((a) => { const aberto = m.slice(0, 4) === a;
+      return `<div class="pn-arv-a"><button type="button" class="pn-arv-ano" data-ano="${a}" aria-expanded="${aberto}"><span>${aberto ? '▾' : '▸'}</span> ${a}</button><div class="pn-arv-ms" ${aberto ? '' : 'hidden'}>` +
+        calc.meses.filter((x) => x.slice(0, 4) === a).reverse().map((x) => `<button type="button" class="pn-arv-m ${x === m ? 'on' : ''}" data-m="${x}">${nomeMes(x).replace(/ de \d{4}$/, '')}</button>`).join('') + '</div></div>'; }).join('');
+  } };
 
   const P = () => calc.painel(S.mes, S.grupo);
   // posição de cada pessoa pelo total de tarefas que concluiu na história toda (a cor não muda de um mês para outro)
@@ -502,7 +509,11 @@ selMes.innerHTML = [...new Set(calc.meses.map((m) => m.slice(0, 4)))].reverse().
     else if (t.hasAttribute('data-rec')) { alternarRec(); }
     else if (t.hasAttribute('data-pdf')) { window.print(); }
   });
-  selMes.addEventListener('change', () => { pararTour(); irMes(selMes.value); });
+  arvB.addEventListener('click', (e) => { e.stopPropagation(); arvP.hidden = !arvP.hidden; });
+  arvP.addEventListener('click', (e) => { e.stopPropagation(); const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.ano) { const ms = t.nextElementSibling, ab = ms.hidden; arvP.querySelectorAll('.pn-arv-ms').forEach((x) => { x.hidden = true; x.previousElementSibling.setAttribute('aria-expanded', false); x.previousElementSibling.firstElementChild.textContent = '▸'; }); ms.hidden = !ab; t.setAttribute('aria-expanded', ab); t.firstElementChild.textContent = ab ? '▾' : '▸'; }
+    else if (t.dataset.m) { arvP.hidden = true; pararTour(); irMes(t.dataset.m); } });
+  document.addEventListener('click', () => { arvP.hidden = true; });
 
   function alternarRec(v) { S.rec = v == null ? !S.rec : v; host.classList.toggle('rec', S.rec); const b = $('[data-rec]'); if (b) b.classList.toggle('on', S.rec); setTimeout(() => charts.forEach((c) => c.resize()), 50); }
   function iniciarTour() {
