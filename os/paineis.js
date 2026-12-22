@@ -219,7 +219,7 @@ function montar(host, opts) {
     if (a && !falta(['proc']).length && a.fichas) txt.push(`A carteira passou de ${nf(a.fichas)} para ${nf(c.fichas)} processos ativos (${nf(pc(c.fichas, a.fichas), 0)}%).`);
     if (a && !falta(['ops']).length && a.total) txt.push(`O volume de operações da Controladoria foi de ${nf(c.total)} eventos, ${c.total >= a.total ? 'acima' : 'abaixo'} dos ${nf(a.total)} do ciclo anterior.`);
     if (c.parcial) txt.push('Ciclo em andamento: os números cobrem só os meses já fechados.');
-    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><h3>Relatório do ciclo</h3><div class="pn-leg">Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.</div>
+    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><div class="pn-cab"><div><h3>Relatório do ciclo</h3><div class="pn-leg">Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.</div></div><button class="pn-btn pn-grp-ed" data-rel title="Abrir os slides do relatório para salvar em PDF">▣ Gerar relatório (PDF)</button></div>
         <div class="pn-ciclos">${chips}</div><p class="pn-ciclo-txt">${esc(txt.join(' '))}</p></section></div>
       <div class="pn-grade pn-grade5">${t('c-car', 'Carteira ativa', 'fichas', { sub: undefined })}${t('c-cad', 'Cadastros no ciclo', 'cadastros')}${t('c-tot', 'Total de operações', 'total')}${t('c-prz', 'Prazos lançados', 'prazos')}${t('c-ana', 'Análises de ajuizamento', 'analises')}</div>
       <div class="pn-grade pn-grade5">${t('c-mon', 'Monitoramentos', 'monitoramentos')}${t('c-vin', 'Publicações vinculadas', 'vinculos')}${t('c-fat', 'Faturamentos solicitados', 'faturamentos')}${t('c-des', 'Descartadas / sem prazo', 'descartadas', { bom: 'down' })}${t('c-cump', 'Prazos no prazo', 'cumprimento', { suf: '%', dec: 1, pp: true, delta: a && a.cumprimento != null && c.cumprimento != null ? c.cumprimento - a.cumprimento : null })}</div>
@@ -462,6 +462,7 @@ function montar(host, opts) {
     const t = ev.target.closest('button'); if (!t) return;
     if (t.dataset.aba) { pararTour(); irAba(t.dataset.aba); }
     else if (t.dataset.nivel) { pararTour(); irNivel(+t.dataset.nivel); }
+    else if (t.hasAttribute('data-rel')) { const cs = P().essencial.ciclos || []; if (cs.length && window.PainelRelatorio) PainelRelatorio.abrir({ ciclos: cs, i: S.ciclo == null ? cs.length - 1 : S.ciclo, cliente: M.cliente.nome, nota: M.notaEscopo }); }
     else if (t.dataset.ciclo) { S.ciclo = +t.dataset.ciclo; render(); }
     else if (t.dataset.mes) { const i = calc.meses.indexOf(S.mes) + +t.dataset.mes; if (calc.meses[i]) irMes(calc.meses[i]); }
     else if (t.dataset.ver) { irNivel(+t.dataset.ver); }
