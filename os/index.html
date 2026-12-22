@@ -1240,7 +1240,10 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <button class="nav-tab" onclick="linzSwitchNav('publicacoes')">Publicações</button>
           <button class="nav-tab" onclick="linzSwitchNav('base')">Base</button>
           <button class="nav-tab" onclick="linzSwitchNav('faturamento')">Faturamento</button>
+          <button class="nav-tab" onclick="linzSwitchNav('paineis')">Painéis</button>
         </nav>
+  <!-- ===== ABA PAINÉIS (DEV-041) ===== -->
+  <div class="tab-panel" id="linz-tab-paineis"><div id="linz-paineis-host"></div></div>
   <!-- ===== ABA GERAR ===== -->
   <div class="tab-panel active" id="linz-tab-gerar">
     <div style="display:flex;gap:6px;margin-bottom:1rem">
@@ -1769,7 +1772,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
         <table class="et" style="width:100%">
           <thead><tr>
             <th>PJ</th><th>Processo</th><th>Grupo</th><th>Tipo de Ação</th>
-            <th>Autor</th><th>Réu</th><th>Ajuizamento</th><th></th>
+            <th>Autor</th><th>Réu</th><th>Ajuizamento</th><th>Ficha</th><th>Entrada</th><th>Situação</th><th>Orientação</th><th></th>
           </tr></thead>
           <tbody id="base-body"></tbody>
         </table>
@@ -4520,10 +4523,11 @@ async function salvarEAvancar(){
 
 // ===== NAV =====
 function linzSwitchNav(tab){
-  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['gerar','publicacoes','historico'][i]===tab));
-  document.querySelectorAll('.tab-panel').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('#mod-linzmeyer .nav > .nav-tab').forEach(el=>el.classList.toggle('active',(el.getAttribute('onclick')||'').includes("'"+tab+"'")));
+  document.querySelectorAll('#mod-linzmeyer .tab-panel').forEach(el=>el.classList.remove('active'));
   document.getElementById('linz-tab-'+tab).classList.add('active');
   if(tab==='historico') renderHistorico();
+  if(tab==='paineis' && window.paineisCliente) paineisCliente(document.getElementById('linz-paineis-host'),'linzmeyer');
 }
 
 // Subabas de Controle de Prazos
@@ -5570,7 +5574,14 @@ async function baseCarregar(){
   if(!el) return;
   el.innerHTML='<tr><td colspan="9" style="padding:12px;color:#888;text-align:center">Carregando...</td></tr>';
   if(!SB) return;
-  const {data,error}=await SB.from('base_processos').select('*').order('pj',{ascending:true});
+  // paginado: o PostgREST corta em 1000 linhas sem avisar
+  let data=[],error=null;
+  for(let ini=0;;ini+=1000){
+    const r=await SB.from('base_processos').select('*').order('pj',{ascending:true}).range(ini,ini+999);
+    if(r.error){error=r.error;break;}
+    data=data.concat(r.data||[]);
+    if(!r.data||r.data.length<1000) break;
+  }
   if(error||!data){el.innerHTML='<tr><td colspan="9" style="padding:12px;color:#cc3333">Erro ao carregar.</td></tr>';return;}
   baseData=data;
   basePopularFiltroTipo();
@@ -5592,7 +5603,7 @@ function baseFiltrar(){
     if(grupo&&r.grupo!==grupo) return false;
     if(tipo&&r.acao!==tipo) return false;
     if(q){
-      const txt=[r.pj,r.proc,r.acao,r.autor,r.reu,r.ajuizamento,r.obs_nao_pertence].join(' ').toLowerCase();
+      const txt=[r.pj,r.proc,r.ficha,r.acao,r.autor,r.reu,r.ajuizamento,r.obs_nao_pertence].join(' ').toLowerCase();
       if(!txt.includes(q)) return false;
     }
     return true;
@@ -5627,6 +5638,9 @@ function baseRenderTabela(){
     <td style="font-size:10px">${r.autor||'—'}</td>
     <td style="font-size:10px">${r.reu||'—'}</td>
     <td style="font-size:10px">${r.ajuizamento||'—'}</td>
+    <td style="font-size:10px;white-space:nowrap">${r.ficha||'—'}</td>
+    <td style="font-size:10px;white-space:nowrap">${r.entrada?r.entrada.slice(8,10)+'/'+r.entrada.slice(5,7)+'/'+r.entrada.slice(0,4):'—'}</td>
+    <td style="font-size:10px">${r.situacao==='ativo'?'Ativo':r.situacao==='encerrado'?'Encerrado':'—'}</td>
     <td style="font-size:10px">
       <input value="${(r.obs_nao_pertence||'').replace(/"/g,"'")}" placeholder="Orientação do escritório..." onchange="baseSalvarObs('${r.pj}','${r.proc}',this.value)" style="font-size:10px;border:.5px solid #e8e4dd;border-radius:3px;padding:2px 6px;width:200px;font-style:italic">
     </td>
@@ -5710,40 +5724,59 @@ async function baseImportar(e){
     const iAutor= fi('autor');
     const iReu  = fi('reu','réu');
     const iAjuiz= fiC('ajuizamento');
+    const iFicha= fiC('ficha');            // "Arquivo Ficha Incidente" (N12345.00 / M12345.01)
+    const iEntr = fi('data de entrada');   // entrada da ficha no CPJ
+    // Datas da coluna de entrada lidas sem formatação (evita confundir dia/mês)
+    const rowsRaw=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,cellDates:true});
+    const paraISO=v=>{
+      if(v instanceof Date&&!isNaN(v.getTime())){const d=new Date(v.getTime()+12*3600*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+      const m=String(v||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      if(m){const a=m[3].length===2?'20'+m[3]:m[3];return a+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}
+      const n=String(v||'').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return n?n[0]:null;
+    };
 
-    const upserts=[];
+    const mapa=new Map();
     for(let i=1;i<rows.length;i++){
       const r=rows[i];
       if(!r) continue;
-      const proc=String(r[iProc]||'').trim();
-      if(!proc||proc==='undefined'||proc==='null') continue;
+      let proc=String(r[iProc]||'').trim();
+      if(proc==='undefined'||proc==='null') proc='';   // ficha sem número = pendente de ajuizamento
       const pj=String(r[iPJ]||'').replace('.0','').trim();
       if(!pj) continue;
+      const ficha=iFicha>=0?String(r[iFicha]||'').trim():'';
+      const sit=/^N/i.test(ficha)?'ativo':(/^M/i.test(ficha)?'encerrado':null);
+      const entrada=iEntr>=0?paraISO((rowsRaw[i]||[])[iEntr]):null;
       let ajuiz='';
       if(r[iAjuiz]){
         const d=new Date(r[iAjuiz]);
         if(!isNaN(d.getTime())) ajuiz=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
         else ajuiz=String(r[iAjuiz]).trim();
       }
-      upserts.push({
+      // obs_nao_pertence não entra aqui: reimportar não apaga a orientação já escrita pelo escritório
+      mapa.set(pj+'|'+proc,{
         pj,proc,
         grupo:String(r[iGrupo]||'').trim(),
         acao:String(r[iAcao]||'').trim(),
         autor:String(r[iAutor]||'').trim(),
         reu:String(r[iReu]||'').trim(),
         ajuizamento:ajuiz,
-        obs_nao_pertence:'',
+        ficha:ficha||null,
+        situacao:sit,
+        entrada,
         user_id:uid
       });
     }
+    const upserts=[...mapa.values()];
 
-    let ok=0;
+    let ok=0, erro='';
     for(let i=0;i<upserts.length;i+=100){
       const batch=upserts.slice(i,i+100);
       const {error}=await SB.from('base_processos').upsert(batch,{onConflict:'pj,proc',ignoreDuplicates:false});
-      if(!error) ok+=batch.length;
+      if(!error) ok+=batch.length; else if(!erro) erro=error.message;
     }
-    alert(`Importação concluída: ${ok} de ${upserts.length} processos salvos.`);
+    const comFicha=upserts.filter(x=>x.ficha).length, semNum=upserts.filter(x=>!x.proc).length;
+    alert(`Importação concluída: ${ok} de ${upserts.length} processos salvos.\n${comFicha} com ficha, ${semNum} sem número de processo (pendentes de ajuizamento).`+(erro?`\n\nErro no banco: ${erro}`:''));
     e.target.value='';
     baseCarregar();
   };
@@ -6586,9 +6619,10 @@ let fatProc=null; // processo atual carregado
 // Atualizar switchNav para incluir faturamento
 const _linzSwitchNavOrig=linzSwitchNav;
 linzSwitchNav=function(tab){
-  document.querySelectorAll('.nav-tab').forEach((el,i)=>el.classList.toggle('active',['gerar','publicacoes','base','faturamento'][i]===tab));
-  document.querySelectorAll('.tab-panel').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('#mod-linzmeyer .nav > .nav-tab').forEach(el=>el.classList.toggle('active',(el.getAttribute('onclick')||'').includes("'"+tab+"'")));
+  document.querySelectorAll('#mod-linzmeyer .tab-panel').forEach(el=>el.classList.remove('active'));
   document.getElementById('linz-tab-'+tab).classList.add('active');
+  if(tab==='paineis' && window.paineisCliente) paineisCliente(document.getElementById('linz-paineis-host'),'linzmeyer');
   if(tab==='faturamento') fatCarregarLista();
   if(tab==='base') baseCarregar();
   if(tab==='publicacoes' && window.agendaControladoria) agendaControladoria(false);
@@ -8133,7 +8167,7 @@ async function kariaEnviar(){
 <script src="paineis-dados.js?v=5"></script>
 <script src="paineis.js?v=8"></script>
 <script src="paineis-relatorio.js?v=3"></script>
-<script src="paineis-os.js?v=1"></script>
+<script src="paineis-os.js?v=2"></script>
 <script src="kcontrollers.js?v=5"></script>
 <script src="kcontrollers-materiais.js?v=2"></script>
 <script src="kcontrollers-mimo.js?v=6"></script>
