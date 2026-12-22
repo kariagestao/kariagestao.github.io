@@ -135,7 +135,8 @@ function montar(host, opts) {
   const $ = (s) => host.querySelector(s);
   const corpo = $('.pn-corpo');
   const selMes = $('[data-sel=mes]');
-  selMes.innerHTML = calc.meses.slice().reverse().map((m) => `<option value="${m}">${mesLongo(m).replace(/^./, (c) => c.toUpperCase())}</option>`).join('');
+  // árvore ano > mês: um grupo por ano (mais recente primeiro), meses dentro dele
+selMes.innerHTML = [...new Set(calc.meses.map((m) => m.slice(0, 4)))].reverse().map((a) => `<optgroup label="${a}">` + calc.meses.filter((m) => m.slice(0, 4) === a).reverse().map((m) => `<option value="${m}">${mesLongo(m).replace(/^./, (c) => c.toUpperCase())}</option>`).join('') + '</optgroup>').join('');
 
   const P = () => calc.painel(S.mes, S.grupo);
   // posição de cada pessoa pelo total de tarefas que concluiu na história toda (a cor não muda de um mês para outro)
