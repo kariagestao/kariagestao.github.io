@@ -307,6 +307,20 @@
       ],
       "content": "Os prazos processuais voltam a correr em 21 de janeiro de 2027, uma quinta-feira. O artigo 220 do Código de Processo Civil suspende o curso dos prazos entre 20 de dezembro e 20 de janeiro, inclusive. No dia seguinte, a contagem é retomada. Essa é a resposta curta. A resposta que protege o escritório é mais longa, porque cada prazo da carteira precisa ser conferido individualmente: depende do tribunal, da data em que a intimação foi disponibilizada, do tipo de processo e do calendário local de janeiro. Neste artigo, mostramos como conferir a contagem prazo a prazo, sem depender da memória de ninguém nem confiar cegamente no cálculo automático do sistema. Serve ao sócio que quer segurança sobre a carteira e ao Controller Jurídico que precisa validar os prazos lançados durante a suspensão. Quando os prazos voltam a correr em 2027: a resposta direta A suspensão termina em 20 de janeiro de 2027, uma quarta-feira. Os prazos voltam a correr em 21 de janeiro de 2027. O texto do artigo 220 do CPC é objetivo: \"Suspende-se o curso do prazo processual nos dias compreendidos entre 20 de dezembro e 20 de janeiro, inclusive\". A palavra \"inclusive\" importa. Os dias 20 de dezembro e 20 de janeiro estão dentro da suspensão, e nenhum deles conta. Na prática, o retorno afeta dois grupos diferentes de prazos: Prazos que já estavam correndo antes de 20 de dezembro. Eles ficaram parados e retomam a contagem do ponto onde pararam. Prazos de intimações recebidas durante a suspensão. Eles ainda não co...",
       "url": "/blog/posts/quando-os-prazos-voltam-a-correr-em-2027.html"
+    },
+    {
+      "title": "IA sem regra no escritório de advocacia: o papel da controladoria jurídica no uso de ferramentas não autorizadas",
+      "slug": "ia-nao-autorizada-escritorio-de-advocacia-controladoria-juridica",
+      "summary": "Como a controladoria jurídica organiza o uso de IA no escritório de advocacia: mapeamento, política simples, revisão humana e registro, sem travar a equipe.",
+      "tags": [
+        "O que os números mostram sobre IA nos escritórios de advocacia",
+        "Os riscos do uso informal: sigilo, dados de clientes e erros sem revisão",
+        "Mapear antes de proibir: onde a IA já entrou na rotina",
+        "Política de uso de IA simples: tarefas, ferramentas e responsáveis",
+        "Revisão e registro: como a controladoria jurídica acompanha o uso de IA"
+      ],
+      "content": "A inteligência artificial já está na rotina de muitos escritórios, mas nem sempre porque os sócios decidiram assim. Segundo o relatório Future of Professionals 2026, da Thomson Reuters, citado pela Migalhas, 34% dos profissionais usam ferramentas de IA que a própria organização não autorizou. Em resumo: a equipe usa, e a gestão muitas vezes não sabe como. A resposta curta para quem pergunta como lidar com isso é esta: a controladoria jurídica organiza o uso de IA tratando-o como processo. Primeiro mapeia o que já se usa, sem punir ninguém. Depois define quais ferramentas são permitidas, quais dados nunca entram nelas e quem revisa cada resultado. Por fim, registra o uso e acompanha indicadores. Proibir tudo não resolve. Liberar tudo também não. O problema está menos na ferramenta e mais na falta de regra. Neste artigo, mostramos como estruturar essa regra sem travar a equipe. O que os números mostram sobre IA nos escritórios de advocacia A IA entrou pela equipe, não pela porta da gestão. O dado de 34% de uso não autorizado tem nome no mercado: \"shadow AI\", a IA usada à sombra das políticas oficiais. O mesmo relatório da Thomson Reuters traz outro dado que ajuda a entender o cenário: 24% dos profissionais de escritórios recusariam uma oferta de emprego em uma organização que não oferecesse IA. Leia os dois números juntos. De um lado, uma parcela relevante das pessoas já usa a tecnologia por conta própria. De outro, parte dos profissionais considera a IA uma condição de trabalh...",
+      "url": "/blog/posts/ia-nao-autorizada-escritorio-de-advocacia-controladoria-juridica.html"
     }
   ]
 }
