@@ -98,7 +98,8 @@ function criar(M) {
     const concEm = (m) => tar.filter((t) => t.conc && D.mes(t.conc) === m);
 
     const k = (fn) => { const serie = m12.map(fn); return { v: serie[11], prev: serie[10], serie, delta: varPct(serie[11], serie[10]) }; };
-    const cadEm = (m) => todosProc.filter((p) => p.entrada && D.mes(p.entrada) === m).length;   // cadastros = data de entrada da ficha (principais e incidentes)
+    const dataCad = (p) => (p.semNumero ? null : (p.aju || p.entrada));   // cadastro = data de ajuizamento da ficha com número (principais e incidentes); ficha sem número ainda não foi ajuizada
+    const cadEm = (m) => todosProc.filter((p) => { const d = dataCad(p); return d && D.mes(d) === m; }).length;
     // volume de operações: eventos da Controladoria (monitoramentos, vínculos de publicação), prazos lançados (= publicações tratadas),
     // faturamentos solicitados (agenda Financeiro) e tarefas descartadas ou sem prazo. Não filtra por grupo (o CPJ não traz grupo nesses eventos).
     const descartou = (s) => s === 'Descartada' || s === 'Sem prazo';
@@ -132,8 +133,8 @@ function criar(M) {
       const som = (f) => ms.reduce((t, m) => t + f(m), 0), f = D.fim(ultimo);
       const doCiclo = tarP.filter((t) => ms.includes(D.mes(t.fatal)));
       ciclos.push({ n, inicio: ini, fim: todos[todos.length - 1], ultimo, parcial: todos.length !== ms.length, rotulo: mesCurto(ini) + ' a ' + mesCurto(todos[todos.length - 1]),
-        // carteira da base no fim do ciclo = fichas ativas já cadastradas (data de entrada) até aquela data; é a contagem do relatório semestral
-        ...(() => { const base = todosProc.filter((p) => !p.semNumero && ((p.entrada || p.aju || '0000') <= f) && vivo(p, f));
+        // carteira da base no fim do ciclo = fichas ativas já ajuizadas (data de ajuizamento) até aquela data; é a contagem do relatório semestral
+        ...(() => { const base = todosProc.filter((p) => !p.semNumero && ((dataCad(p) || '9999') <= f) && vivo(p, f));
           const acoes = contar(base, (p) => p.acao), topo = acoes.slice(0, 5), resto = acoes.slice(5).reduce((t, x) => t + x.v, 0);
           return { fichas: base.length, ativos: base.filter((p) => !p.incidente).length, incidentes: base.filter((p) => p.incidente).length, porGrupo: contar(base, (p) => p.grupo),
             porAcao: topo.concat(resto ? [{ nome: 'Outros', v: resto }] : []),

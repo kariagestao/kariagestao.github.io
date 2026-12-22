@@ -256,7 +256,7 @@ function montar(host, opts) {
       ${card('g-acao', 'Carteira por tipo de ação', 'Processos ativos', 'pn-c4')}
       ${card('g-trib', 'Carteira por tribunal', 'Processos ativos', 'pn-c4')}</div>
       <div class="pn-grade">
-      ${card('g-cad', 'Cadastros por mês', 'Fichas novas no CPJ (principais e incidentes), pela data de entrada.', 'pn-c4')}
+      ${card('g-cad', 'Cadastros por mês', 'Fichas novas no CPJ (principais e incidentes), pela data de ajuizamento.', 'pn-c4')}
       ${card('g-es', 'Entradas e saídas', 'Processos que entraram e que foram encerrados, por mês.', 'pn-c4')}
       ${card('g-pub', 'Publicações recebidas e tratadas', 'Por mês de recebimento.', 'pn-c4')}
       ${card('g-lag', 'Tempo médio de tratativa', 'Dias entre a publicação e o lançamento do prazo. Meta: até 1,5 dia.', 'pn-c4')}</div>`,
