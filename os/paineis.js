@@ -11,7 +11,16 @@ const { criar, D, mesCurto, mesLongo, mesNome } = raiz.PainelCalc;
 
 const COR = { azul: '#257de0', azulClaro: '#84b9f3', cobre: '#B87333', aqua: '#00b894', violeta: '#6a4ce2', cinza: '#9aa3ad', musgo: '#0D1F2D',
   tinta: '#191919', tinta2: '#666666', grade: '#e7e7e7', base: '#c2c2c2', bom: '#0aac23', aviso: '#fbb315', ruim: '#dc3c3d' };
-const COR_PESSOA = { s: '#0D1F2D', c: '#257de0', a1: '#B87333', a2: '#00b894', e: '#6a4ce2' };
+// cores das pessoas: as 7 que mais executam têm cor própria (fixa, pela posição na equipe inteira); as demais ficam em cinza e viram "Demais" nos gráficos
+const PALETA_P = [COR.azul, COR.cobre, COR.aqua, COR.violeta, '#e84393', '#d4a300', '#5f6b7a'];
+// as N maiores categorias de uma lista {nome, v}; o resto soma em "Outros" (evita gráfico com dezenas de rótulos)
+const topN = (lista, n) => {
+  const a = lista.filter((x) => x.nome !== 'Outros').sort((x, y) => y.v - x.v);
+  const resto = a.slice(n).reduce((s, x) => s + x.v, 0) + lista.filter((x) => x.nome === 'Outros').reduce((s, x) => s + x.v, 0);
+  const t = a.slice(0, n).map((x) => ({ nome: x.nome, v: x.v }));
+  if (resto) t.push({ nome: 'Outros', v: resto });
+  return t;
+};
 const COR_GRUPO = [COR.azul, COR.cobre, COR.aqua, COR.violeta];
 const NIVEIS = { 1: 'Essencial', 2: 'Evolução', 3: 'Estratégico' };
 const ABAS = [
@@ -129,6 +138,12 @@ function montar(host, opts) {
   selMes.innerHTML = calc.meses.slice().reverse().map((m) => `<option value="${m}">${mesLongo(m).replace(/^./, (c) => c.toUpperCase())}</option>`).join('');
 
   const P = () => calc.painel(S.mes, S.grupo);
+  // posição de cada pessoa pelo total de tarefas que concluiu na história toda (a cor não muda de um mês para outro)
+  const contaPor = {}; (M.tarefas || []).forEach((t) => { if (t.por) contaPor[t.por] = (contaPor[t.por] || 0) + 1; });
+  const ordemP = Object.keys(contaPor).sort((a, b) => contaPor[b] - contaPor[a]);
+  const corP = (id) => { const i = ordemP.indexOf(id); return i >= 0 && i < PALETA_P.length ? PALETA_P[i] : COR.cinza; };
+  // ajusta a altura de um gráfico horizontal ao número de barras
+  const altura = (id, n) => { const b = host.querySelector('#box-' + id); if (b) b.style.height = Math.max(200, n * 36 + 16) + 'px'; };
   const nivelOk = (n) => n <= S.nivel;
 
   /* ---- gráficos ---- */
@@ -250,8 +265,10 @@ function montar(host, opts) {
       grafico('g-grupo', { type: 'bar', data: { labels: grupos.map((x) => x.nome), datasets: [barra(grupos.map((x, i) => (S.grupo && S.grupo !== x.nome ? COR_GRUPO[i % 4] + '44' : COR_GRUPO[i % 4])), { label: 'Processos ativos', data: grupos.map((x) => x.v), barThickness: 28 })] },
         options: junta(HORIZ(), { plugins: { pnRotulos: { fmt: (v) => nf(v) + ' · ' + nf((v / todos.totalAtivos) * 100) + '%' } },
           onClick: (_e, els) => { if (els.length) { const g = grupos[els[0].index].nome; S.grupo = S.grupo === g ? null : g; render(); } }, onHover: (ev, els) => { ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; } }) });
-      grafico('g-acao', { type: 'bar', data: { labels: e.porAcao.map((x) => quebra(x.nome, 20)), datasets: [barra(COR.azul, { label: 'Processos ativos', data: e.porAcao.map((x) => x.v), barThickness: 20 })] }, options: HORIZ() });
-      grafico('g-trib', { type: 'bar', data: { labels: e.porTribunal.map((x) => x.nome), datasets: [barra(COR.azul, { label: 'Processos ativos', data: e.porTribunal.map((x) => x.v), barThickness: 26 })] }, options: HORIZ() });
+      const ac = topN(e.porAcao, 8), tr = topN(e.porTribunal, 7);
+      altura('g-acao', ac.length); altura('g-trib', tr.length);
+      grafico('g-acao', { type: 'bar', data: { labels: ac.map((x) => quebra(x.nome, 22)), datasets: [barra(COR.azul, { label: 'Processos ativos', data: ac.map((x) => x.v), barThickness: 18 })] }, options: HORIZ() });
+      grafico('g-trib', { type: 'bar', data: { labels: tr.map((x) => x.nome), datasets: [barra(COR.azul, { label: 'Processos ativos', data: tr.map((x) => x.v), barThickness: 18 })] }, options: HORIZ() });
       grafico('g-cad', { data: { labels: p.mesesRot12, datasets: [barra(COR.violeta, { label: 'Cadastros', data: e.cadastros.serie })] }, options: junta(BASE, { plugins: { legend: legenda } }) });
       grafico('g-es', { data: { labels: p.mesesRot12, datasets: [barra(COR.azul, { label: 'Entraram', data: e.novos.serie }), barra(COR.cobre, { label: 'Encerrados', data: e.encerrados.serie })] }, options: junta(BASE, { plugins: { legend: legenda } }) });
       grafico('g-pub', { data: { labels: p.mesesRot12, datasets: [linha(COR.azul, { label: 'Recebidas', data: e.recebidas.serie }), linha(COR.cobre, { label: 'Tratadas', data: e.tratadas.serie })] }, options: junta(BASE, { plugins: { legend: legenda } }) });
@@ -262,13 +279,19 @@ function montar(host, opts) {
   function pEquipe() {
     if (falta(['por']).length) return { html: `<div class="pn-grade">${aguarda('Produtividade por pessoa', ['por'], 'pn-c12')}</div>`, depois() {} };
     const p = P(), e = p.essencial, pr = e.produtividade;
-    const alpha = (id) => (S.pessoa && S.pessoa !== id ? '33' : '');
+    // 7 pessoas com cor própria + "Demais" (cinza) para a cauda; destacar uma pessoa esmaece as outras
+    const ind = pr.filter((x) => corP(x.id) !== COR.cinza).sort((a, b) => ordemP.indexOf(a.id) - ordemP.indexOf(b.id));
+    const cauda = pr.filter((x) => corP(x.id) === COR.cinza);
+    const gr = ind.map((x) => ({ ids: [x.id], nome: x.nome, cor: corP(x.id), serie: x.serie, v: x.concluidas }));
+    if (cauda.length) gr.push({ ids: cauda.map((x) => x.id), nome: cauda.length === 1 ? cauda[0].nome : `Demais pessoas (${cauda.length})`, cor: COR.cinza,
+      serie: cauda[0].serie.map((_, i) => cauda.reduce((s, x) => s + x.serie[i], 0)), v: cauda.reduce((s, x) => s + x.concluidas, 0) });
+    const alpha = (g) => (S.pessoa && !g.ids.includes(S.pessoa) ? '33' : '');
     const linhas = pr.slice().sort((a, b) => b.concluidas - a.concluidas).map((x) => {
       const d = x.anterior ? ((x.concluidas - x.anterior) / x.anterior) * 100 : null;
       const est = x.pctPrazo == null ? 'neutro' : x.pctPrazo >= 97 ? 'bom' : x.pctPrazo >= 93 ? 'atencao' : 'critico';
-      return `<tr data-id="${x.id}" class="${S.pessoa === x.id ? 'sel' : ''}"><td><span class="pn-dot" style="background:${COR_PESSOA[x.id] || COR.cinza}"></span><b>${esc(x.nome)}</b></td><td>${PAPEL[x.papel] || ''}</td>
+      return `<tr data-id="${x.id}" class="${S.pessoa === x.id ? 'sel' : ''}"><td><span class="pn-dot" style="background:${corP(x.id)}"></span><b>${esc(x.nome)}</b></td><td>${PAPEL[x.papel] || ''}</td>
         <td class="n"><b>${nf(x.concluidas)}</b></td><td class="n">${d == null ? '—' : (d >= 0 ? '▲ ' : '▼ ') + nf(Math.abs(d), 1) + '%'}</td>
-        <td><div class="pn-bar"><i style="width:${Math.min(100, x.pctPrazo || 0)}%;background:${COR_PESSOA[x.id] || COR.cinza}"></i></div></td><td><span class="pn-pill ${est}">${x.pctPrazo == null ? '—' : nf(x.pctPrazo, 1) + '%'}</span></td></tr>`;
+        <td><div class="pn-bar"><i style="width:${Math.min(100, x.pctPrazo || 0)}%;background:${corP(x.id)}"></i></div></td><td><span class="pn-pill ${est}">${x.pctPrazo == null ? '—' : nf(x.pctPrazo, 1) + '%'}</span></td></tr>`;
     }).join('');
     return { html: `<div class="pn-grade">
       ${card('g-prod', 'Tarefas concluídas por pessoa', 'Últimos 12 meses. Clique em uma pessoa na tabela para destacá-la.', 'pn-c8', 'alto')}
@@ -276,9 +299,9 @@ function montar(host, opts) {
       <div class="pn-grade"><section class="pn-card pn-c12"><h3>Produtividade no mês</h3><div class="pn-leg">Tarefas concluídas, variação sobre o mês anterior e percentual concluído dentro do prazo.</div>
       <table class="pn-tb"><thead><tr><th>Pessoa</th><th>Papel</th><th class="n">Concluídas</th><th class="n">vs mês anterior</th><th>No prazo</th><th></th></tr></thead><tbody>${linhas}</tbody></table></section></div>`,
     depois() {
-      grafico('g-prod', { data: { labels: p.mesesRot12, datasets: pr.map((x) => barra(COR_PESSOA[x.id] + alpha(x.id), { label: x.nome, data: x.serie, stack: 's', borderRadius: 0, maxBarThickness: 38 })) },
+      grafico('g-prod', { data: { labels: p.mesesRot12, datasets: gr.map((g) => barra(g.cor + alpha(g), { label: g.nome, data: g.serie, stack: 's', borderRadius: 0, maxBarThickness: 38 })) },
         options: junta(BASE, { plugins: { legend: legenda }, scales: { x: { stacked: true }, y: { stacked: true } } }) });
-      grafico('g-part', { type: 'doughnut', data: { labels: pr.map((x) => x.nome), datasets: [{ data: pr.map((x) => x.concluidas), backgroundColor: pr.map((x) => COR_PESSOA[x.id] + alpha(x.id)), borderColor: '#fff', borderWidth: 2, hoverOffset: 6, label: 'Tarefas' }] },
+      grafico('g-part', { type: 'doughnut', data: { labels: gr.map((g) => g.nome), datasets: [{ data: gr.map((g) => g.v), backgroundColor: gr.map((g) => g.cor + alpha(g)), borderColor: '#fff', borderWidth: 2, hoverOffset: 6, label: 'Tarefas' }] },
         options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: legenda, tooltip: BASE.plugins.tooltip } } });
       host.querySelectorAll('.pn-tb tr[data-id]').forEach((tr) => tr.addEventListener('click', () => { S.pessoa = S.pessoa === tr.dataset.id ? null : tr.dataset.id; render(); }));
     } };
@@ -304,7 +327,9 @@ function montar(host, opts) {
     depois() {
       grafico('g-cump', { data: { labels: p.mesesRot12, datasets: [linha(COR.azul, { label: 'Cumpridos no prazo (%)', data: v.cumprimento.serie.map((x) => +x.toFixed(1)), fill: true, backgroundColor: COR.azul + '1a' }), tracejada(COR.cobre, 'Meta do ciclo (98%)', 12, 98)] },
         options: junta(BASE, { plugins: { legend: legenda }, scales: { y: { beginAtZero: false, suggestedMin: 85, suggestedMax: 100 } } }) });
-      grafico('g-tipo', { type: 'bar', data: { labels: v.tiposAbertos.map((x) => quebra(x.nome, 20)), datasets: [barra(COR.azul, { label: 'Prazos abertos', data: v.tiposAbertos.map((x) => x.v), barThickness: 16 })] }, options: HORIZ() });
+      const tp = topN(v.tiposAbertos, 8);
+      altura('g-tipo', tp.length);
+      grafico('g-tipo', { type: 'bar', data: { labels: tp.map((x) => quebra(x.nome, 22)), datasets: [barra(COR.azul, { label: 'Prazos abertos', data: tp.map((x) => x.v), barThickness: 18 })] }, options: HORIZ() });
       grafico('g-resp', { data: { labels: v.porResp.map((x) => x.nome.split(' ').slice(0, 2).join(' ')), datasets: [
         barra(COR.cobre, { label: 'Vencem em até 7 dias', data: v.porResp.map((x) => x.criticos), stack: 'r', borderRadius: 0 }),
         barra(COR.azulClaro, { label: 'Demais prazos abertos', data: v.porResp.map((x) => x.v - x.criticos), stack: 'r', borderRadius: 0 })] },
