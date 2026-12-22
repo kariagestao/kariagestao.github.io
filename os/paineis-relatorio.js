@@ -36,11 +36,11 @@ function slides(d) {
   const per = `${mesExt(c.inicio)} a ${mesExt(ate)}`;
   const S = [];
   // 1 — capa
-  S.push(pagina('pn-s-capa', `<div class="pn-s-marca">KARIA Gestão</div><div class="pn-s-capac"><div class="pn-s-olho">Relatório do ${c.n}º ciclo${c.parcial ? ' · parcial' : ''}</div><h1>Controladoria Jurídica</h1><h2>${esc(cli)}</h2>
+  S.push(pagina('pn-s-capa', `<div class="pn-s-marca">KARIA Gestão</div><div class="pn-s-capac"><div class="pn-s-olho">${c.tipo === 'ano' ? 'Relatório anual · ' + c.nome.replace('ano ', '') : 'Relatório do ' + c.nome}${c.parcial ? ' · parcial' : ''}</div><h1>Controladoria Jurídica</h1><h2>${esc(cli)}</h2>
     <p>${dmy(c.inicio + '-01')} a ${dmy(ate + '-' + ultimoDia(ate))}</p></div><div class="pn-s-rodape">Acompanhamento Estratégico · KARIA Gestão</div>`));
   // 2 — evolução da base
   const gr = (c.porGrupo || []).map((x) => ({ nome: nomeGrupo(x.nome), v: x.v }));
-  S.push(pagina('', `${cab(`${c.n}º ciclo · ${dmy(c.inicio + '-01')} a ${dmy(ate + '-' + ultimoDia(ate))}`, 'Evolução da base',
+  S.push(pagina('', `${cab(`${c.nome} · ${dmy(c.inicio + '-01')} a ${dmy(ate + '-' + ultimoDia(ate))}`, 'Evolução da base',
     a ? `A carteira ${c.fichas >= a.fichas ? 'cresceu' : 'reduziu'} no ciclo, de ${nf(a.fichas)} para ${nf(c.fichas)} processos ativos. O trabalho de estruturação e higienização da base permite uma gestão precisa de cada processo, com rastreabilidade, histórico e controle de prazos integrados.`
       : 'O trabalho de estruturação e higienização da base permite uma gestão precisa de cada processo, com rastreabilidade, histórico e controle de prazos integrados.')}
     <div class="pn-s-tiles">${tile('Processos ativos', c.fichas, 'Carteira total em gestão')}${gr.map((x) => tile(x.nome, x.v, x.nome === 'Outros clientes' ? 'Demais carteiras' : `Processos ${x.nome} ativos`)).join('')}${tile('Cadastros no ciclo', c.cadastros, 'Novos processos cadastrados')}</div>`));
@@ -52,28 +52,28 @@ function slides(d) {
       <div><div class="pn-s-sec">Por tipo de ação</div>${barras(c.porAcao || [], maxA)}
       ${c.aguardando ? `<div class="pn-s-sep"></div>${barras([{ nome: 'Aguardando ajuizamento', v: c.aguardando }], maxA, '#d69a62')}` : ''}</div></div>`));
   // 4 — operações
-  S.push(pagina('', `${cab(`Atividades · ${c.n}º ciclo`, 'Volume de operações realizadas', 'Cada evento representa uma ação executada pela Controladoria Jurídica, da publicação tratada ao prazo lançado, passando pelo monitoramento contínuo dos processos ativos.')}
+  S.push(pagina('', `${cab(`Atividades · ${c.nome}`, 'Volume de operações realizadas', 'Cada evento representa uma ação executada pela Controladoria Jurídica, da publicação tratada ao prazo lançado, passando pelo monitoramento contínuo dos processos ativos.')}
     <div class="pn-s-ops">${op('Monitoramentos', c.monitoramentos)}${op('Prazos lançados', c.prazos)}${op('Publicações vinculadas', c.vinculos)}${op('Análises de ajuizamento', c.analises)}${op('Faturamentos solicitados', c.faturamentos)}${op('Descartadas / sem prazo', c.descartadas)}</div>`));
   // 5 — evolução em números (ciclo anterior x este)
   if (a) {
     const ind = [['Cadastros realizados', 'cadastros'], ['Total de operações', 'total'], ['Monitoramentos', 'monitoramentos'], ['Prazos lançados', 'prazos'], ['Vínculos de publicação', 'vinculos'], ['Análises de ajuizamento', 'analises'], ['Faturamentos', 'faturamentos']];
     const mx = Math.max(1, ...ind.map((x) => Math.max(c[x[1]], a[x[1]])));
-    S.push(pagina('pn-s-bege', `${cab('Crescimento entre ciclos', 'Evolução em números', 'A comparação entre os dois ciclos mostra a evolução da operação em cada frente, mantendo a qualidade da entrega ao longo da expansão.')}
-      <div class="pn-s-key"><i style="background:#c8cbd0"></i>${a.n}º ciclo<i style="background:#B87333;margin-left:18px"></i>${c.n}º ciclo</div>
+    S.push(pagina('pn-s-bege', `${cab((c.tipo === 'ano' ? 'Crescimento entre anos' : 'Crescimento entre ciclos'), 'Evolução em números', 'A comparação entre os dois ciclos mostra a evolução da operação em cada frente, mantendo a qualidade da entrega ao longo da expansão.')}
+      <div class="pn-s-key"><i style="background:#c8cbd0"></i>${a.nome}<i style="background:#B87333;margin-left:18px"></i>${c.nome}</div>
       <div class="pn-s-cmp">${ind.map(([r, f]) => `<div class="pn-s-cmpl"><span>${esc(r)}</span><div><div class="pn-s-trilho"><i style="width:${(a[f] / mx) * 100}%;background:#c8cbd0"></i><b>${nf(a[f])}</b></div><div class="pn-s-trilho"><i style="width:${(c[f] / mx) * 100}%;background:#B87333"></i><b style="color:#B87333">${nf(c[f])}</b></div></div></div>`).join('')}</div>`));
   }
   // 6 — visão consolidada (todos os ciclos) + nota de escopo
   const linhas = [['Processos ativos', 'fichas'], ['Cadastros realizados', 'cadastros'], ['Eventos totais', 'total'], ['Prazos lançados', 'prazos'], ['Análises de ajuizamento', 'analises'], ['Faturamentos', 'faturamentos'], ['Monitoramentos', 'monitoramentos'], ['Publicações vinculadas', 'vinculos']];
   const ult = cs.slice(0, i + 1).slice(-2);
   S.push(pagina('', `${cab(`Visão consolidada · ${cs[0] ? mesTit(cs[0].inicio).toLowerCase() : ''}`, 'Do início à maturidade')}
-    <div class="pn-s-ciclos">${ult.map((x, j) => `<div class="pn-s-cc ${j === ult.length - 1 ? 'atual' : ''}"><div class="pn-s-ccr">${x.n}º ciclo · ${esc(curto(x.inicio))} a ${esc(curto(x.parcial ? x.ultimo : x.fim))}</div>${linhas.map(([r, f]) => `<div class="pn-s-cl"><span>${esc(r)}</span><b>${nf(x[f])}</b></div>`).join('')}</div>`).join('')}</div>
+    <div class="pn-s-ciclos">${ult.map((x, j) => `<div class="pn-s-cc ${j === ult.length - 1 ? 'atual' : ''}"><div class="pn-s-ccr">${esc(x.nome)} · ${esc(curto(x.inicio))} a ${esc(curto(x.parcial ? x.ultimo : x.fim))}</div>${linhas.map(([r, f]) => `<div class="pn-s-cl"><span>${esc(r)}</span><b>${nf(x[f])}</b></div>`).join('')}</div>`).join('')}</div>
     ${d.nota ? `<div class="pn-s-nota"><div class="pn-s-olho">Nota sobre escopo</div><p>${esc(d.nota)}</p></div>` : ''}`));
   // 7 — trajetória
   const ev = [];
   cs.slice(0, i + 1).forEach((x, j) => {
     if (j === 0) ev.push({ q: x.inicio, t: 'Início do acompanhamento. Estruturação da base de processos e implantação do modelo de controladoria jurídica.', s: 'Início' });
-    else ev.push({ q: x.inicio, t: `Início do ${x.n}º ciclo.`, s: `${x.n}º ciclo` });
-    if (!x.parcial) ev.push({ q: x.fim, t: `Encerramento do ${x.n}º ciclo. ${nf(x.total)} eventos registrados, ${nf(x.faturamentos)} faturamentos processados e ${nf(x.analises)} análises de ajuizamento entregues.`, s: `${x.n}º ciclo encerrado` });
+    else ev.push({ q: x.inicio, t: `Início do ${x.nome}.`, s: x.nome });
+    if (!x.parcial) ev.push({ q: x.fim, t: `Encerramento do ${x.nome}. ${nf(x.total)} eventos registrados, ${nf(x.faturamentos)} faturamentos processados e ${nf(x.analises)} análises de ajuizamento entregues.`, s: `${x.nome} encerrado` });
     else ev.push({ q: x.ultimo, t: `Ciclo em andamento: ${nf(x.total)} eventos registrados até aqui.`, s: 'Em andamento' });
   });
   S.push(pagina('', `${cab('Trajetória do acompanhamento', 'Uma trajetória de evolução')}<div class="pn-s-linha">${ev.slice(-6).map((e) => `<div class="pn-s-ev"><i></i><div class="pn-s-evq">${esc(mesTit(e.q))}</div><div class="pn-s-evt">${esc(e.t)}</div><span class="pn-s-selo">${esc(e.s)}</span></div>`).join('')}</div>`));
@@ -84,7 +84,7 @@ function slides(d) {
 function abrir(d) {
   const antigo = document.querySelector('.pn-rel'); if (antigo) antigo.remove();
   const el = document.createElement('div'); el.className = 'pn-rel';
-  el.innerHTML = `<div class="pn-rel-bar"><b>Relatório do ${d.ciclos[d.i].n}º ciclo · ${esc(d.cliente)}</b><span>Na janela de impressão, escolha “Salvar como PDF”, sem margens e com “Gráficos de segundo plano” ligado.</span><button class="pn-rel-pdf">⎙ Salvar em PDF</button><button class="pn-rel-x">Fechar</button></div><div class="pn-rel-corpo">${slides(d).join('')}</div>`;
+  el.innerHTML = `<div class="pn-rel-bar"><b>${d.ciclos[d.i].tipo === 'ano' ? 'Relatório anual' : 'Relatório do ' + d.ciclos[d.i].nome} · ${esc(d.cliente)}</b><span>Na janela de impressão, escolha “Salvar como PDF”, sem margens e com “Gráficos de segundo plano” ligado.</span><button class="pn-rel-pdf">⎙ Salvar em PDF</button><button class="pn-rel-x">Fechar</button></div><div class="pn-rel-corpo">${slides(d).join('')}</div>`;
   const estilo = document.createElement('style'); estilo.id = 'pn-rel-print';
   estilo.textContent = '@media print{@page{size:1440px 810px;margin:0}body>*:not(.pn-rel){display:none!important}.pn-rel{position:static!important;background:#fff!important;overflow:visible!important}.pn-rel-bar{display:none!important}.pn-rel-corpo{padding:0!important}.pn-slide{zoom:1!important;margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}}';
   document.head.appendChild(estilo); document.body.appendChild(el); document.body.style.overflow = 'hidden';

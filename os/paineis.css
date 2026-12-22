@@ -297,3 +297,8 @@
 .pn-mes .pn-arv-ano{font-weight:700;color:#0D1F2D}
 .pn-arv-ms{padding-left:14px}
 .pn-mes .pn-arv-m.on{background:#B87333;color:#fff}
+/* alternância Por ciclo / Por ano */
+.pn-vis{display:inline-flex;gap:2px;background:#f0ebe5;border-radius:9px;padding:3px;margin-left:auto;margin-right:10px;align-self:flex-start}
+.pn-vis button{background:none;border:0;border-radius:7px;padding:6px 12px;font:600 12px Poppins,sans-serif;color:#0D1F2D;cursor:pointer}
+.pn-vis button.on{background:#0D1F2D;color:#fff}
+.pn-vis button{white-space:nowrap}

@@ -224,27 +224,28 @@ function montar(host, opts) {
 
   /* ---- Ciclos: o relatório semestral do cliente, direto da tela ---- */
   function pCiclos() {
-    const p = P(), cs = p.essencial.ciclos || [];
+    const p = P(), ehAno = S.visao === 'ano', cs = (ehAno ? p.essencial.anos : p.essencial.ciclos) || [];
+    const Nm = (x) => x.nome.replace(/^./, (c) => c.toUpperCase());
     if (!cs.length) return { html: `<div class="pn-grade">${aguarda('Ciclos', ['proc'], 'pn-c12')}</div>`, depois() {} };
     if (S.ciclo == null || S.ciclo >= cs.length) S.ciclo = cs.length - 1;
-    const i = S.ciclo, c = cs[i], a = cs[i - 1] || null, vs = a ? a.n + 'º ciclo' : '';
+    const i = S.ciclo, c = cs[i], a = cs[i - 1] || null, vs = a ? Nm(a) : '';
     const pc = (x, y) => (a && y ? ((x - y) / y) * 100 : null);
     const t = (id, r, f, o) => K(id, r, c[f], Object.assign({ delta: pc(c[f], a && a[f]), bom: 'up', serie: cs.map((x) => x[f]), vs, cls: 'pn-cx' }, o || {}));
-    const chips = cs.map((x, j) => `<button class="pn-chip-b ${j === i ? 'on' : ''}" data-ciclo="${j}">${x.n}º ciclo<small>${esc(x.rotulo)}${x.parcial ? ' · em andamento' : ''}</small></button>`).join('');
-    const linhas = [['Carteira ativa (fichas)', 'fichas', ['proc']], ['  principais', 'ativos', ['proc']], ['  incidentes', 'incidentes', ['proc']], ['Cadastros no ciclo', 'cadastros', ['cad']], ['Total de operações', 'total', ['ops']],
+    const chips = cs.map((x, j) => `<button class="pn-chip-b ${j === i ? 'on' : ''}" data-ciclo="${j}">${esc(Nm(x))}<small>${esc(x.rotulo)}${x.parcial ? ' · em andamento' : ''}</small></button>`).join('');
+    const linhas = [['Carteira ativa (fichas)', 'fichas', ['proc']], ['  principais', 'ativos', ['proc']], ['  incidentes', 'incidentes', ['proc']], [ehAno ? 'Cadastros no ano' : 'Cadastros no ciclo', 'cadastros', ['cad']], ['Total de operações', 'total', ['ops']],
       ['Monitoramentos', 'monitoramentos', ['ops']], ['Prazos lançados', 'prazos', ['pubTrat']], ['Publicações vinculadas', 'vinculos', ['ops']], ['Análises de ajuizamento', 'analises', ['conc']],
       ['Faturamentos solicitados', 'faturamentos', ['ops']], ['Descartadas / sem prazo', 'descartadas', ['ops']], ['Prazos cumpridos no prazo (%)', 'cumprimento', ['conc']]].filter((l) => !falta(l[2]).length);
     const cel = (v, f) => (v == null ? '—' : f === 'cumprimento' ? nf(v, 1) + '%' : nf(v));
-    const tabela = `<div class="pn-scroll"><table class="pn-tb"><thead><tr><th></th>${cs.map((x) => `<th>${x.n}º ciclo<div class="pn-leg">${esc(x.rotulo)}</div></th>`).join('')}<th>Variação</th></tr></thead><tbody>
+    const tabela = `<div class="pn-scroll"><table class="pn-tb"><thead><tr><th></th>${cs.map((x) => `<th>${esc(Nm(x))}<div class="pn-leg">${esc(x.rotulo)}</div></th>`).join('')}<th>Variação</th></tr></thead><tbody>
       ${linhas.map(([r, f]) => { const d = a ? (f === 'cumprimento' ? (c[f] != null && a[f] != null ? c[f] - a[f] : null) : pc(c[f], a[f])) : null; return `<tr><td>${esc(r)}</td>${cs.map((x, j) => `<td class="pn-n ${j === i ? 'pn-sel' : ''}">${cel(x[f], f)}</td>`).join('')}<td class="pn-n">${d == null ? '—' : (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + nf(Math.abs(d), 1) + (f === 'cumprimento' ? ' p.p.' : '%')}</td></tr>`; }).join('')}</tbody></table></div>`;
     const g = c.porGrupo || [];
     const txt = [];
     if (a && !falta(['proc']).length && a.fichas) txt.push(`A carteira passou de ${nf(a.fichas)} para ${nf(c.fichas)} processos ativos (${nf(pc(c.fichas, a.fichas), 0)}%).`);
-    if (a && !falta(['ops']).length && a.total) txt.push(`O volume de operações da Controladoria foi de ${nf(c.total)} eventos, ${c.total >= a.total ? 'acima' : 'abaixo'} dos ${nf(a.total)} do ciclo anterior.`);
-    if (c.parcial) txt.push('Ciclo em andamento: os números cobrem só os meses já fechados.');
-    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><div class="pn-cab"><div><h3>Relatório do ciclo</h3><div class="pn-leg">Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.</div></div><button class="pn-btn pn-grp-ed" data-rel title="Abrir os slides do relatório para salvar em PDF">▣ Gerar relatório (PDF)</button></div>
+    if (a && !falta(['ops']).length && a.total) txt.push(`O volume de operações da Controladoria foi de ${nf(c.total)} eventos, ${c.total >= a.total ? 'acima' : 'abaixo'} dos ${nf(a.total)} d${ehAno ? 'o ano' : 'o ciclo'} anterior.`);
+    if (c.parcial) txt.push((ehAno ? 'Ano' : 'Ciclo') + ' em andamento: os números cobrem só os meses já fechados.');
+    return { html: `<div class="pn-grade"><section class="pn-card pn-c12"><div class="pn-cab"><div><h3>${ehAno ? 'Relatório anual' : 'Relatório do ciclo'}</h3><div class="pn-leg">${ehAno ? 'Consolidado de cada ano civil (janeiro a dezembro). Escolha um ano para ver o resumo e a comparação com o anterior.' : 'Cada ciclo reúne os meses do acompanhamento. Escolha um ciclo para ver o resumo e a comparação com o anterior.'}</div></div><div class="pn-seg pn-vis"><button data-visao="ciclo" class="${ehAno ? '' : 'on'}">Por ciclo</button><button data-visao="ano" class="${ehAno ? 'on' : ''}">Por ano</button></div><button class="pn-btn pn-grp-ed" data-rel title="Abrir os slides do relatório para salvar em PDF">▣ Gerar relatório (PDF)</button></div>
         <div class="pn-ciclos">${chips}</div><p class="pn-ciclo-txt">${esc(txt.join(' '))}</p></section></div>
-      <div class="pn-grade pn-grade5">${t('c-car', 'Carteira ativa', 'fichas', { sub: undefined })}${t('c-cad', 'Cadastros no ciclo', 'cadastros')}${t('c-tot', 'Total de operações', 'total')}${t('c-prz', 'Prazos lançados', 'prazos')}${t('c-ana', 'Análises de ajuizamento', 'analises')}</div>
+      <div class="pn-grade pn-grade5">${t('c-car', 'Carteira ativa', 'fichas', { sub: undefined })}${t('c-cad', ehAno ? 'Cadastros no ano' : 'Cadastros no ciclo', 'cadastros')}${t('c-tot', 'Total de operações', 'total')}${t('c-prz', 'Prazos lançados', 'prazos')}${t('c-ana', 'Análises de ajuizamento', 'analises')}</div>
       <div class="pn-grade pn-grade5">${t('c-mon', 'Monitoramentos', 'monitoramentos')}${t('c-vin', 'Publicações vinculadas', 'vinculos')}${t('c-fat', 'Faturamentos solicitados', 'faturamentos')}${t('c-des', 'Descartadas / sem prazo', 'descartadas', { bom: 'down' })}${t('c-cump', 'Prazos no prazo', 'cumprimento', { suf: '%', dec: 1, pp: true, delta: a && a.cumprimento != null && c.cumprimento != null ? c.cumprimento - a.cumprimento : null })}</div>
       <div class="pn-grade"><section class="pn-card pn-c12"><h3>Comparação entre ciclos</h3>${tabela}</section></div>
       <div class="pn-grade">${g.length ? card('g-cic-g', 'Carteira por cliente no fim do ciclo', 'Fichas ativas cadastradas até o fim do ciclo.', 'pn-c5') : ''}${card('g-cic-c', 'Evolução em números', 'Este ciclo e o anterior, lado a lado.', g.length ? 'pn-c7' : 'pn-c12', 'alto')}</div>`,
@@ -495,8 +496,9 @@ function montar(host, opts) {
     const t = ev.target.closest('button'); if (!t) return;
     if (t.dataset.aba) { pararTour(); irAba(t.dataset.aba); }
     else if (t.dataset.nivel) { pararTour(); irNivel(+t.dataset.nivel); }
-    else if (t.hasAttribute('data-rel')) { const cs = P().essencial.ciclos || []; if (cs.length && window.PainelRelatorio) PainelRelatorio.abrir({ ciclos: cs, i: S.ciclo == null ? cs.length - 1 : S.ciclo, cliente: M.cliente.nome, nota: M.notaEscopo, dadosAte: M.dadosAte }); }
+    else if (t.hasAttribute('data-rel')) { const cs = (S.visao === 'ano' ? P().essencial.anos : P().essencial.ciclos) || []; if (cs.length && window.PainelRelatorio) PainelRelatorio.abrir({ ciclos: cs, i: S.ciclo == null ? cs.length - 1 : S.ciclo, cliente: M.cliente.nome, nota: M.notaEscopo, dadosAte: M.dadosAte }); }
     else if (t.dataset.ciclo) { S.ciclo = +t.dataset.ciclo; render(); }
+    else if (t.dataset.visao) { S.visao = t.dataset.visao; S.ciclo = null; render(); }
     else if (t.dataset.mes) { const i = calc.meses.indexOf(S.mes) + +t.dataset.mes; if (calc.meses[i]) irMes(calc.meses[i]); }
     else if (t.dataset.ver) { irNivel(+t.dataset.ver); }
     else if (t.hasAttribute('data-limpa')) { S.grupo = null; render(); }

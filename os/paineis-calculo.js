@@ -126,13 +126,12 @@ function criar(M) {
     /* --- ciclos (relatório semestral): somas por período de n meses, do mais antigo até o mês de referência --- */
     // 1º ciclo: do início da parceria até fimPrimeiro (o do Linzmeyer tem 7 meses: set/25 a mar/26); os seguintes têm `meses` meses
     const cfgC = Object.assign({ primeiro: '2025-09', fimPrimeiro: '2026-03', meses: 6 }, M.ciclo || {});
-    const ciclos = [];
-    for (let ini = cfgC.primeiro, n = 1; ini <= mes && n < 40; ini = D.mesAdd(ini, n === 1 ? D.diffMeses(cfgC.primeiro, cfgC.fimPrimeiro) + 1 : cfgC.meses), n++) {
-      const tam = n === 1 ? D.diffMeses(cfgC.primeiro, cfgC.fimPrimeiro) + 1 : cfgC.meses;
+    const calc0 = (() => { const ds = [].concat(proc.map((p) => p.aju), todosProc.map((p) => p.entrada), pub.map((p) => p.data), tar.map((t) => t.conc || t.criada || t.fatal), (M.operacoes || []).map((o) => o.data)).filter((d) => d && d >= '2000'); return ds.length ? ds.reduce((x, y) => (x < y ? x : y)) : cfgC.primeiro; })();
+    const periodo = (ini, tam, n, nome, tipo) => {
       const todos = Array.from({ length: tam }, (_, i) => D.mesAdd(ini, i)), ms = todos.filter((m) => m <= mes), ultimo = ms[ms.length - 1];
       const som = (f) => ms.reduce((t, m) => t + f(m), 0), f = D.fim(ultimo);
       const doCiclo = tarP.filter((t) => ms.includes(D.mes(t.fatal)));
-      ciclos.push({ n, inicio: ini, fim: todos[todos.length - 1], ultimo, parcial: todos.length !== ms.length, rotulo: mesCurto(ini) + ' a ' + mesCurto(todos[todos.length - 1]),
+      return ({ n, nome, tipo, inicio: ini, fim: todos[todos.length - 1], ultimo, parcial: todos.length !== ms.length, rotulo: mesCurto(ini) + ' a ' + mesCurto(todos[todos.length - 1]),
         // carteira da base no fim do ciclo = fichas ativas já ajuizadas (data de ajuizamento) até aquela data; é a contagem do relatório semestral
         ...(() => { const base = todosProc.filter((p) => !p.semNumero && ((dataCad(p) || '9999') <= f) && vivo(p, f));
           const acoes = contar(base, (p) => p.acao), topo = acoes.slice(0, 5), resto = acoes.slice(5).reduce((t, x) => t + x.v, 0);
@@ -143,7 +142,13 @@ function criar(M) {
         cumprimento: doCiclo.length ? pct(doCiclo.filter(noPz).length, doCiclo.length) : null,
         monitoramentos: som(fMon), prazos: som(fPrz), vinculos: som(fVin), analises: som(fAna), faturamentos: som(fFat), descartadas: som(fDes),
         total: som(fMon) + som(fPrz) + som(fVin) + som(fAna) + som(fFat) });
-    }
+    };
+    const ciclos = [];
+    for (let ini = cfgC.primeiro, n = 1; ini <= mes && n < 40; ini = D.mesAdd(ini, n === 1 ? D.diffMeses(cfgC.primeiro, cfgC.fimPrimeiro) + 1 : cfgC.meses), n++)
+      ciclos.push(periodo(ini, n === 1 ? D.diffMeses(cfgC.primeiro, cfgC.fimPrimeiro) + 1 : cfgC.meses, n, n + 'º ciclo', 'ciclo'));
+    // consolidado por ano civil: do ano do dado mais antigo até o ano do mês de referência (o último fica parcial se o ano não terminou)
+    const anos = [];
+    for (let a = +calc0.slice(0, 4), n = 1; a <= +mes.slice(0, 4) && n < 40; a++, n++) anos.push(periodo(a + '-01', 12, n, 'ano ' + a, 'ano'));
     const ativosAgora = proc.filter((p) => p.aju && p.aju <= R && vivo(p, R));
     const porGrupo = contar(ativosAgora, (p) => p.grupo);
     const porAcao = contar(ativosAgora, (p) => p.acao);
@@ -265,7 +270,7 @@ function criar(M) {
 
     return (cache[chave] = {
       mes, rotulo: mesLongo(mes), meses12: m12, meses24: m24, mesesRot12: m12.map(mesCurto), mesesRot24: m24.map(mesCurto),
-      essencial: { ativos, novos, encerrados, cadastros, operacoes, ciclos, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
+      essencial: { ativos, novos, encerrados, cadastros, operacoes, ciclos, anos, recebidas, tratadas, lag, concluidas, porGrupo, porAcao, porTribunal, produtividade, totalAtivos: ativosAgora.length, carteira },
       evolucao: { aVencer: { d7: aVencer(7).length, d15: aVencer(15).length, d30: aVencer(30).length }, vencidos: vencidos.length, vencidosSerie, cumprimento,
         tiposAbertos, porResp, proximos, calendario: { mes: prox, dias: diasCal },
         ajuizamento: { serie: nov24, mm3, sazonal, previsao, yoy, g }, metas },
