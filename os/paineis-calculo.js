@@ -274,7 +274,10 @@ function criar(M) {
     });
   }
 
-  return { painel, disp, modelo: M, equipe: M.equipe, grupos: M.grupos, referencia: ref, meses: (() => { const ini = M.ciclo && M.ciclo.primeiro; const n = ini && ini < ref ? Math.min(48, D.diffMeses(ini, ref) + 1) : 13; return D.meses(ref, Math.max(13, n)); })() };   // navegáveis: do início da parceria (config ciclo.primeiro) até o mês de referência   // meses navegáveis: os que têm 24 meses de histórico antes
+  return { painel, disp, modelo: M, equipe: M.equipe, grupos: M.grupos, referencia: ref, meses: (() => { // navegáveis: do mês do dado mais antigo (qualquer fonte, mesmo anterior à parceria) até o mês de referência
+    const ds = [].concat(M.processos.map((p) => p.aju || p.entrada), M.publicacoes.map((p) => p.data), M.tarefas.map((t) => t.conc || t.criada || t.fatal), (M.operacoes || []).map((o) => o.data)).filter((d) => d && d.length >= 7 && d >= '2000');
+    const ini = ds.length ? ds.reduce((a, b) => (a < b ? a : b)).slice(0, 7) : null;
+    const n = ini && ini < ref ? Math.min(60, D.diffMeses(ini, ref) + 1) : 13; return D.meses(ref, Math.max(13, n)); })() };   // meses navegáveis: os que têm 24 meses de histórico antes
 }
 
 raiz.PainelCalc = { criar, D, mesCurto, mesLongo, mesNome };
