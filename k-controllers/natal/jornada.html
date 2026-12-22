@@ -450,6 +450,7 @@ const Natal = (() => {
   function tocaCena(k, viaVolta){
     timers.forEach(clearTimeout); timers = []; cues = []; midia = null; limpaCenas();
     i = k; fim = false; manual = !!viaVolta; const ce = CENAS[k]; bolinhas();
+    if(EMBED) aoPai({ acao: 'progresso', tela: k + 1 });
     if(!TESTE) try { localStorage.setItem(K_CENA, String(k)); } catch(e){}
     document.querySelectorAll('.cena').forEach(s => s.classList.toggle('on', s.id === ce.cena));
     $('nome').innerHTML = ce.titulo(); $('nome').className = 'nome fade'; $('acoes').innerHTML = ''; $('legenda').textContent = '';

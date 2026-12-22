@@ -56,6 +56,15 @@ function desenhar(){
         ${r.avisado_em ? `<small style="color:#1f8a4c">Avisada em ${quando(r.avisado_em)}</small>` : ''}
       </div>
     </div>`).join('') : '<p style="padding:16px 0">Ninguém resgatou ainda.</p>';
+  el('kc-mimo-lista').insertAdjacentHTML('beforeend', quemFalta(d.pendentes||[]));
+}
+
+// Quem ainda não resgatou e até onde foi na jornada (registro começou em 22/12)
+function quemFalta(l){
+  if(!l.length) return '';
+  const linha = p => `<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--border,#ddd)"><strong>${esc(p.nome)}</strong><small>${
+    !p.aberto_em ? 'sem registro de abertura' : (p.concluiu ? 'terminou a jornada' : p.tela ? 'parou na tela '+p.tela : 'viu só a tela inicial')+' · último acesso à jornada '+quando(p.atualizado_em)}</small></div>`;
+  return `<h4 style="margin:20px 0 6px">Ainda não resgataram (${l.length})</h4>` + l.map(linha).join('');
 }
 
 async function carregar(corpo){

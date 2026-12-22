@@ -93,6 +93,7 @@
     overlay = el('div', { id: 'kc-natal' }, ifr);
     overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true');
     document.body.append(overlay);
+    marcarProgresso(0);
   }
   const paraJornada = msg => { try { ifr.contentWindow.postMessage(Object.assign({ kc: 'natal-resp' }, msg), location.origin); } catch (e) {} };
 
@@ -105,6 +106,9 @@
     if (acao === 'avaliar') { window.KCAvaliacao && window.KCAvaliacao.abrir && window.KCAvaliacao.abrir(); }
   }
   function voltar() { bolha.style.display = 'none'; overlay.style.display = 'block'; paraJornada({ acao: 'retomar' }); }
+
+  // Registra que a jornada foi aberta e a tela mais avançada vista (aparece na aba Mimo de Natal do KARIA OS)
+  function marcarProgresso(tela) { if (!teste && sb) sb.rpc('kc_mimo_progresso_marcar', { p_tela: Number(tela) || 0 }).then(() => {}, () => {}); }
 
   async function concluir() {
     if (!teste) try { localStorage.setItem(K_VISTO, '1'); } catch (e) {}
@@ -121,6 +125,7 @@
     if (d.acao === 'perfil' || d.acao === 'avaliar') minimizar(d.acao);
     else if (d.acao === 'resgatar') { const r = await resgatar(); paraJornada({ acao: 'resgatar', ok: r.ok, motivo: r.motivo }); }
     else if (d.acao === 'concluir') concluir();
+    else if (d.acao === 'progresso') marcarProgresso(d.tela);
     else if (d.acao === 'resgatar_direto') {   // atalho da primeira tela: registra, fecha a jornada e mostra o pedido
       const r = await resgatar();
       if (r.ok) { await concluir(); abrirModal(); } else paraJornada({ acao: 'resgatar_direto', ok: false, motivo: r.motivo });
