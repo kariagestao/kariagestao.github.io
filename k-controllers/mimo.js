@@ -9,6 +9,7 @@
   let sb = null, nome = '', estado = null, overlay = null, ifr = null, bolha = null, modal = null, pill = null, teste = false;
 
   const CSS = `
+  body:has(#kc-natal:not([style*="none"])) #karia-cookies{display:none}
   #kc-natal{position:fixed;inset:0;z-index:99998;background:#24150c}
   #kc-natal iframe{width:100%;height:100%;border:0;display:block}
   #kc-natal-bolha{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:99997;display:none;align-items:center;gap:10px;background:transparent;border:0;cursor:pointer;padding:0}
@@ -58,7 +59,7 @@
   .mimos-passos li{margin-bottom:6px}
   .mimos-regras{margin:4px 0 12px;padding-left:20px;font:400 13px/1.55 Poppins,sans-serif;color:#4d3b28}
   .mimos-regras li{margin-bottom:5px}
-  .mimos-janela a{color:#9c5f28}
+  .mimos-janela a:not(.mimos-btn){color:#9c5f28}
   .mimos-ok{color:#1f8a4c;font-weight:600}
   .mimos-faixa{position:fixed;left:0;right:0;top:0;z-index:99999;background:#c0392b;color:#fff;text-align:center;font:600 12px Poppins,sans-serif;padding:4px}
   `;
@@ -86,6 +87,7 @@
     const q = new URLSearchParams({ embed: '1', nome: (nome || '').trim().split(/\s+/)[0] || 'Controller' });
     if (estado && estado.expert) q.set('perfil', 'expert');
     if (teste) q.set('teste', '1');
+    if (estado && !estado.resgatou && (estado.aberto || teste)) q.set('resgate', '1');
     ifr = el('iframe', { src: JORNADA + '?' + q, title: 'Mimo de Natal da K Controllers' });
     ifr.setAttribute('allow', 'autoplay; camera');
     overlay = el('div', { id: 'kc-natal' }, ifr);
@@ -119,6 +121,10 @@
     if (d.acao === 'perfil' || d.acao === 'avaliar') minimizar(d.acao);
     else if (d.acao === 'resgatar') { const r = await resgatar(); paraJornada({ acao: 'resgatar', ok: r.ok, motivo: r.motivo }); }
     else if (d.acao === 'concluir') concluir();
+    else if (d.acao === 'resgatar_direto') {   // atalho da primeira tela: registra, fecha a jornada e mostra o pedido
+      const r = await resgatar();
+      if (r.ok) { await concluir(); abrirModal(); } else paraJornada({ acao: 'resgatar_direto', ok: false, motivo: r.motivo });
+    }
   });
 
   async function resgatar() {
@@ -141,7 +147,7 @@
   function montar() {
     if (!estado || (estado.admin && !teste)) return;
     if (!estado.prazo && !teste) return;      // antes da liberação, nada aparece para os membros
-    if (!estado.visto) return;                // enquanto a jornada não for terminada ou fechada, nada aparece
+    if (!estado.visto && !estado.aberto) return;   // com o resgate aberto, aparece mesmo sem terminar a jornada
     const dono = document.getElementById('meus-mimos');
     if (dono) {
       dono.replaceChildren();

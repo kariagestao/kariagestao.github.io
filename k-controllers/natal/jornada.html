@@ -275,6 +275,7 @@
       <h1>O Papai Noel da <span>K Controllers</span> chegou!</h1>
       <p>Preparamos um mimo para quem faz parte da comunidade. Toque para começar a jornada.</p>
       <button class="btn" id="bComecar">Abrir meu mimo 🎁</button>
+      <button class="btn sec" id="bDireto" style="display:none;margin-top:10px">Resgatar agora, sem ver a jornada</button>
     </div>
   </div>
 </div>
@@ -421,6 +422,7 @@ const Natal = (() => {
   addEventListener('message', e => {
     if(e.origin !== location.origin) return; const d = e.data || {}; if(d.kc !== 'natal-resp') return;
     if(d.acao === 'resgatar') mostrarResgate(d);
+    if(d.acao === 'resgatar_direto'){ const b = $('bDireto'); b.disabled = d.motivo === 'fora_do_prazo'; b.textContent = d.motivo === 'fora_do_prazo' ? 'O prazo terminou' : 'Não consegui registrar. Toque para tentar de novo'; }
     if(d.acao === 'pausar'){ voz.pause(); vp.pause(); mus.pause(); }
     if(d.acao === 'retomar'){ if(midia && !fim) midia.play().catch(()=>{}); mus.play().catch(()=>{}); }
   });
@@ -479,7 +481,7 @@ const Natal = (() => {
     if(ce.auto){ const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Continuar'; c.onclick = () => tocaCena(i+1); ac.appendChild(c); return; }
     if(ce.final){ ac.innerHTML = '<button class="btn" id="bFechar">Fechar</button>'; $('bFechar').onclick = fechar; return; }
     (ce.botoes || []).forEach(([rot, acao, avanca]) => {
-      const b = document.createElement('button'); b.className = 'btn' + (avanca ? '' : ' sec'); b.textContent = rot;
+      const b = document.createElement('button'); b.className = 'btn' + ((ce.id === 'c7m' ? acao === 'resgatar' : avanca) ? '' : ' sec'); b.textContent = rot;
       b.onclick = () => {
         if(acao === 'prox') return tocaCena(i+1);
         if(acao === 'moldura') return Moldura.abrir();
@@ -528,6 +530,10 @@ const Natal = (() => {
     if(aoConcluir) aoConcluir();   // na area de membros: grava no banco que a pessoa ja viu
   }
   $('bComecar').onclick = () => { $('inicio').style.display = 'none'; mus.volume = .16; mus.play().catch(()=>{}); let s = 0; if(!TESTE) try { s = parseInt(localStorage.getItem(K_CENA) || '0', 10) || 0; } catch(e){} const ini = s > 0 && s < CENAS.length - 1 ? s : 0; for(let q = 0; q < ini; q++) vistas.add(q); tocaCena(ini); };
+  if(EMBED && new URLSearchParams(location.search).has('resgate')){
+    const d = $('bDireto'); d.style.display = '';
+    d.onclick = () => { d.disabled = true; d.textContent = 'Registrando…'; aoPai({ acao: 'resgatar_direto' }); };
+  }
   $('bSom').onclick = () => { mudo = !mudo; mus.muted = mudo; voz.muted = mudo; vp.muted = mudo; $('bSom').textContent = mudo ? '🔇 Mudo' : '🔊 Som'; };
   // ---------- moldura de Natal para os stories (foto so no aparelho, nada vai ao servidor) ----------
   const Moldura = (() => {
