@@ -16,6 +16,31 @@ async function tudo(SB, tabela, cliente) {
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const mesAnterior = (iso) => { const a = +iso.slice(0, 4), m = +iso.slice(5, 7); return m === 1 ? (a - 1) + '-12' : a + '-' + String(m - 1).padStart(2, '0'); };
 
+
+// Tribunal deduzido do número CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO)
+function tribunalDe(numero) {
+  const m = String(numero || '').match(/\.(\d)\.(\d{2})\.\d{4}$/); if (!m) return 'Outros';
+  return { '8.24': 'TJSC', '8.16': 'TJPR', '8.21': 'TJRS', '8.26': 'TJSP', '4.04': 'TRF4', '4.03': 'TRF3', '4.01': 'TRF1', '5.12': 'TRT12' }[m[1] + '.' + m[2]] || 'Outros';
+}
+const isoBR = (s) => { const m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : null; };
+// Base de processos: a mesma que a aba Base da operação do cliente (uma importação só). Cada linha é uma ficha do CPJ (principal ou incidente).
+async function processosDe(SB, cliente) {
+  if (cliente !== 'linzmeyer') return tudo(SB, 'painel_processos', cliente);   // demais clientes: por enquanto a tabela própria do painel
+  const lin = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await SB.from('base_processos').select('*').order('pj').range(de, de + 999);
+    if (error) throw new Error('base_processos: ' + error.message);
+    lin.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return lin.map((b) => {
+    const m = String(b.ficha || '').match(/^[NM]?0*(\d+)\.(\d+)$/i);
+    const numero = String(b.proc || '').trim() || null;
+    return { id: b.pj + '|' + (b.proc || ''), numero, pj: b.pj, grupo: b.grupo || null, acao: b.acao || null, tribunal: numero ? tribunalDe(numero) : null, aju: isoBR(b.ajuizamento), enc: null,
+      situacao: b.situacao, incidente: m ? +m[2] > 0 : false, familia: m ? m[1] : null, entrada: b.entrada || null };
+  });
+}
+
 async function clientes(SB) {
   const { data, error } = await SB.from('painel_clientes').select('id,nome,sistema,nivel').order('nome');
   if (error) throw new Error(error.message);
@@ -25,7 +50,7 @@ async function clientes(SB) {
 async function carregar(SB, cliente) {
   const [cli, equipe, proc, pub, tar, metas, rec, ops] = await Promise.all([
     SB.from('painel_clientes').select('*').eq('id', cliente).single().then((r) => { if (r.error) throw new Error(r.error.message); return r.data; }),
-    tudo(SB, 'painel_equipe', cliente), tudo(SB, 'painel_processos', cliente), tudo(SB, 'painel_publicacoes', cliente),
+    tudo(SB, 'painel_equipe', cliente), processosDe(SB, cliente), tudo(SB, 'painel_publicacoes', cliente),
     tudo(SB, 'painel_tarefas', cliente), tudo(SB, 'painel_metas', cliente), tudo(SB, 'painel_recomendacoes', cliente), tudo(SB, 'painel_operacoes', cliente),
   ]);
   const hoje = hojeISO();
