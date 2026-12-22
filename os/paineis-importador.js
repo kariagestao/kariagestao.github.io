@@ -123,6 +123,11 @@ function deRegistros(registros, esperado) {
         ops.push({ id: unico(vistosO, r.tramId + '|op'), tipo: (esq + (dir ? ' \\ ' + dir : '')).slice(0, 90), sigla: texto(r.sigla) || null, agenda: texto(r.agenda) || null, numero,
           criada: data(r.criada), conc: data(r.conc), data: data(r.conc) || data(r.criada), por: texto(r.por) || null, situacao: sitK });
       }
+      // a agenda da Controladoria também é a mais cheia de trabalho da equipe: cada tarefa dela conta na produtividade (quem concluiu e quando)
+      const fatalK = data(r.fatal) || data(r.agendado);
+      if (fatalK) linhas.push({ id: unico(vistos, r.tramId + '|' + fatalK), numero, grupo: r.grupo || null, tipo: (esq + (dir ? ' \\ ' + dir : '')).slice(0, 90) || null, criada: data(r.criada), fatal: fatalK, conc: data(r.conc),
+        resp: texto(r.atribuida) || null, por: texto(r.por) || null, situacao: sitK, origem: 'pdf_agenda', agenda: 'Agenda da Controladoria', natureza: (String(r.estado || '').split(' ')[0] || '').slice(0, 20) || null });
+      else semData++;
       return;
     }
     const sit = situacaoDe(r, data(r.conc));
