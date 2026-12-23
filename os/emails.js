@@ -121,7 +121,7 @@ function abrir(id){
     salvos.push(...(em.listaPessoas||[]).filter(p=>!vistos.has(p.email)));
   }
   /* arte pronta para clientes ou comunidade (ex.: Natal): quem entrou depois da criação do rascunho aparece marcado */
-  const natal=news&&String(e.titulo).startsWith('Natal ·'), comunidade=natal&&e.publico==='todos';
+  const natal=news&&String(e.titulo).startsWith('Natal ·'), comunidade=news&&e.publico==='todos';
   const atuais=comunidade?(em.assinantes||[]):natal&&e.publico==='clientes'?em.clientes:[];
   if(editavel&&e.id&&atuais.length){
     const vistos=new Set([...(e.lista_vista||[]),...salvos.map(d=>d.email)]);
@@ -290,7 +290,7 @@ async function atualizar(){ await carregar(); pintarLista(); window.mdAtualizar?
 /* comunidade: busca a lista atual de assinantes antes de abrir o rascunho */
 async function assinantes(id){
   const e=em.lista.find(x=>x.id===id);
-  if(!e||e.publico!=='todos'||!e.html_modelo||!String(e.titulo).startsWith('Natal ·')||!['rascunho','falhou','cancelado'].includes(e.status)) return;
+  if(!e||e.publico!=='todos'||!e.html_modelo||!['rascunho','falhou','cancelado'].includes(e.status)) return;
   try{ em.assinantes=await window.kcAssinantes(); }
   catch(err){ em.assinantes=[]; showToast('Não consegui atualizar a lista de assinantes. Tente abrir de novo.','err'); }
 }
