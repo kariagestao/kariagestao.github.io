@@ -109,7 +109,7 @@ function abrir(id){
   em.clientes=clientesPara(e.tipo==='conteudo'?'conteudos':'avisos');
   const editavel=['rascunho','falhou','cancelado'].includes(e.status), trava=editavel?'':'disabled';
   /* rascunho sem escolha salva: todos os clientes ativos */
-  const salvos=e.destinatarios||[];
+  let salvos=[...(e.destinatarios||[])];
   const marcado=c=>salvos.length?salvos.some(d=>d.email===c.email):!em.reenvio; /* cópia para reenvio nasce sem ninguém marcado */
   const extras=salvos.filter(d=>!em.clientes.some(c=>c.email===d.email)).map(d=>d.email);
   const falhas=e.resultado?.falhas||[];
@@ -119,6 +119,13 @@ function abrir(id){
   if(nl&&editavel){ /* quem entrou na lista depois da última gravação aparece marcado; quem ela tirou não volta */
     const vistos=new Set([...(e.lista_vista||[]),...salvos.map(d=>d.email)]);
     salvos.push(...(em.listaPessoas||[]).filter(p=>!vistos.has(p.email)));
+  }
+  /* arte pronta para clientes ou comunidade (ex.: Natal): quem entrou depois da criação do rascunho aparece marcado */
+  const natal=news&&String(e.titulo).startsWith('Natal ·'), comunidade=natal&&e.publico==='todos';
+  const atuais=comunidade?(em.assinantes||[]):natal&&e.publico==='clientes'?em.clientes:[];
+  if(editavel&&e.id&&atuais.length){
+    const vistos=new Set([...(e.lista_vista||[]),...salvos.map(d=>d.email)]);
+    salvos=[...salvos,...atuais.filter(p=>!vistos.has(p.email))];
   }
   if(news||nl) em.news=salvos.map(d=>({email:d.email,nome:d.nome||(em.contatos||[]).find(c=>c.email===d.email)?.nome||'',empresa:(em.contatos||[]).find(c=>c.email===d.email)?.empresa||'',marcado:true}));
   const quemNews=`<fieldset ${trava}><legend>Quem recebe</legend>
@@ -257,7 +264,7 @@ function ler(){
     const ruim=extras.find(s=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));
     if(ruim) throw new Error('E-mail inválido: '+ruim);
     extras.forEach(x=>{ if(!dest.some(d=>d.email===x)) dest.push({email:x,nome:''}); });
-    return {enviar_em:data,assunto:atual.assunto,titulo:atual.titulo,texto:atual.texto,destinatarios:dest};
+    return {enviar_em:data,assunto:atual.assunto,titulo:atual.titulo,texto:atual.texto,destinatarios:dest,lista_vista:[...new Set([...(atual.lista_vista||[]),...em.news.map(p=>p.email)])]};
   }
   const marcados=[...modal.querySelectorAll('.em-quem input:checked')].map(i=>em.clientes.find(c=>c.email===i.value)).filter(Boolean).map(c=>({email:c.email,nome:c.nome}));
   const extras=el('em-extras').value.split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean);
@@ -280,8 +287,15 @@ async function gravar(dados,filtro){
 }
 async function atualizar(){ await carregar(); pintarLista(); window.mdAtualizar?.(); }
 
+/* comunidade: busca a lista atual de assinantes antes de abrir o rascunho */
+async function assinantes(id){
+  const e=em.lista.find(x=>x.id===id);
+  if(!e||e.publico!=='todos'||!e.html_modelo||!String(e.titulo).startsWith('Natal ·')||!['rascunho','falhou','cancelado'].includes(e.status)) return;
+  try{ em.assinantes=await window.kcAssinantes(); }
+  catch(err){ em.assinantes=[]; showToast('Não consegui atualizar a lista de assinantes. Tente abrir de novo.','err'); }
+}
 async function acao(nome,id,i){
-  if(nome==='abrir') return abrir(id);
+  if(nome==='abrir'){ await assinantes(id); return abrir(id); }
   if(nome==='tema'||nome==='outros'){
     showToast(nome==='tema'?'Escrevendo a newsletter… leva cerca de um minuto.':'Pensando em outros temas…');
     const {data,error}=await SB.functions.invoke('mkt-newsletter',{body:{acao:nome==='tema'?'escolher':'outros',id,indice:+i}});
@@ -361,6 +375,6 @@ document.addEventListener('click',ev=>{ if(ev.target.closest('#mk-corpo [data-em
 window.mkEmails={
   mostrar,
   /* chamado pelo Meu dia */
-  async abrirPorId(id){ await carregar(); pintarLista(); abrir(id); }
+  async abrirPorId(id){ await carregar(); pintarLista(); await assinantes(id); abrir(id); }
 };
 })();

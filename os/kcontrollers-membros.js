@@ -99,6 +99,12 @@ el('kc-mem-busca').addEventListener('input',pintar);
 el('kc-mem-filtro').addEventListener('change',pintar);
 window.kcMembrosAbrir = carregar;
 
+// Marketing → E-mails: lista atual de assinantes (com acesso, inclusive experts)
+window.kcAssinantes = async () => {
+  await buscar();
+  return guardado.lista.filter(m=>comAcesso(m) && m.email).map(m=>({email:m.email.trim().toLowerCase(),nome:m.nome}));
+};
+
 // Meu dia: quem faz aniversário hoje (a consulta é guardada por uma hora)
 window.kcAniversarios = async () => {
   if(!window.kcEhAdmin?.(currentUser)) return [];
