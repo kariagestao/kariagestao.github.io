@@ -122,7 +122,9 @@ function abrir(id){
   }
   /* arte pronta para clientes ou comunidade (ex.: Natal): quem entrou depois da criação do rascunho aparece marcado */
   const natal=news&&String(e.titulo).startsWith('Natal ·'), comunidade=news&&e.publico==='todos';
-  const atuais=comunidade?(em.assinantes||[]):natal&&e.publico==='clientes'?em.clientes:[];
+  /* felicitação e aviso vão para todos; convite, evento, novidade e material só para quem autorizou em Meu Perfil */
+  const soAutorizados=/^(Convite|Evento|Novidade|Material) ·/.test(e.titulo);
+  const atuais=comunidade?(em.assinantes||[]).filter(p=>!soAutorizados||p.autorizou):natal&&e.publico==='clientes'?em.clientes:[];
   if(editavel&&e.id&&atuais.length){
     const vistos=new Set([...(e.lista_vista||[]),...salvos.map(d=>d.email)]);
     salvos=[...salvos,...atuais.filter(p=>!vistos.has(p.email))];

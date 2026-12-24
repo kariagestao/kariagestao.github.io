@@ -102,7 +102,7 @@ window.kcMembrosAbrir = carregar;
 // Marketing → E-mails: lista atual de assinantes (com acesso, inclusive experts)
 window.kcAssinantes = async () => {
   await buscar();
-  return guardado.lista.filter(m=>comAcesso(m) && m.email).map(m=>({email:m.email.trim().toLowerCase(),nome:m.nome}));
+  return guardado.lista.filter(m=>comAcesso(m) && m.email).map(m=>({email:m.email.trim().toLowerCase(),nome:m.nome,autorizou:!!m.comunicacoes?.novidades}));
 };
 
 // Meu dia: quem faz aniversário hoje (a consulta é guardada por uma hora)
