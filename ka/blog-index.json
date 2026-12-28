@@ -321,6 +321,20 @@
       ],
       "content": "A inteligência artificial já está na rotina de muitos escritórios, mas nem sempre porque os sócios decidiram assim. Segundo o relatório Future of Professionals 2026, da Thomson Reuters, citado pela Migalhas, 34% dos profissionais usam ferramentas de IA que a própria organização não autorizou. Em resumo: a equipe usa, e a gestão muitas vezes não sabe como. A resposta curta para quem pergunta como lidar com isso é esta: a controladoria jurídica organiza o uso de IA tratando-o como processo. Primeiro mapeia o que já se usa, sem punir ninguém. Depois define quais ferramentas são permitidas, quais dados nunca entram nelas e quem revisa cada resultado. Por fim, registra o uso e acompanha indicadores. Proibir tudo não resolve. Liberar tudo também não. O problema está menos na ferramenta e mais na falta de regra. Neste artigo, mostramos como estruturar essa regra sem travar a equipe. O que os números mostram sobre IA nos escritórios de advocacia A IA entrou pela equipe, não pela porta da gestão. O dado de 34% de uso não autorizado tem nome no mercado: \"shadow AI\", a IA usada à sombra das políticas oficiais. O mesmo relatório da Thomson Reuters traz outro dado que ajuda a entender o cenário: 24% dos profissionais de escritórios recusariam uma oferta de emprego em uma organização que não oferecesse IA. Leia os dois números juntos. De um lado, uma parcela relevante das pessoas já usa a tecnologia por conta própria. De outro, parte dos profissionais considera a IA uma condição de trabalh...",
       "url": "/blog/posts/ia-nao-autorizada-escritorio-de-advocacia-controladoria-juridica.html"
+    },
+    {
+      "title": "Indicadores de controladoria jurídica: o que medir para saber se a operação está sob controle",
+      "slug": "indicadores-de-controladoria-juridica",
+      "summary": "Quais indicadores a controladoria jurídica deve acompanhar em prazos, fluxo, qualidade e carga, como defini-los e como apresentá-los aos sócios.",
+      "tags": [
+        "Por que medir antes de mudar processos",
+        "Indicadores de prazos: o núcleo da controladoria jurídica",
+        "Indicadores de fluxo: o tempo entre a intimação e a ação",
+        "Indicadores de qualidade: retrabalho e saúde da base",
+        "Indicadores de carga: quem está segurando a operação"
+      ],
+      "content": "Todo escritório diz que controla os prazos. A pergunta difícil é outra: como você sabe? A resposta curta: a controladoria jurídica precisa acompanhar quatro grupos de indicadores. Prazos (cadastro no dia, cumprimento antes da véspera, prazos perdidos, peças devolvidas), fluxo (tempo entre a intimação e a distribuição da tarefa, tarefas paradas), qualidade (retrabalho e inconsistências na base) e carga (volume por pessoa e por área). Cada número precisa de uma definição escrita, uma fonte de dados, um responsável e uma frequência. Sem isso, não é indicador. É impressão. Sem alguns números acompanhados com regularidade, a sensação de controle depende da memória de quem está na operação. E a memória costuma falhar justamente na semana mais cheia. Indicadores de controladoria jurídica não precisam de painel sofisticado. Neste artigo, reunimos os que mais ajudam sócios a enxergar a operação e o Controller Jurídico a mostrar o valor do próprio trabalho, com critérios de decisão, erros comuns e um caminho para começar do zero. Por que medir antes de mudar processos Mudar sem medir é apostar. Muitos escritórios trocam de software, redesenham o fluxo de publicações ou contratam mais gente sem saber como a operação estava antes. Três meses depois, ninguém consegue dizer se melhorou. Já tratamos aqui da diferença entre organização aparente e controle real em ordem não é controle. Uma pasta arrumada e um sistema preenchido não provam nada. O que prova é a capacidade de responder, com dad...",
+      "url": "/blog/posts/indicadores-de-controladoria-juridica.html"
     }
   ]
 }
