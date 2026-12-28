@@ -26,6 +26,8 @@ window.mkArtigos=function(artigos){
   </section>`;
 };
 
+window.mkaAbrir=abrir;
+
 function fechar(){
   clearTimeout(espera); atual=null; mexeu=false;
   document.getElementById('mka')?.remove();

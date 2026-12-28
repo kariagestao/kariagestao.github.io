@@ -155,14 +155,15 @@ async function carregarDia(){
     md.admin ? SB.from('karia_lancamentos').select('id,descricao,valor,vencimento,status,pago_em,recebido_em') : Promise.resolve({data:[]}),
     md.admin ? SB.from('karia_stories').select('data,status,formato,midia_path').in('data',[hoje,isoDe(somaDias(ini,1))]).neq('status','pulado') : Promise.resolve({data:[]}),
     md.admin ? SB.from('karia_emails').select('id,assunto,enviar_em,revisar_dias,status').in('status',['rascunho','falhou']) : Promise.resolve({data:[]}),
-    md.admin ? SB.from('karia_news_edicoes').select('id,alvo').eq('status','tema') : Promise.resolve({data:[]})
+    md.admin ? SB.from('karia_news_edicoes').select('id,alvo').eq('status','tema') : Promise.resolve({data:[]}),
+    md.admin ? SB.from('karia_artigos').select('id,titulo,status,created_at').in('status',['rascunho','erro']) : Promise.resolve({data:[]})
   ];
   const [res,outlook,materiais,aniversarios] = await Promise.all([Promise.all(pedidos), lerOutlook(ini,somaDias(ini,8)), window.kcPendentes ? window.kcPendentes() : [], window.kcAniversarios ? window.kcAniversarios() : []]);
   md.aniversarios = aniversarios;
   if(carga!==md.carga) return;
   md.erro = res.some(r=>r.error);
   res.forEach(r=>{ if(r.error) console.error('[MEU DIA]',r.error); });
-  const [dev,pip,tar,marc,age,fin,sto,emails,edicoes] = res.map(r=>r.data||[]);
+  const [dev,pip,tar,marc,age,fin,sto,emails,edicoes,artigos] = res.map(r=>r.data||[]);
   const marca = new Map(marc.map(m=>[m.tipo+'|'+m.ref,m]));
   const abertas=[], feitas=[], proximas=[];
 
@@ -240,6 +241,10 @@ async function carregarDia(){
 
   /* newsletter mensal: escolher o tema (depois o texto aparece como e-mail a aprovar) */
   edicoes.forEach(x=>abertas.push({tipo:'email',id:x.id,data:x.alvo,rotulo:'Marketing',mod:'marketing',titulo:'Newsletter: escolher o tema (envio '+br(x.alvo)+')'}));
+
+  /* artigos do blog: ficam aqui até serem publicados ou descartados */
+  artigos.forEach(a=>abertas.push({tipo:'artigo',id:a.id,data:isoDe(new Date(a.created_at)),rotulo:'Marketing',mod:'marketing',
+    titulo:(a.status==='erro'?'Artigo do blog com erro: ':'Aprovar artigo do blog: ')+a.titulo}));
 
   const porData=(a,b)=>(a.data||'9999').localeCompare(b.data||'9999')||a.titulo.localeCompare(b.titulo);
   md.abertas=abertas.sort(porData); md.proximas=proximas.sort(porData); md.feitas=feitas.sort(porData);
@@ -325,6 +330,8 @@ async function irPara(item){
   }else if(item.mod==='crm'){
     if(!pipData.some(p=>p.id===item.id)) await pipLoad();
     if(pipData.some(p=>p.id===item.id)) pipOpenModal(item.id);
+  }else if(item.tipo==='artigo'){
+    window.mkaAbrir(item.id);
   }else if(item.tipo==='email'){
     await window.mkIrEmail(item.id);
   }else if(item.mod==='marketing'){
@@ -360,6 +367,7 @@ function linha(item,grupo,i){
     ? `<span class="md-box md-fixa" title="${feito?'Baixado':'Dê baixa no Financeiro'}">${feito?'✓':'$'}</span>`
     : item.tipo==='kc' ? '<span class="md-box md-fixa" title="Aprove na K Controllers">!</span>'
     : item.tipo==='email' ? '<span class="md-box md-fixa" title="Aprove no Marketing">✉</span>'
+    : item.tipo==='artigo' ? '<span class="md-box md-fixa" title="Aprove no artigo">✍</span>'
     : item.tipo==='story' ? `<span class="md-box md-fixa" title="${feito?'Aprovados':'Aprove no Marketing'}">${feito?'✓':'📣'}</span>`
     : `<button class="md-box" role="checkbox" aria-checked="${feito}" aria-label="${feito?'Reabrir':'Concluir'}: ${escH(item.titulo)}" data-acao="marcar" data-g="${grupo}" data-i="${i}">${feito?'✓':''}</button>`;
   return `<li class="md-item${feito?' md-feito':''}">${caixa}
