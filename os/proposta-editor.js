@@ -11,16 +11,17 @@
 const K = '/images/favicon-karia.png';
 const COR = { cobre:'#B87333', cobre2:'#8F5524', cobre3:'#D49A66', navy:'#0D1F2D', bg:'#F8F6F3', cinza:'#5A6670', linha:'#D9D2C8' };
 const MONT = 'font-family:Montserrat,sans-serif';
-const SLUG = { diagnostico:'Diagnostico', implantacao:'Implantacao', terceirizada:'Terceirizada', acompanhamento:'Acompanhamento' };
-const ORDEM = ['diagnostico', 'implantacao', 'terceirizada', 'acompanhamento'];
+const SLUG = { diagnostico:'Diagnostico', implantacao:'Implantacao', terceirizada:'Terceirizada', acompanhamento:'Acompanhamento', controladoria_dedicada:'Controladoria-Dedicada' };
+const ORDEM = ['diagnostico', 'implantacao', 'terceirizada', 'acompanhamento', 'controladoria_dedicada'];
 const NIVEIS = {
   essencial:{ nome:'Essencial', valor:1500, entregas:['Painel de indicadores atualizado todo mês, até o dia 10', 'Reunião estratégica mensal de 60 minutos', 'Registro Executivo (ata) de cada reunião', 'Canal de suporte'] },
   evolucao:{ nome:'Evolução', valor:2100, entregas:['Painel de indicadores atualizado todo mês, até o dia 10', 'Análise comparativa de tendências', 'Revisão e refino contínuo dos fluxos', 'Definição e acompanhamento de metas e OKRs', 'Reunião estratégica mensal de 90 minutos', 'Registro Executivo (ata) de cada reunião', 'Canal de suporte'] },
   estrategico:{ nome:'Estratégico', valor:3500, entregas:['Painel de indicadores atualizado todo mês, até o dia 10', 'Análise comparativa de tendências', 'Revisão e refino contínuo dos fluxos', 'Definição e acompanhamento de metas e OKRs', 'Suporte a decisões estratégicas do sócio', 'Cenários e planejamento de médio prazo', 'Acompanhamento de expansão e reestruturação', 'Reunião estratégica mensal de 90 minutos', 'Registro Executivo (ata) de cada reunião', 'Canal de suporte e disponibilidade estendida'] },
 };
 const ESC = () => c.tipo === 'escritorio';
+const DED = () => (c.produtos || []).includes('controladoria_dedicada');
 const DEP_PADRAO = { valor_diag:4000, valor_impl:12000, valor_acomp:2500, parcelas:4 };
-const ESC_PADRAO = { valor_diag:2500, valor_impl:7000, valor_acomp:1500, parcelas:4, valor_avista:6300, valor_terc:3000, nivel:'essencial', pgto_impl:'ambas', dias_onb:20, area_atuacao:'', cenario_titulo:'Um escritório que cresce precisa de uma controladoria que acompanhe o ritmo' };
+const ESC_PADRAO = { valor_diag:2500, valor_impl:7000, valor_acomp:1500, parcelas:4, valor_avista:6300, valor_terc:3000, nivel:'essencial', pgto_impl:'ambas', dias_onb:20, area_atuacao:'', valor_mensal:6000, software:'', cenario_titulo:'Um escritório que cresce precisa de uma controladoria que acompanhe o ritmo' };
 
 let row = null, c = null, lista = [], saveT = null, painel = false, estado = 'ok';
 
@@ -86,6 +87,7 @@ function pJornada(n){
   if(has('implantacao')) passos.push(['Consultoria de Implantação', 'Colocamos a controladoria para funcionar em fases, com reuniões semanais ou quinzenais.', ESC() ? 'Até 4 meses' : '4 a 5 meses', 'j_impl']);
   if(has('terceirizada')) passos.push(['Controladoria Terceirizada', 'A KARIA assume a rotina diária de publicações, prazos e cadastros, dentro de um escopo fechado.', 'Contínua, após o onboarding', 'j_terc']);
   if(has('acompanhamento')) passos.push(['Acompanhamento Estratégico', 'Sustentamos o que foi implantado e transformamos dados em decisão.', (ESC() ? '' : 'Opcional · ') + (has('implantacao') ? 'mensal, após a implantação' : 'mensal'), 'j_acomp']);
+  if(DED()){ passos.length = 0; passos.push(['Onboarding', 'Mapeamos a base, validamos os acessos ao software jurídico e organizamos os fluxos antes de qualquer operação.', 'Até ' + (d.dias_onb || 20) + ' dias úteis', 'j_onb'], ['Estruturação da controladoria', 'Construímos os fluxos, os indicadores, os relatórios e o Manual de Controladoria, em paralelo à operação.', 'Meses 1 a 4, após o onboarding', 'j_estr'], ['Operação diária', 'A KARIA atua como Controller dedicado do escritório: publicações, prazos e cadastros, de segunda a sexta.', 'Contínua, desde o fim do onboarding', 'j_oper']); }
   const verbos = [];
   if(has('diagnostico')) verbos.push('entendemos');
   if(has('implantacao')) verbos.push('implantamos');
@@ -180,7 +182,66 @@ function pServicos(n){
   return pagina(n, 'padding:56px 56px 36px;gap:15px;font-size:12.5px;line-height:1.6;', h);
 }
 
+/* Controladoria Dedicada (contrato único: estruturação + operação diária) */
+function pDedEscopo(n){
+  const d = c.dados;
+  const li = (k, arr) => arr.map((t, i) => `<li>${T(k + i, t)}</li>`).join('');
+  const sw = d.software || 'software jurídico do escritório';
+  return pagina(n, 'padding:56px 56px 36px;gap:14px;font-size:12.5px;line-height:1.55;', `${rotulo('Escopo do serviço')}
+<h1 style="margin:0;${MONT};font-size:26px;line-height:1.25">Controladoria Jurídica Dedicada</h1>
+<p style="margin:0">${T('d_modelo', 'A KARIA atua como Controller Jurídico dedicado ' + ENT().replace('o ', 'do ') + ', nos moldes de um profissional interno, com responsabilidade sobre a rotina de prazos e publicações e sobre a construção da estrutura de controladoria. Contrato único, sem módulos contratados separadamente.')}</p>
+<h2 style="margin:6px 0 0;${MONT};font-size:18px">1. Estruturação da controladoria</h2>
+<p style="margin:0">${T('d_estr', 'Cada fluxo passa por três encontros: levantamento, validação e implantação.')}</p>
+<div style="background:#fff;border-radius:10px;padding:12px 18px"><ul style="margin:0;padding-left:18px">${li('d_fl', ['Fluxo 1: Gestão de Publicações, Prazos e Protocolos', 'Fluxo 2: Demais Atividades de Controladoria Jurídica (cadastro, encerramento e auditoria processual, governança do sistema, revisão de manuais e fluxos) e Organização Documental', 'Fluxo 3: Indicadores Operacionais (volumetria de processos e produtividade da equipe)', 'Fluxo 4: Relatórios Gerenciais e dashboards, com base nos indicadores', 'Manual de Controladoria'])}</ul></div>
+<h2 style="margin:6px 0 0;${MONT};font-size:18px">2. Operação diária</h2>
+<p style="margin:0">${T('d_oper', 'Execução da rotina de controle de prazos e leitura de publicações dos tribunais, de segunda a sexta-feira, no ' + sw + ':')}</p>
+<div style="background:#fff;border-radius:10px;padding:12px 18px"><ul style="margin:0;padding-left:18px">${li('d_op', ['Leitura e tratativa diária das publicações dos tribunais', 'Lançamento e controle de prazos no software jurídico', 'Cadastro de novos processos', 'Relatório semanal consolidado ao sócio'])}</ul></div>
+<h2 style="margin:6px 0 0;${MONT};font-size:18px">Régua de cadastro de processos</h2>
+<p style="margin:0">${T('d_regua', 'Os processos novos são cadastrados por ordem de prioridade, em horas úteis contadas do recebimento:')}</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+${[['Prioridade alta', 'Ações com liminares, despachos com prazo de até 48 horas e audiências próximas.', 'até 24 horas úteis'], ['Prioridade média', 'Ações ajuizadas comuns, sem urgência específica.', 'até 48 horas úteis'], ['Prioridade baixa', 'Ações ajuizadas em massa que não se encaixem nas situações de prioridade alta.', 'até 72 horas úteis']].map((r, i) => `<div style="background:#fff;border-radius:10px;border-top:3px solid ${COR.cobre};padding:12px 14px"><strong>${T('d_rg' + i + 't', r[0])}</strong><br><span style="font-size:11.5px">${T('d_rg' + i + 'd', r[1])}</span><br><span style="color:${COR.cobre2};font-weight:600">${T('d_rg' + i + 'p', r[2])}</span></div>`).join('')}
+</div>
+<p style="margin:0;font-size:11.5px;color:${COR.cinza}">${T('d_regua_nota', 'Os prazos contam do recebimento pelo canal definido no onboarding e valem como meta de atendimento, acompanhada no relatório semanal. Lotes de processos acima do volume da faixa contratada são tratados como projeto, por aditivo.')}</p>`);
+}
+
+function pDedPrazo(n){
+  const d = c.dados;
+  const li = (k, arr) => arr.map((t, i) => `<li>${T(k + i, t)}</li>`).join('');
+  const linhas = [['Onboarding', 'Início', 'Mapeamento da base, acessos e organização dos fluxos (até ' + (d.dias_onb || 20) + ' dias úteis)'], ['Meses 1-2', 'Estruturação', 'Fluxos 1 e 2 e entrega do Manual de Controladoria'], ['Meses 3-4', 'Gestão', 'Fluxos 3 e 4: indicadores operacionais, relatórios gerenciais e dashboards'], ['Contínuo', 'Operação diária', 'Publicações, prazos, cadastros e relatório semanal, desde o fim do onboarding']];
+  return pagina(n, 'padding:56px 56px 36px;gap:15px;font-size:12.5px;line-height:1.6;', `${rotulo('Prazo e cronograma')}
+<h1 style="margin:0;${MONT};font-size:26px;line-height:1.25">Como o trabalho acontece</h1>
+<p style="margin:0"><strong>Onboarding.</strong> ${T('d_onb', 'Nenhum serviço operacional inicia antes do onboarding, previsto em até ' + (d.dias_onb || 20) + ' dias úteis a partir da assinatura, para mapear a base, validar os acessos ao software jurídico e organizar os fluxos. A operação diária começa ao final do onboarding.')}</p>
+<p style="margin:0">${T('d_prazo', 'A contratação é por prazo indeterminado, com vigência mínima de 6 meses. A construção da estrutura acontece em paralelo à operação diária, e o cronograma detalhado, com as datas das reuniões e entregas, é ajustado em conjunto na reunião inicial.')}</p>
+<table class="pe-tab"><thead><tr><th style="width:20%">Período</th><th style="width:25%">Frente</th><th style="width:55%">Atividades</th></tr></thead><tbody>
+${linhas.map((l, k) => `<tr><td>${T('d_cr' + k + 'a', l[0])}</td><td>${T('d_cr' + k + 'b', l[1])}</td><td>${T('d_cr' + k + 'c', l[2])}</td></tr>`).join('')}
+</tbody></table>
+<p style="margin:0;font-size:11.5px;color:${COR.cinza}">${T('d_cr_nota', 'Os meses indicados contam a partir do término do onboarding.')}</p>
+<h2 style="margin:6px 0 0;${MONT};font-size:18px">Fora do escopo</h2>
+<div style="background:#fff;border-radius:10px;padding:12px 18px"><ul style="margin:0;padding-left:18px">${li('d_fora', ['Órgãos administrativos (por exemplo, órgãos ambientais municipais, estaduais e federais), exceto quando as publicações e os andamentos estejam automatizados dentro do software jurídico do escritório', 'Protocolo de petições', 'Cobrança ativa de advogados internos', 'Qualquer atividade não prevista nesta proposta, tratada como solicitação adicional, mediante novo orçamento ou aditivo'])}</ul></div>`);
+}
+
+function pDedInvest(n){
+  const d = c.dados, m = Number(d.valor_mensal) || 0;
+  const faixas = [['1', 'até 30', 'até 15', m], ['2', '31 a 37', '16 a 18', m + 500], ['3', '38 a 45', 'acima de 18', m + 1000]];
+  return pagina(n, 'padding:52px 64px 34px;gap:16px;font-size:12.5px;line-height:1.55;', `<h1 style="margin:0;${MONT};font-size:26px">Investimento</h1>
+  <div style="background:#fff;border-radius:12px;border-top:3px solid ${COR.cobre};padding:16px 20px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">Controladoria Jurídica Dedicada</div><div style="${MONT};font-size:28px;font-weight:600;margin:6px 0">${brl0(m)}<span style="font-size:13px;font-weight:400">/mês</span></div><div style="font-size:11.5px;color:${COR.cinza}">${T('d_cond', 'Valor mensal fechado, pré-pago, na faixa 1 de volume')}</div></div>
+  <h2 style="margin:0;${MONT};font-size:18px">Faixas de volume</h2>
+  <p style="margin:0">${T('d_faixa_t', 'O valor acima corresponde à faixa 1. Se o volume do escritório crescer, o valor acompanha a faixa correspondente.')}</p>
+  <table class="pe-tab"><thead><tr><th style="width:12%">Faixa</th><th style="width:28%">Publicações por dia</th><th style="width:28%">Cadastros por dia</th><th style="width:32%">Valor mensal</th></tr></thead><tbody>
+  ${faixas.map(f => `<tr><td>${f[0]}</td><td>${f[1]}</td><td>${f[2]}</td><td>${brl(f[3])}</td></tr>`).join('')}
+  </tbody></table>
+  <p style="margin:0;font-size:11.5px">${T('d_faixa_n', 'A faixa é apurada pela média diária do mês. Ultrapassando o limite da faixa por dois meses consecutivos, o valor passa para a faixa seguinte a partir do mês subsequente. Acima de 45 publicações por dia, o valor é revisto por aditivo.')}</p>
+  <h2 style="margin:0;${MONT};font-size:18px">Forma de pagamento</h2>
+  <table class="pe-tab"><thead><tr><th style="width:30%">Item</th><th style="width:45%">Vencimento</th><th style="width:25%">Valor</th></tr></thead><tbody>
+  <tr><td>${T('d_pg0a', '1ª mensalidade')}</td><td>${T('d_pg0b', 'Na assinatura (cobre da assinatura ao último dia do mês seguinte)')}</td><td>${brl(m)}</td></tr>
+  <tr><td>${T('d_pg1a', 'Demais mensalidades')}</td><td>${T('d_pg1b', 'Todo dia 1º, pré-pago')}</td><td>${brl(m)}</td></tr>
+  </tbody></table>
+  <p style="margin:0">${T('d_pgto', 'Pagamentos via PIX ou boleto bancário, com emissão de nota fiscal. Em caso de atraso, aplicam-se multa de 2% e juros de 1% ao mês, com suspensão da execução dos serviços até a regularização.')}</p>
+  <div style="border:2px solid ${COR.cobre};border-radius:12px;padding:16px 20px;margin-top:auto"><strong style="${MONT}">O investimento remunera o trabalho da KARIA Gestão.</strong><br>${T('nota_invest', 'Sistema jurídico, licenças, migração de dados, integrações e outras ferramentas não estão incluídos e são contratados pela contratante junto aos fornecedores.')}</div>`);
+}
+
 function pInvest(n){
+  if(DED()) return pDedInvest(n);
   const d = c.dados;
   let e = 0;
   if(has('diagnostico')) e++;
@@ -237,7 +298,11 @@ function pInvest(n){
 function pCond(n){
   const d = c.dados;
   const itens = [];
-  if(ESC()) itens.push(['Fora do escopo.', has('terceirizada') ? 'Protocolo de petições, cobrança ativa de advogados internos e áreas fora do escopo contratado. Solicitações adicionais são tratadas por aditivo.' : has('implantacao') ? 'Execução operacional diária das rotinas implantadas, que deve ser feita por profissional interno do escritório. Solicitações adicionais são tratadas por aditivo.' : 'Execução operacional, implantação, treinamento e acompanhamento contínuo, quando não contratados nesta proposta. Solicitações adicionais são tratadas por aditivo.', 'c_escopo']);
+  if(DED()){
+    itens.push(['Vigência.', 'Vigência mínima de 6 meses, com renovação por prazo indeterminado. Serviço pré-pago; a mensalidade vence todo dia 1º.', 'c_vig']);
+    itens.push(['Rescisão.', 'Aviso prévio de 30 dias. Na rescisão antecipada, são devidos os meses restantes do ciclo em curso.', 'c_resc']);
+    itens.push(['Reajuste.', 'Após os 6 meses de vigência, reajuste anual pelo IPCA no aniversário do contrato.', 'c_reaj']);
+    itens.push(['Atividades adicionais.', 'Atividades fora do escopo descrito são orçadas à parte, por aditivo, antes de serem executadas.', 'c_adic']);  } else if(ESC()) itens.push(['Fora do escopo.', has('terceirizada') ? 'Protocolo de petições, cobrança ativa de advogados internos e áreas fora do escopo contratado. Solicitações adicionais são tratadas por aditivo.' : has('implantacao') ? 'Execução operacional diária das rotinas implantadas, que deve ser feita por profissional interno do escritório. Solicitações adicionais são tratadas por aditivo.' : 'Execução operacional, implantação, treinamento e acompanhamento contínuo, quando não contratados nesta proposta. Solicitações adicionais são tratadas por aditivo.', 'c_escopo']);
   else itens.push(['Fora do escopo.', 'Execução diária das rotinas, pareceres jurídicos e elaboração do programa de compliance. Solicitações adicionais são tratadas por aditivo.', 'c_escopo']);
   const prazos = (has('diagnostico') ? 'Os prazos do Diagnóstico contam após a confirmação do pagamento e a disponibilização dos documentos e das entrevistas combinadas. ' : '') + (has('implantacao') ? 'O cronograma da implantação é definido em conjunto na reunião inicial da implantação.' : '');
   if(prazos.trim()) itens.push(['Prazos.', prazos.trim(), 'c_prazos']);
@@ -249,7 +314,7 @@ function pCond(n){
   itens.push(['Atendimento.', 'Segunda a sexta, das 08h30 às 12h e das 13h30 às 18h, pelos canais oficiais. Retorno de urgências em até 24 horas úteis e demais demandas em até 48 horas úteis.', 'c_atend']);
   itens.push(['Independência.', 'A KARIA Gestão presta serviços sem vínculo empregatício, societário ou trabalhista com a contratante.', 'c_indep']);
   itens.push(['Validade.', '7 dias corridos a partir do envio.', 'c_valid']);
-  const passos = ESC() && has('terceirizada') && !has('diagnostico') ? ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', 'Pagamento da taxa de implantação' + (has('implantacao') ? ' e da 1ª parcela da Implantação' : ''), 'Reunião inicial e início do onboarding'] : ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', has('diagnostico') ? 'Pagamento do Diagnóstico' : 'Pagamento da primeira parcela', has('diagnostico') ? 'Reunião inicial do Diagnóstico e agenda das entrevistas' : 'Reunião inicial e agenda do projeto'];
+  const passos = DED() ? ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', 'Pagamento da 1ª mensalidade', 'Reunião inicial e início do onboarding'] : ESC() && has('terceirizada') && !has('diagnostico') ? ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', 'Pagamento da taxa de implantação' + (has('implantacao') ? ' e da 1ª parcela da Implantação' : ''), 'Reunião inicial e início do onboarding'] : ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', has('diagnostico') ? 'Pagamento do Diagnóstico' : 'Pagamento da primeira parcela', has('diagnostico') ? 'Reunião inicial do Diagnóstico e agenda das entrevistas' : 'Reunião inicial e agenda do projeto'];
   const ic = (p, x) => `<div style="width:34px;height:34px;border-radius:17px;background:${COR.navy};display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#D49A66" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}${x || ''}</svg></div>`;
   const wpp = `<div style="width:34px;height:34px;border-radius:17px;background:${COR.navy};display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="#D49A66"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>`;
   const card = (icone, rot, val) => `<div style="background:#fff;border-radius:12px;padding:11px 16px;display:flex;align-items:center;gap:12px">${icone}<div><div style="font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:${COR.cobre2}">${rot}</div><div style="font-size:12.5px;font-weight:500">${val}</div></div></div>`;
@@ -274,8 +339,11 @@ function paginas(){
   const out = [pCapa()];
   let n = 2;
   out.push(pJornada(n++));
-  if(has('diagnostico') || has('implantacao')) out.push(pEtapas(n++));
-  if(ESC() && (has('terceirizada') || has('acompanhamento'))) out.push(pServicos(n++));
+  if(DED()){ out.push(pDedEscopo(n++)); out.push(pDedPrazo(n++)); }
+  else {
+    if(has('diagnostico') || has('implantacao')) out.push(pEtapas(n++));
+    if(ESC() && (has('terceirizada') || has('acompanhamento'))) out.push(pServicos(n++));
+  }
   out.push(pInvest(n++));
   out.push(pCond(n++));
   return out;
@@ -371,11 +439,11 @@ function desenharPainel(){
   if(!painel) return;
   s.innerHTML = `<h4>Dados da proposta</h4>
     ${campo('Empresa', 'd.empresa', d.empresa)}${campo('Destinatário', 'd.destinatario', d.destinatario)}${campo('Data', 'd.data', d.data)}
-    <h4>Valores (R$)</h4>
-    ${campo('Diagnóstico', 'd.valor_diag', d.valor_diag, 'number')}${campo('Implantação (total)', 'd.valor_impl', d.valor_impl, 'number')}${ESC() ? campo('Implantação à vista', 'd.valor_avista', d.valor_avista, 'number') + campo('Terceirizada (mensal)', 'd.valor_terc', d.valor_terc, 'number') : ''}${campo('Acompanhamento (mensal)', 'd.valor_acomp', d.valor_acomp, 'number')}
-    <h4>Produtos nesta proposta</h4>
-    ${marca('Diagnóstico', 'p.diagnostico', has('diagnostico'))}${marca('Implantação', 'p.implantacao', has('implantacao'))}${ESC() ? marca('Controladoria Terceirizada', 'p.terceirizada', has('terceirizada')) : ''}${marca(ESC() ? 'Acompanhamento' : 'Acompanhamento (opcional)', 'p.acompanhamento', has('acompanhamento'))}
-    ${ESC() ? `<h4>Escritório</h4>
+    ${DED() ? `<h4>Controladoria Dedicada</h4>${campo('Valor mensal, faixa 1 (R$)', 'd.valor_mensal', d.valor_mensal, 'number')}${campo('Software jurídico', 'd.software', d.software)}${campo('Dias úteis do onboarding', 'd.dias_onb', d.dias_onb, 'number')}<p class="pe-dica">As faixas 2 e 3 somam R$ 500 e R$ 1.000 ao valor mensal.</p>` : `<h4>Valores (R$)</h4>
+    ${campo('Diagnóstico', 'd.valor_diag', d.valor_diag, 'number')}${campo('Implantação (total)', 'd.valor_impl', d.valor_impl, 'number')}${ESC() ? campo('Implantação à vista', 'd.valor_avista', d.valor_avista, 'number') + campo('Terceirizada (mensal)', 'd.valor_terc', d.valor_terc, 'number') : ''}${campo('Acompanhamento (mensal)', 'd.valor_acomp', d.valor_acomp, 'number')}`}
+    ${DED() ? '' : `<h4>Produtos nesta proposta</h4>
+    ${marca('Diagnóstico', 'p.diagnostico', has('diagnostico'))}${marca('Implantação', 'p.implantacao', has('implantacao'))}${ESC() ? marca('Controladoria Terceirizada', 'p.terceirizada', has('terceirizada')) : ''}${marca(ESC() ? 'Acompanhamento' : 'Acompanhamento (opcional)', 'p.acompanhamento', has('acompanhamento'))}`}
+    ${DED() ? '' : ESC() ? `<h4>Escritório</h4>
     <label>Nível do Acompanhamento<select data-f="d.nivel">${Object.keys(NIVEIS).map(k => `<option value="${k}"${d.nivel === k ? ' selected' : ''}>${NIVEIS[k].nome}</option>`).join('')}</select></label>
     <label>Pagamento da Implantação<select data-f="d.pgto_impl">${[['ambas', 'Mostrar parcelado e à vista'], ['parcelado', 'Só parcelado (4x)'], ['avista', 'Só à vista']].map(o => `<option value="${o[0]}"${d.pgto_impl === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
     ${campo('Área de atuação (Terceirizada)', 'd.area_atuacao', d.area_atuacao)}${campo('Dias úteis do onboarding', 'd.dias_onb', d.dias_onb, 'number')}` : `<h4>Blocos</h4>
