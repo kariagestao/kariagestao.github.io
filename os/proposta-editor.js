@@ -11,7 +11,16 @@
 const K = '/images/favicon-karia.png';
 const COR = { cobre:'#B87333', cobre2:'#8F5524', cobre3:'#D49A66', navy:'#0D1F2D', bg:'#F8F6F3', cinza:'#5A6670', linha:'#D9D2C8' };
 const MONT = 'font-family:Montserrat,sans-serif';
-const SLUG = { diagnostico:'Diagnostico', implantacao:'Implantacao', acompanhamento:'Acompanhamento' };
+const SLUG = { diagnostico:'Diagnostico', implantacao:'Implantacao', terceirizada:'Terceirizada', acompanhamento:'Acompanhamento' };
+const ORDEM = ['diagnostico', 'implantacao', 'terceirizada', 'acompanhamento'];
+const NIVEIS = {
+  essencial:{ nome:'Essencial', valor:1500, entregas:['Painel de indicadores atualizado todo mês, até o dia 10', 'Reunião estratégica mensal de 60 minutos', 'Registro Executivo (ata) de cada reunião', 'Canal de suporte'] },
+  evolucao:{ nome:'Evolução', valor:2100, entregas:['Painel de indicadores atualizado todo mês, até o dia 10', 'Análise comparativa de tendências', 'Revisão e refino contínuo dos fluxos', 'Definição e acompanhamento de metas e OKRs', 'Reunião estratégica mensal de 90 minutos', 'Registro Executivo (ata) de cada reunião', 'Canal de suporte'] },
+  estrategico:{ nome:'Estratégico', valor:3500, entregas:['Painel de indicadores atualizado todo mês, até o dia 10', 'Análise comparativa de tendências', 'Revisão e refino contínuo dos fluxos', 'Definição e acompanhamento de metas e OKRs', 'Suporte a decisões estratégicas do sócio', 'Cenários e planejamento de médio prazo', 'Acompanhamento de expansão e reestruturação', 'Reunião estratégica mensal de 90 minutos', 'Registro Executivo (ata) de cada reunião', 'Canal de suporte e disponibilidade estendida'] },
+};
+const ESC = () => c.tipo === 'escritorio';
+const DEP_PADRAO = { valor_diag:4000, valor_impl:12000, valor_acomp:2500, parcelas:4 };
+const ESC_PADRAO = { valor_diag:2500, valor_impl:7000, valor_acomp:1500, parcelas:4, valor_avista:6300, valor_terc:3000, nivel:'essencial', pgto_impl:'ambas', dias_onb:20, area_atuacao:'', cenario_titulo:'Um escritório que cresce precisa de uma controladoria que acompanhe o ritmo' };
 
 let row = null, c = null, lista = [], saveT = null, painel = false, estado = 'ok';
 
@@ -21,6 +30,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const brl = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const brl0 = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits:0 });
 const has = p => (c.produtos || []).includes(p);
+const d_ = () => c.dados;
 
 const PADRAO = {
   empresa:'Cliente', destinatario:'', numero:'', data:'',
@@ -72,15 +82,16 @@ function pCapa(){
 function pJornada(n){
   const d = c.dados;
   const passos = [];
-  if(has('diagnostico')) passos.push(['Diagnóstico Estruturado', 'Entendemos a operação e ouvimos a equipe. As prioridades de cada fase partem daqui.', '15 a 20 dias úteis', 'j_diag']);
-  if(has('implantacao')) passos.push(['Consultoria de Implantação', 'Colocamos a controladoria para funcionar em fases, com reuniões semanais ou quinzenais.', '4 a 5 meses', 'j_impl']);
-  if(has('acompanhamento')) passos.push(['Acompanhamento Estratégico', 'Sustentamos o que foi implantado e transformamos dados em decisão.', has('implantacao') ? 'Opcional · mensal, após a implantação' : 'Opcional · mensal', 'j_acomp']);
+  if(has('diagnostico')) passos.push(['Diagnóstico Estruturado', 'Entendemos a operação e ouvimos a equipe. As prioridades de cada fase partem daqui.', ESC() ? 'Até 20 dias úteis' : '15 a 20 dias úteis', 'j_diag']);
+  if(has('implantacao')) passos.push(['Consultoria de Implantação', 'Colocamos a controladoria para funcionar em fases, com reuniões semanais ou quinzenais.', ESC() ? 'Até 4 meses' : '4 a 5 meses', 'j_impl']);
+  if(has('terceirizada')) passos.push(['Controladoria Terceirizada', 'A KARIA assume a rotina diária de publicações, prazos e cadastros, dentro de um escopo fechado.', 'Contínua, após o onboarding', 'j_terc']);
+  if(has('acompanhamento')) passos.push(['Acompanhamento Estratégico', 'Sustentamos o que foi implantado e transformamos dados em decisão.', (ESC() ? '' : 'Opcional · ') + (has('implantacao') ? 'mensal, após a implantação' : 'mensal'), 'j_acomp']);
   const verbos = [];
   if(has('diagnostico')) verbos.push('entendemos');
   if(has('implantacao')) verbos.push('implantamos');
   if(has('acompanhamento')) verbos.push('acompanhamos');
-  let intro = verbos.length > 1 ? 'Primeiro ' + verbos[0] + (verbos.length === 3 ? ', depois ' + verbos[1] + ' e então ' + verbos[2] : ' e depois ' + verbos[1]) + '.' : '';
-  if(has('acompanhamento') && verbos.length > 1) intro += ' O Acompanhamento é opcional.';
+  let intro = (verbos.length > 1 && !has('terceirizada')) ? 'Primeiro ' + verbos[0] + (verbos.length === 3 ? ', depois ' + verbos[1] + ' e então ' + verbos[2] : ' e depois ' + verbos[1]) + '.' : '';
+  if(has('acompanhamento') && intro && !ESC()) intro += ' O Acompanhamento é opcional.';
   const palavra = ['', 'uma', 'duas', 'três'][passos.length] || String(passos.length);
   const cards = (d.cards || []).slice(0, 4).map((cd, i) => `<div style="background:#fff;border-radius:10px;padding:14px 18px"><strong>${T('card' + i + 't', cd.t || '')}</strong><br>${T('card' + i + 'd', cd.d || '')}</div>`).join('');
   return pagina(n, 'padding:56px 64px 36px;gap:24px;font-size:13px;line-height:1.6;', `
@@ -110,23 +121,29 @@ function pEtapas(n){
   }
   if(has('implantacao')){
     e++;
-    const f3 = 'Indicadores, Manual de Controladoria consolidado, ' + (c.blocos.suporte ? 'período de suporte à equipe com os fluxos em uso, ' : '') + 'workshop de boas práticas e encerramento oficial.';
+    const f3 = ESC() ? 'Workshop de boas práticas com toda a equipe, consolidação dos fluxos e encerramento oficial da consultoria.' : 'Indicadores, Manual de Controladoria consolidado, ' + (c.blocos.suporte ? 'período de suporte à equipe com os fluxos em uso, ' : '') + 'workshop de boas práticas e encerramento oficial.';
+    const f1 = ESC() ? 'Fluxo 1 (publicações, prazos e protocolos) e Fluxo 2 (demais atividades de controladoria e organização documental), com o Manual de Controladoria.' : 'Plano de trabalho a partir do Diagnóstico, papéis e canais de entrada definidos e sistema escolhido.';
+    const f2 = ESC() ? 'Fluxo 3 (indicadores operacionais) e Fluxo 4 (relatórios gerenciais, com base nos indicadores).' : 'Fluxos, POPs, manuais e rotinas para cada atividade, incluindo contratos e documentos.';
+    const nm = ESC() ? 4 : 5;
+    const meses = Array.from({ length: nm }, (_, i) => `<span>Mês ${i + 1}</span>`).join('');
+    const fase0 = ESC() ? `<div style="font-size:11px;line-height:1.5"><strong>Fase 0</strong> · ${T('fase0', has('terceirizada') ? 'Onboarding da Controladoria Terceirizada, até ' + (d_().dias_onb || 20) + ' dias úteis; a Fase 1 inicia ao término do onboarding.' : 'Processo seletivo do Controller Jurídico, com apoio da KARIA (quando aplicável), em até 10 dias úteis após a assinatura. A Fase 1 inicia após a contratação ou a confirmação do profissional existente.')}</div>` : '';
     h += `${rotulo('Etapa ' + num2(e))}
 <h2 style="margin:0;${MONT};font-size:26px;line-height:1.25">Implantação da Controladoria Jurídica</h2>
 ${has('diagnostico') ? `<p style="margin:4px 0 0;${MONT};font-size:17px;line-height:1.35;color:${COR.cobre2}">${T('e2_frase', 'O Diagnóstico diz o que fazer. A Implantação faz acontecer.')}</p>` : ''}
 <p style="margin:0;font-size:13px">${T('e2', 'Um projeto com começo, meio e fim, conduzido pela KARIA, com reuniões semanais ou quinzenais. ' + (c.tipo === 'escritorio' ? 'O escritório' : 'O departamento') + ' passa a ter sistema, fluxos definidos, responsáveis claros e dados para decidir.')}</p>
 <div style="background:#fff;border-radius:10px;padding:14px 16px">
-<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cinza};margin-bottom:6px"><span>Mês 1</span><span>Mês 2</span><span>Mês 3</span><span>Mês 4</span><span>Mês 5</span></div>
-<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 4px;font-size:11.5px;font-weight:500;color:${COR.bg}">
-<div style="grid-column:1/3;grid-row:1;background:${COR.navy};border-radius:6px;padding:5px 10px">1 · Plano e sistema</div>
-<div style="grid-column:3/5;grid-row:2;background:${COR.cobre};border-radius:6px;padding:5px 10px">2 · Fluxos e manuais</div>
-<div style="grid-column:4/6;grid-row:3;background:${COR.cobre2};border-radius:6px;padding:5px 10px">3 · Indicadores e consolidação</div>
+<div style="display:grid;grid-template-columns:repeat(${nm},minmax(0,1fr));gap:4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cinza};margin-bottom:6px">${meses}</div>
+<div style="display:grid;grid-template-columns:repeat(${nm},minmax(0,1fr));gap:6px 4px;font-size:11.5px;font-weight:500;color:${COR.bg}">
+<div style="grid-column:1/3;grid-row:1;background:${COR.navy};border-radius:6px;padding:5px 10px">1 · ${ESC() ? 'Fluxos críticos' : 'Plano e sistema'}</div>
+<div style="grid-column:3/${nm === 4 ? 5 : 5};grid-row:2;background:${COR.cobre};border-radius:6px;padding:5px 10px">2 · ${ESC() ? 'Indicadores e gestão' : 'Fluxos e manuais'}</div>
+<div style="grid-column:${nm === 4 ? '4/5' : '4/6'};grid-row:3;background:${COR.cobre2};border-radius:6px;padding:5px 10px">3 · ${ESC() ? 'Workshop' : 'Indicadores e consolidação'}</div>
 </div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid ${COR.linha};font-size:11px;line-height:1.5">
-<div><strong>Fase 1</strong><br>${T('fase1', 'Plano de trabalho a partir do Diagnóstico, papéis e canais de entrada definidos e sistema escolhido.')}</div>
-<div><strong>Fase 2</strong><br>${T('fase2', 'Fluxos, POPs, manuais e rotinas para cada atividade, incluindo contratos e documentos.')}</div>
+<div><strong>Fase 1</strong><br>${T('fase1', f1)}</div>
+<div><strong>Fase 2</strong><br>${T('fase2', f2)}</div>
 <div><strong>Fase 3</strong><br>${T('fase3', f3)}</div>
 </div>
+${fase0 ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid ${COR.linha}">${fase0}</div>` : ''}
 <div style="margin-top:8px;font-size:10.5px;color:${COR.cinza}">O detalhamento de cada fase é definido no contrato${has('diagnostico') ? ', a partir do Diagnóstico' : ''}.</div>
 </div>
 <h3 style="margin:0;${MONT};font-size:17px;line-height:1.25">Como cada fluxo é implantado</h3>
@@ -142,6 +159,27 @@ ${['Partimos do Diagnóstico', 'Desenhamos e validamos com a equipe', 'Rodamos a
   return pagina(n, 'padding:56px 56px 36px;gap:15px;font-size:12px;line-height:1.55;', h);
 }
 
+function pServicos(n){
+  const d = c.dados, nv = NIVEIS[d.nivel] || NIVEIS.essencial;
+  const li = (k, arr) => arr.map((t, i) => `<li>${T(k + i, t)}</li>`).join('');
+  let h = '';
+  if(has('terceirizada')){
+    h += `${rotulo('Serviço mensal')}
+<h1 style="margin:0;${MONT};font-size:26px;line-height:1.25">Controladoria Jurídica Terceirizada</h1>
+<p style="margin:0">${T('t1', 'A KARIA assume a rotina diária de controle de publicações e prazos, dentro de um escopo fechado por área de atuação' + (d.area_atuacao ? ': ' + d.area_atuacao : '') + '. Uma profissional dedicada, contratada e supervisionada pela KARIA, atua como Controller do escritório, sem vínculo com ele.')}</p>
+<div style="background:#fff;border-radius:10px;padding:14px 18px"><strong>O que está incluído</strong><ul style="margin:6px 0 0;padding-left:18px">${li('t_inc', ['Leitura e tratativa diária das publicações', 'Lançamento de prazos no software jurídico', 'Cadastro de novos processos', 'Relatório semanal consolidado'])}</ul></div>
+<p style="margin:0"><strong>Não inclui:</strong> ${T('t_nao', 'protocolo de petições, cobrança ativa de advogados internos e áreas fora do escopo contratado.')}</p>
+<p style="margin:0"><strong>Onboarding.</strong> ${T('t_onb', 'Nenhum serviço operacional inicia antes do onboarding, previsto em até ' + (d.dias_onb || 20) + ' dias úteis a partir ' + (has('diagnostico') ? 'do término do Diagnóstico' : 'da assinatura') + '. A operação começa ao final do onboarding' + (has('implantacao') ? ', e a Fase 1 da Implantação inicia na mesma data.' : '.'))}</p>`;
+  }
+  if(has('acompanhamento')){
+    h += `${rotulo('Serviço mensal')}
+<h2 style="margin:${has('terceirizada') ? '8px' : '0'} 0 0;${MONT};font-size:${has('terceirizada') ? 22 : 26}px;line-height:1.25">Acompanhamento Estratégico · Nível ${esc(nv.nome)}</h2>
+<p style="margin:0">${T('a1', (has('implantacao') ? 'Incluído nesta proposta, com início após o Workshop (Fase 3), quando o painel de indicadores já existe. ' : 'Acompanhamento consultivo mensal, com início na assinatura. ') + 'A execução diária permanece com o Controller interno ou com a equipe terceirizada. A cada ciclo de 3 meses, os indicadores são reavaliados para manter ou ajustar o nível' + (has('implantacao') ? ' (a Implantação sempre começa no nível Essencial)' : '') + '.')}</p>
+<div style="background:#fff;border-radius:10px;padding:14px 18px"><ul style="margin:0;padding-left:18px">${li('a_ent_' + (d.nivel || 'essencial') + '_', nv.entregas)}</ul></div>`;
+  }
+  return pagina(n, 'padding:56px 56px 36px;gap:15px;font-size:12.5px;line-height:1.6;', h);
+}
+
 function pInvest(n){
   const d = c.dados;
   let e = 0;
@@ -149,7 +187,7 @@ function pInvest(n){
   if(has('implantacao')) e++;
   const eAcomp = e + 1;
   let cab;
-  if(has('acompanhamento')){
+  if(has('acompanhamento') && !ESC()){
     cab = `<div style="display:flex;flex-direction:column;gap:10px">
     <div style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:${COR.cobre2}">Etapa ${num2(eAcomp)}</div>
     <h1 style="margin:0;${MONT};font-size:26px">Acompanhamento Estratégico · Nível Essencial (opcional)</h1>
@@ -162,13 +200,14 @@ function pInvest(n){
   const cartoes = [];
   let i = 0;
   if(has('diagnostico')){ i++; cartoes.push(`<div style="background:#fff;border-radius:12px;border-top:3px solid ${COR.cobre};padding:16px 16px 14px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">${num2(i)} · Diagnóstico</div><div style="${MONT};font-size:24px;font-weight:600;margin:6px 0">${brl0(d.valor_diag)}</div><div style="font-size:11.5px;color:${COR.cinza}">${T('cond_diag', 'Pagamento antecipado, em até 3 dias após o aceite')}</div></div>`); }
-  if(has('implantacao')){ i++; cartoes.push(`<div style="background:#fff;border-radius:12px;border-top:3px solid ${COR.cobre};padding:16px 16px 14px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">${num2(i)} · Implantação</div><div style="${MONT};font-size:24px;font-weight:600;margin:6px 0">${brl0(d.valor_impl)}</div><div style="font-size:11.5px;color:${COR.cinza}">${T('cond_impl', d.parcelas + ' parcelas de ' + brl0(d.valor_impl / d.parcelas) + ' vinculadas às entregas')}</div></div>`); }
-  if(has('acompanhamento')){ i++; cartoes.push(`<div style="background:#fff;border-radius:12px;border:1.5px dashed ${COR.cobre};padding:18.5px 16px 14px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">${num2(i)} · Acompanhamento (opcional)</div><div style="${MONT};font-size:24px;font-weight:600;margin:6px 0">${brl0(d.valor_acomp)}<span style="font-size:12px;font-weight:400">/mês</span></div><div style="font-size:11.5px;color:${COR.cinza}">${T('cond_acomp', 'A partir de, no nível Essencial.' + (has('implantacao') ? ' Contrato próprio após a implantação, pré pago até o 5º dia útil' : ' Contrato próprio, pré pago até o 5º dia útil'))}</div></div>`); }
+  if(has('implantacao')){ i++; cartoes.push(`<div style="background:#fff;border-radius:12px;border-top:3px solid ${COR.cobre};padding:16px 16px 14px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">${num2(i)} · Implantação</div><div style="${MONT};font-size:24px;font-weight:600;margin:6px 0">${brl0(d.valor_impl)}</div><div style="font-size:11.5px;color:${COR.cinza}">${T('cond_impl', d.parcelas + ' parcelas de ' + brl0(d.valor_impl / d.parcelas) + ' vinculadas às entregas' + (ESC() && d.pgto_impl !== 'parcelado' ? ' · ou ' + brl0(d.valor_avista) + ' à vista (10% de desconto)' : ''))}</div></div>`); }
+  if(has('terceirizada')){ i++; cartoes.push(`<div style="background:#fff;border-radius:12px;border-top:3px solid ${COR.cobre};padding:16px 16px 14px"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">${num2(i)} · Terceirizada</div><div style="${MONT};font-size:24px;font-weight:600;margin:6px 0">${brl0(d.valor_terc)}<span style="font-size:12px;font-weight:400">/mês</span></div><div style="font-size:11.5px;color:${COR.cinza}">${T('cond_terc', 'Taxa de implantação de 1 mensalidade, paga na assinatura. Mensalidade pré-paga, todo dia 1º')}</div></div>`); }
+  if(has('acompanhamento')){ i++; const opc = !ESC(); cartoes.push(`<div style="background:#fff;border-radius:12px;${opc ? `border:1.5px dashed ${COR.cobre};padding:18.5px 16px 14px` : `border-top:3px solid ${COR.cobre};padding:16px 16px 14px`}"><div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${COR.cobre2}">${num2(i)} · Acompanhamento${opc ? ' (opcional)' : ''}</div><div style="${MONT};font-size:24px;font-weight:600;margin:6px 0">${brl0(d.valor_acomp)}<span style="font-size:12px;font-weight:400">/mês</span></div><div style="font-size:11.5px;color:${COR.cinza}">${T('cond_acomp', ESC() ? 'Nível ' + (NIVEIS[d.nivel] || NIVEIS.essencial).nome + ', pré-pago até o 5º dia útil' + (has('implantacao') ? ', a partir do Workshop' : '') : 'A partir de, no nível Essencial.' + (has('implantacao') ? ' Contrato próprio após a implantação, pré pago até o 5º dia útil' : ' Contrato próprio, pré pago até o 5º dia útil'))}</div></div>`); }
   let parcelas = '';
-  if(has('implantacao')){
+  if(has('implantacao') && !(ESC() && d.pgto_impl === 'avista')){
     const np = Number(d.parcelas) || 4, base = Math.floor((d.valor_impl / np) * 100) / 100;
     const val = k => brl(k === np - 1 ? Math.round((d.valor_impl - base * (np - 1)) * 100) / 100 : base);
-    const venc = [
+    const venc = ESC() ? ['Na assinatura do contrato', 'Na conclusão da Fase 1', 'Na conclusão da Fase 2', 'Na realização do Workshop (Fase 3)'] : [
       has('diagnostico') ? 'Na reunião inicial da implantação, em até 10 dias úteis após a apresentação dos resultados do Diagnóstico' : 'Na reunião inicial da implantação',
       'Na conclusão da Fase 1', 'Na conclusão da Fase 2',
       'Na conclusão da Fase 3, com o workshop de boas práticas e o encerramento oficial da consultoria',
@@ -178,9 +217,18 @@ function pInvest(n){
   ${venc.slice(0, np).map((v, k) => `<tr><td>${k + 1}ª</td><td>${T('venc' + k, v)}</td><td>${val(k)}</td></tr>`).join('')}
   </tbody></table>`;
   }
+  if(ESC() && (has('terceirizada') || has('acompanhamento'))){
+    const linhas = [];
+    if(has('terceirizada')){ linhas.push(['Taxa de implantação da Terceirizada', 'Na assinatura (equivale a 1 mensalidade; cobre da assinatura ao último dia do mês seguinte)', brl(d.valor_terc)]); linhas.push(['Mensalidade da Terceirizada', 'Todo dia 1º, após o período coberto pela taxa', brl(d.valor_terc)]); }
+    if(has('acompanhamento')){ linhas.push(['1ª mensalidade do Acompanhamento', has('implantacao') ? 'Na conclusão do Workshop (Fase 3)' : 'Na assinatura', brl(d.valor_acomp)]); linhas.push(['Demais mensalidades do Acompanhamento', 'Até o 5º dia útil de cada mês', brl(d.valor_acomp)]); }
+    parcelas += `<h2 style="margin:0;${MONT};font-size:18px">Serviços mensais</h2>
+  <table class="pe-tab"><thead><tr><th style="width:30%">Item</th><th style="width:45%">Vencimento</th><th style="width:25%">Valor</th></tr></thead><tbody>
+  ${linhas.map((l, k) => `<tr><td>${T('mens' + k + 'a', l[0])}</td><td>${T('mens' + k + 'b', l[1])}</td><td>${l[2]}</td></tr>`).join('')}
+  </tbody></table>`;
+  }
   const nota = (has('implantacao') ? 'A implantação começa após ' + (has('diagnostico') ? 'a apresentação dos resultados do Diagnóstico e ' : '') + 'a confirmação do plano e do ponto focal. ' : '') + 'Pagamentos via PIX ou boleto bancário, com emissão de nota fiscal.';
   return pagina(n, 'padding:52px 64px 34px;gap:16px;font-size:12.5px;line-height:1.55;', `${cab}
-  <div style="display:grid;grid-template-columns:repeat(${cartoes.length || 1},minmax(0,1fr));gap:12px">${cartoes.join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(${Math.min(cartoes.length || 1, cartoes.length > 3 ? 2 : 3)},minmax(0,1fr));gap:12px">${cartoes.join('')}</div>
   ${parcelas}
   <p style="margin:0">${T('nota_pgto', nota)}</p>
   <div style="border:2px solid ${COR.cobre};border-radius:12px;padding:16px 20px"><strong style="${MONT}">O investimento remunera o trabalho da KARIA Gestão.</strong><br>${T('nota_invest', 'Sistema jurídico, licenças, migração de dados, integrações e outras ferramentas não estão incluídos e são contratados pela contratante junto aos fornecedores.')}</div>`);
@@ -189,15 +237,19 @@ function pInvest(n){
 function pCond(n){
   const d = c.dados;
   const itens = [];
-  itens.push(['Fora do escopo.', 'Execução diária das rotinas, pareceres jurídicos e elaboração do programa de compliance. Solicitações adicionais são tratadas por aditivo.', 'c_escopo']);
+  if(ESC()) itens.push(['Fora do escopo.', has('terceirizada') ? 'Protocolo de petições, cobrança ativa de advogados internos e áreas fora do escopo contratado. Solicitações adicionais são tratadas por aditivo.' : has('implantacao') ? 'Execução operacional diária das rotinas implantadas, que deve ser feita por profissional interno do escritório. Solicitações adicionais são tratadas por aditivo.' : 'Execução operacional, implantação, treinamento e acompanhamento contínuo, quando não contratados nesta proposta. Solicitações adicionais são tratadas por aditivo.', 'c_escopo']);
+  else itens.push(['Fora do escopo.', 'Execução diária das rotinas, pareceres jurídicos e elaboração do programa de compliance. Solicitações adicionais são tratadas por aditivo.', 'c_escopo']);
   const prazos = (has('diagnostico') ? 'Os prazos do Diagnóstico contam após a confirmação do pagamento e a disponibilização dos documentos e das entrevistas combinadas. ' : '') + (has('implantacao') ? 'O cronograma da implantação é definido em conjunto na reunião inicial da implantação.' : '');
   if(prazos.trim()) itens.push(['Prazos.', prazos.trim(), 'c_prazos']);
-  if(has('acompanhamento')) itens.push(['Acompanhamento (opcional).', (has('implantacao') ? 'É formalizado em contrato próprio ao fim da implantação, e a contratação atual cobre ' + [has('diagnostico') ? 'o Diagnóstico' : '', 'a Implantação'].filter(Boolean).join(' e ') + '. ' : 'Se contratado, ') + 'Se contratado, tem vigência mínima de 3 meses, com renovação por prazo indeterminado e rescisão com aviso prévio de 30 dias. Na rescisão antecipada, são devidos os meses restantes do ciclo em curso.', 'c_acomp']);
+  if(ESC() && (has('terceirizada') || has('acompanhamento'))) itens.push(['Serviços mensais.', 'Vigência mínima de 6 meses, com renovação por prazo indeterminado. Serviços pré-pagos' + (has('terceirizada') ? ': a Terceirizada vence todo dia 1º' : '') + (has('acompanhamento') ? (has('terceirizada') ? '; o Acompanhamento, até o 5º dia útil' : ': a mensalidade vence até o 5º dia útil') : '') + '. Rescisão com aviso prévio de 30 dias; na rescisão antecipada, são devidos os meses restantes do ciclo em curso.' + (has('terceirizada') ? ' Após os 6 meses, reajuste anual pelo IPCA.' : ''), 'c_mensal']);
+  if(!ESC() && has('acompanhamento')) itens.push(['Acompanhamento (opcional).', (has('implantacao') ? 'É formalizado em contrato próprio ao fim da implantação, e a contratação atual cobre ' + [has('diagnostico') ? 'o Diagnóstico' : '', 'a Implantação'].filter(Boolean).join(' e ') + '. ' : 'Se contratado, ') + 'Se contratado, tem vigência mínima de 3 meses, com renovação por prazo indeterminado e rescisão com aviso prévio de 30 dias. Na rescisão antecipada, são devidos os meses restantes do ciclo em curso.', 'c_acomp']);
+  if(ESC() && has('implantacao') && !has('terceirizada')) itens.push(['Controller interno.', 'A implantação pressupõe um Controller Jurídico interno dedicado à operação das rotinas. Se o escritório ainda não tem esse profissional, a contratação é condição prévia, e a KARIA apoia o processo seletivo, com prazo limite de 20 dias úteis após a assinatura.', 'c_ctrl']);
+  if(ESC() && has('implantacao')) itens.push(['Sistema jurídico.', 'Se houver migração de sistema, a decisão deve estar tomada antes do início da implantação. O investimento no software é de responsabilidade do escritório.', 'c_sist']);
   if(has('implantacao')) itens.push(['Ponto focal.', 'A implantação depende de uma pessoa destacada pela contratante, com disponibilidade para as reuniões, os testes e as validações.', 'c_ponto']);
   itens.push(['Atendimento.', 'Segunda a sexta, das 08h30 às 12h e das 13h30 às 18h, pelos canais oficiais. Retorno de urgências em até 24 horas úteis e demais demandas em até 48 horas úteis.', 'c_atend']);
   itens.push(['Independência.', 'A KARIA Gestão presta serviços sem vínculo empregatício, societário ou trabalhista com a contratante.', 'c_indep']);
   itens.push(['Validade.', '7 dias corridos a partir do envio.', 'c_valid']);
-  const passos = ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', has('diagnostico') ? 'Pagamento do Diagnóstico' : 'Pagamento da primeira parcela', has('diagnostico') ? 'Reunião inicial do Diagnóstico e agenda das entrevistas' : 'Reunião inicial e agenda do projeto'];
+  const passos = ESC() && has('terceirizada') && !has('diagnostico') ? ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', 'Pagamento da taxa de implantação' + (has('implantacao') ? ' e da 1ª parcela da Implantação' : ''), 'Reunião inicial e início do onboarding'] : ['Aceite da proposta, por e-mail', 'Assinatura digital do contrato, com esta proposta em anexo', has('diagnostico') ? 'Pagamento do Diagnóstico' : 'Pagamento da primeira parcela', has('diagnostico') ? 'Reunião inicial do Diagnóstico e agenda das entrevistas' : 'Reunião inicial e agenda do projeto'];
   const ic = (p, x) => `<div style="width:34px;height:34px;border-radius:17px;background:${COR.navy};display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#D49A66" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}${x || ''}</svg></div>`;
   const wpp = `<div style="width:34px;height:34px;border-radius:17px;background:${COR.navy};display:flex;align-items:center;justify-content:center;flex:none"><svg width="17" height="17" viewBox="0 0 24 24" fill="#D49A66"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>`;
   const card = (icone, rot, val) => `<div style="background:#fff;border-radius:12px;padding:11px 16px;display:flex;align-items:center;gap:12px">${icone}<div><div style="font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:${COR.cobre2}">${rot}</div><div style="font-size:12.5px;font-weight:500">${val}</div></div></div>`;
@@ -223,6 +275,7 @@ function paginas(){
   let n = 2;
   out.push(pJornada(n++));
   if(has('diagnostico') || has('implantacao')) out.push(pEtapas(n++));
+  if(ESC() && (has('terceirizada') || has('acompanhamento'))) out.push(pServicos(n++));
   out.push(pInvest(n++));
   out.push(pCond(n++));
   return out;
@@ -234,7 +287,8 @@ function preparar(cont){
   x.v = x.v || 1;
   x.tipo = x.tipo || 'departamento';
   x.produtos = (x.produtos && x.produtos.length) ? x.produtos : ['diagnostico', 'implantacao', 'acompanhamento'];
-  x.dados = Object.assign(clone(PADRAO), x.dados || {});
+  x.notas = x.notas || [];
+  x.dados = Object.assign(clone(PADRAO), x.tipo === 'escritorio' ? clone(ESC_PADRAO) : {}, x.dados || {});
   x.t = x.t || {};
   x.blocos = Object.assign(clone(BLOCOS), x.blocos || {});
   return x;
@@ -281,7 +335,7 @@ function garantirOverlay(){
 function nomeArquivo(){
   const d = c.dados;
   const prods = c.produtos || [];
-  const slug = (prods.includes('diagnostico') && prods.includes('implantacao') && prods.includes('acompanhamento')) ? 'Jornada-Completa' : prods.map(p => SLUG[p]).join('-');
+  const slug = prods.length >= 3 ? 'Jornada-Completa' : prods.map(p => SLUG[p]).join('-');
   const nome = String(d.empresa || 'Cliente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '_').slice(0, 60);
   const hoje = String(d.data || '').replace(/\//g, '');
   return `${d.numero}_KARIA_Proposta_${slug}_${nome}_${hoje}`;
@@ -318,18 +372,22 @@ function desenharPainel(){
   s.innerHTML = `<h4>Dados da proposta</h4>
     ${campo('Empresa', 'd.empresa', d.empresa)}${campo('Destinatário', 'd.destinatario', d.destinatario)}${campo('Data', 'd.data', d.data)}
     <h4>Valores (R$)</h4>
-    ${campo('Diagnóstico', 'd.valor_diag', d.valor_diag, 'number')}${campo('Implantação (total)', 'd.valor_impl', d.valor_impl, 'number')}${campo('Acompanhamento (mensal)', 'd.valor_acomp', d.valor_acomp, 'number')}
+    ${campo('Diagnóstico', 'd.valor_diag', d.valor_diag, 'number')}${campo('Implantação (total)', 'd.valor_impl', d.valor_impl, 'number')}${ESC() ? campo('Implantação à vista', 'd.valor_avista', d.valor_avista, 'number') + campo('Terceirizada (mensal)', 'd.valor_terc', d.valor_terc, 'number') : ''}${campo('Acompanhamento (mensal)', 'd.valor_acomp', d.valor_acomp, 'number')}
     <h4>Produtos nesta proposta</h4>
-    ${marca('Diagnóstico', 'p.diagnostico', has('diagnostico'))}${marca('Implantação', 'p.implantacao', has('implantacao'))}${marca('Acompanhamento (opcional)', 'p.acompanhamento', has('acompanhamento'))}
-    <h4>Blocos</h4>
-    ${marca('Período de suporte na Fase 3', 'b.suporte', c.blocos.suporte)}
+    ${marca('Diagnóstico', 'p.diagnostico', has('diagnostico'))}${marca('Implantação', 'p.implantacao', has('implantacao'))}${ESC() ? marca('Controladoria Terceirizada', 'p.terceirizada', has('terceirizada')) : ''}${marca(ESC() ? 'Acompanhamento' : 'Acompanhamento (opcional)', 'p.acompanhamento', has('acompanhamento'))}
+    ${ESC() ? `<h4>Escritório</h4>
+    <label>Nível do Acompanhamento<select data-f="d.nivel">${Object.keys(NIVEIS).map(k => `<option value="${k}"${d.nivel === k ? ' selected' : ''}>${NIVEIS[k].nome}</option>`).join('')}</select></label>
+    <label>Pagamento da Implantação<select data-f="d.pgto_impl">${[['ambas', 'Mostrar parcelado e à vista'], ['parcelado', 'Só parcelado (4x)'], ['avista', 'Só à vista']].map(o => `<option value="${o[0]}"${d.pgto_impl === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+    ${campo('Área de atuação (Terceirizada)', 'd.area_atuacao', d.area_atuacao)}${campo('Dias úteis do onboarding', 'd.dias_onb', d.dias_onb, 'number')}` : `<h4>Blocos</h4>
+    ${marca('Período de suporte na Fase 3', 'b.suporte', c.blocos.suporte)}`}
+    ${(c.notas || []).length ? `<h4 style="color:#B03A2E">Notas internas (não vão para o PDF)</h4><ul class="pe-notas">${c.notas.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     <button class="pe-rest" data-pe="restaurar">Voltar textos ao original</button>
     <p class="pe-dica">Clique em qualquer texto das páginas para editar. As mudanças salvam sozinhas.</p>`;
 }
 function aplicarCampo(f){
   const [g, k] = f.dataset.f.split('.');
-  if(g === 'd'){ c.dados[k] = f.type === 'number' ? (parseFloat(f.value) || 0) : f.value; }
-  else if(g === 'p'){ const set = new Set(c.produtos); if(f.checked) set.add(k); else set.delete(k); c.produtos = ['diagnostico', 'implantacao', 'acompanhamento'].filter(x => set.has(x)); }
+  if(g === 'd'){ c.dados[k] = f.type === 'number' ? (parseFloat(f.value) || 0) : f.value; if(k === 'nivel' && NIVEIS[f.value]) c.dados.valor_acomp = NIVEIS[f.value].valor; }
+  else if(g === 'p'){ const set = new Set(c.produtos); if(f.checked) set.add(k); else set.delete(k); c.produtos = ORDEM.filter(x => set.has(x)); }
   else if(g === 'b'){ c.blocos[k] = f.checked; }
   salvar(); desenharPaginas();
   if(g === 'd' && k === 'empresa') desenharBarra();
@@ -358,6 +416,7 @@ async function abrir(id){
   if(!c.dados.numero) c.dados.numero = data.numero;
   if(!lista.some(p => p.id === id)) lista = [{ id: data.id, numero: data.numero }];
   estado = 'ok';
+  painel = (c.notas || []).length > 0;
   desenharBarra(); desenharPaginas(); desenharPainel();
 }
 async function fechar(semSalvar){

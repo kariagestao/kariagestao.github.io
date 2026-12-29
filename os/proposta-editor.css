@@ -39,3 +39,7 @@
   #pe-overlay .pe-page:last-child{break-after:auto;page-break-after:auto}
   #pe-overlay .pe-t:hover,#pe-overlay .pe-t:focus{background:none !important;box-shadow:none !important}
 }
+#pe-overlay .pe-side select{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:6px 8px;border:1px solid #D9D2C8;border-radius:6px;font-size:12.5px;background:#fff}
+#pe-overlay .pe-side .pe-notas{margin:0;padding-left:16px;font-size:11.5px;line-height:1.5;color:#7B241C}
+#pe-overlay .pe-side .pe-notas li{margin-bottom:6px}
+@media print{#pe-overlay .pe-side{display:none !important}}
