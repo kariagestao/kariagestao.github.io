@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="marketing.css?v=19">
 <link rel="stylesheet" href="kcontrollers.css?v=4">
 <link rel="stylesheet" href="manual-cliente.css?v=10">
+<link rel="stylesheet" href="proposta-editor.css?v=1">
 <link rel="stylesheet" href="paineis.css?v=13">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -2124,6 +2125,14 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
           <option value="">— Selecione —</option>
         </select>
       </div>
+      <div class="form-group">
+        <label class="form-label">Tipo de cliente <span style="font-weight:400;color:#aaa;text-transform:none">· define o formato da proposta</span></label>
+        <select class="form-control" id="pip-tipo-cliente">
+          <option value="">A KA decide pela reunião</option>
+          <option value="escritorio">Escritório de advocacia</option>
+          <option value="departamento">Departamento jurídico</option>
+        </select>
+      </div>
     </div>
     <div class="form-group" id="pip-dossie-wrap" style="display:none">
       <label class="form-label">Dossiê do Contato <span style="font-weight:400;color:#aaa;text-transform:none">· somente leitura (editável em Pessoas)</span></label>
@@ -2136,6 +2145,7 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
     <div class="form-actions">
       <button class="btn btn-ghost" onclick="pipCloseModal()">Cancelar</button>
       <button class="btn btn-danger btn-sm" id="pip-del-btn" onclick="pipDelete()" style="display:none">Excluir</button>
+      <button class="btn btn-outline" id="pip-prop-btn" style="display:none;background:#F0FDF4;color:#166534;border-color:#BBF7D0">📄 Proposta</button>
       <button class="btn btn-outline" id="pip-rot-btn" onclick="rtOpen(_pipEditing)" style="display:none;background:#FFF7ED;color:#9A5B1B;border-color:#F2D3A8">🎯 Roteiro da reunião</button>
       <button class="btn btn-outline" id="pip-conv-btn" onclick="pipConverterCliente()" style="display:none;background:#EFF6FF;color:#1E40AF;border-color:#BFDBFE">↗ Converter em Cliente</button>
       <button class="btn btn-primary" onclick="pipSave()">Salvar</button>
@@ -3933,6 +3943,7 @@ function pipOpenModal(id){
   }
   selProd.value=r?.produto||'';
   document.getElementById('pip-valor').value=r?.valor||'';
+  document.getElementById('pip-tipo-cliente').value=r?.tipo_cliente||'';
   document.getElementById('pip-followup').value=r?.followup||'';
   document.getElementById('pip-obs').value=r?.obs||'';
   pipCarregarUsuarios().then(()=>{
@@ -3941,6 +3952,7 @@ function pipOpenModal(id){
   });
   pipCarregarDossie(_pipContatoId);
   if(window.fuRender) fuRender(r);
+  if(window.propostaCardAtualizar) propostaCardAtualizar(r?r.id:null);
   document.getElementById('pip-del-btn').style.display=r?'inline-block':'none';
   const rb=document.getElementById('pip-rot-btn'); if(rb) rb.style.display=r?'inline-block':'none';
   const cb=document.getElementById('pip-conv-btn');
@@ -3960,6 +3972,7 @@ async function pipSave(){
     followup:document.getElementById('pip-followup').value||null,
     obs:document.getElementById('pip-obs').value,
     responsavel_id:respId||null,
+    tipo_cliente:document.getElementById('pip-tipo-cliente').value||null,
     user_id:currentUser.id
   };
   try{
@@ -8171,5 +8184,6 @@ async function kariaEnviar(){
 <script src="agendas-robo.js?v=4"></script>
 <script src="conferencia.js?v=4"></script>
 <script src="manual-cliente.js?v=10"></script>
+<script src="proposta-editor.js?v=1"></script>
 </body>
 </html>
