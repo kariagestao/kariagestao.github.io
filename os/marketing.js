@@ -9,7 +9,7 @@ const CANAIS = { karia:'KARIA Gestão', comunidade:'Comunidade K' };
 const FORMATOS = { foto:'📷 Foto', card:'🖼️ Card', video:'🎥 Vídeo' };
 const DESENHOS = { '':'Automático', bomdia:'Bom dia', frase:'Frase', lista:'Lista', opcoes:'Opções', pergunta:'Pergunta', chamada:'Chamada', foto:'Foto cheia', fotopainel:'Foto com painel', polaroid:'Polaroid', print:'Print da plataforma' };
 const DESENHOS_POR_CANAL = { karia:['','bomdia','frase','lista','chamada','foto','fotopainel'], comunidade:['','bomdia','frase','lista','opcoes','pergunta','chamada','foto','polaroid','print'] };
-const FIGURINHAS = { enquete:'Enquete', pergunta:'Caixa de perguntas', link:'Link' };
+const FIGURINHAS = { enquete:'Enquete', pergunta:'Caixa de perguntas', link:'Link', marcar: 'Menção (marcar perfil)' };
 const STATUS = { rascunho:'A aprovar', aprovado:'Aprovado', publicado:'Publicado', pulado:'Pulado' };
 const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 
