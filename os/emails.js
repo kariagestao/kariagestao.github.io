@@ -56,8 +56,8 @@ function clientesPara(tema){
 
 /* ---------- lista ---------- */
 /* etiqueta de cada e-mail: newsletter (arte própria), institucional (tipo conteúdo) ou aviso */
-const CATS={aviso:'Aviso',institucional:'Institucional',newsletter:'Newsletter'};
-const catDe=e=>e.html_modelo||e.publico==='newsletter'?'newsletter':e.tipo==='conteudo'?'institucional':'aviso';
+const CATS={aviso:'Aviso',institucional:'Datas e campanhas',newsletter:'Newsletter'};
+const catDe=e=>e.publico==='newsletter'?'newsletter':e.tipo==='conteudo'||e.html_modelo?'institucional':'aviso';
 function linha(e){
   const n=dias(e.enviar_em), cat=catDe(e);
   const quando=e.status==='enviado'?'enviado em '+br(String(e.enviado_em||e.enviar_em).slice(0,10)):

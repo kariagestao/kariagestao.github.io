@@ -1,5 +1,8 @@
 /* Marketing: calendário de stories */
 .mk-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.mk-grupos{display:flex;flex-wrap:wrap;gap:6px;width:100%;border-bottom:1px solid var(--gray-light);padding-bottom:10px}
+.mk-grupo{font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;padding:8px 18px;border-radius:999px;border:1px solid var(--gray-light);background:var(--white);color:var(--musgo);cursor:pointer}
+.mk-grupo.active{background:var(--cobre);border-color:var(--cobre);color:#fff}
 .mk-abas{display:flex;gap:4px}
 .mk-abas .tab-btn.active{background:var(--musgo);color:#fff;border-radius:6px}
 .mk-qt:not(:empty){background:var(--cobre);color:#fff;border-radius:10px;padding:0 6px;font-size:10px;margin-left:4px}

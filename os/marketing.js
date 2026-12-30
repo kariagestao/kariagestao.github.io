@@ -143,12 +143,21 @@ function pintarGravar(){
       <button type="button" class="btn btn-primary" data-acao="abrir" data-id="${s.id}">Anexar vídeo</button>
     </article>`).join('');
 }
+/* as abas ficam em 4 grupos por "para quem é"; só as divisões do grupo atual aparecem */
+const GRUPOS={redes:['semana','gravar','acervo','kagrupo'],prospeccao:['prospeccao'],relacionamento:['emails','lista','nutricao'],resultados:['metricas','kasite']};
+const grupoDe=aba=>Object.keys(GRUPOS).find(g=>GRUPOS[g].includes(aba))||'redes';
+const ultimaDoGrupo={};
+function marcarAbas(){
+  const g=grupoDe(mk.aba); ultimaDoGrupo[g]=mk.aba;
+  document.querySelectorAll('#mod-marketing button[data-grupo]').forEach(b=>b.classList.toggle('active',b.dataset.grupo===g));
+  document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>{ b.classList.toggle('active',b.dataset.aba===mk.aba); b.style.display=grupoDe(b.dataset.aba)===g?'':'none'; });
+}
 function pintar(){
   el('mk-periodo').textContent=rotuloPeriodo();
   el('mk-modo').value=mk.modo;
   el('mk-nav').style.visibility=mk.aba==='semana'?'visible':'hidden';
   el('mk-qt-gravar').textContent=mk.videos.length||'';
-  document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList.toggle('active',b.dataset.aba===mk.aba));
+  marcarAbas();
   const emails=mk.aba==='emails';
   const semStory=emails||mk.aba==='metricas'||mk.aba==='nutricao'||mk.aba==='kasite'||mk.aba==='kagrupo'||mk.aba==='lista'||mk.aba==='prospeccao';
   el('mk-filtro').style.display=semStory?'none':'';
@@ -614,10 +623,11 @@ async function acaoEditor(acao){
 }
 
 async function clique(e){
-  const b=e.target.closest('[data-acao],button[data-aba]');
+  const b=e.target.closest('[data-acao],button[data-aba],button[data-grupo]');
   if(!b || mk.ocupado) return;
-  if(b.dataset.aba){
-    mk.aba=b.dataset.aba;
+  if(b.dataset.aba||b.dataset.grupo){
+    const g=b.dataset.grupo;
+    mk.aba=g?(ultimaDoGrupo[g]||GRUPOS[g][0]):b.dataset.aba;
     try{ localStorage.setItem('kariaMkAba',mk.aba); }catch(err){}
     if(mk.aba==='acervo') await carregarAcervo().catch(()=>aviso('Não foi possível abrir o acervo.','err'));
     if(mk.aba==='metricas') mk.metricas=await window.mkMetricas().catch(()=>'<div class="mk-vazio">Não foi possível carregar as métricas.</div>');
@@ -673,7 +683,7 @@ window.mkIrDia=function(dia){
 window.mkIrEmail=async function(id){
   mk.irDireto=true; mk.aba='emails';
   window.mkAbrir();
-  document.querySelectorAll('#mod-marketing button[data-aba]').forEach(b=>b.classList?.toggle('active',b.dataset.aba==='emails'));
+  marcarAbas();
   await window.mkEmails.abrirPorId(id).catch(()=>aviso('Não foi possível abrir o e-mail.','err'));
 };
 window.mkAbrir=function(){
@@ -684,17 +694,23 @@ window.mkAbrir=function(){
     raiz.dataset.pronto='1';
     raiz.innerHTML=`
       <div class="mk-barra">
+        <div class="mk-grupos">
+          <button type="button" class="mk-grupo" data-grupo="redes">Redes</button>
+          <button type="button" class="mk-grupo" data-grupo="prospeccao">Prospecção</button>
+          <button type="button" class="mk-grupo" data-grupo="relacionamento">Relacionamento</button>
+          <button type="button" class="mk-grupo" data-grupo="resultados">Resultados</button>
+        </div>
         <div class="mk-abas">
           <button type="button" class="tab-btn" data-aba="semana">Stories</button>
           <button type="button" class="tab-btn" data-aba="gravar">Para gravar <span id="mk-qt-gravar" class="mk-qt"></span></button>
           <button type="button" class="tab-btn" data-aba="acervo">Acervo</button>
-          <button type="button" class="tab-btn" data-aba="metricas">Métricas</button>
+          <button type="button" class="tab-btn" data-aba="kagrupo">Comunidade</button>
+          <button type="button" class="tab-btn" data-aba="prospeccao">Contatos</button>
           <button type="button" class="tab-btn" data-aba="emails">E-mails</button>
           <button type="button" class="tab-btn" data-aba="lista">Assinantes da news</button>
-          <button type="button" class="tab-btn" data-aba="prospeccao">Prospecção</button>
           <button type="button" class="tab-btn" data-aba="nutricao">Nutrição</button>
+          <button type="button" class="tab-btn" data-aba="metricas">Métricas</button>
           <button type="button" class="tab-btn" data-aba="kasite">KA Site</button>
-          <button type="button" class="tab-btn" data-aba="kagrupo">Comunidade</button>
         </div>
         <div id="mk-nav" class="mk-navsemana">
           <select class="form-control mk-filtro" id="mk-modo" aria-label="Ver por">${opcoes({dia:'Por dia',semana:'Por semana',mes:'Por mês'},mk.modo)}</select>
