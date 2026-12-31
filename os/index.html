@@ -231,6 +231,16 @@ body.sidebar-collapsed .nav-group-submenu{display:block!important}
 .filtros{display:flex;gap:10px;flex-wrap:wrap;padding:12px 20px;background:rgba(248,246,243,.5);border-bottom:1px solid var(--gray-light);align-items:center}
 .filtro-select{font-family:'Poppins',sans-serif;font-size:12px;padding:6px 12px;border:1px solid var(--gray-light);border-radius:6px;background:var(--white);color:var(--musgo);cursor:pointer;outline:none}
 .filtro-select:focus{border-color:var(--cobre)}
+/* o menu de período precisa sair da caixa quando a lista é curta */
+#tab-transacoes .table-wrap{overflow:visible}
+.periodo{position:relative}
+.periodo>.filtro-select{width:100%;min-width:160px;text-align:left}
+.periodo-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:50;min-width:210px;max-height:320px;overflow-y:auto;background:var(--white);border:1px solid var(--gray-light);border-radius:8px;box-shadow:0 8px 24px rgba(13,31,45,.16);padding:6px}
+.periodo-menu button{font-family:'Poppins',sans-serif;font-size:12px;color:var(--musgo);background:none;border:none;border-radius:6px;cursor:pointer;padding:7px 10px}
+.periodo-menu button:hover{background:var(--gray-light)}
+.periodo-menu button.ativo{background:var(--musgo);color:var(--white);font-weight:600}
+.periodo-menu .periodo-linha{display:block;width:100%;text-align:left}
+.periodo-meses{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px 0 6px 12px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 thead th{padding:10px 16px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);background:rgba(248,246,243,.5);border-bottom:1px solid var(--gray-light)}
 thead th.right{text-align:right}
@@ -736,9 +746,11 @@ tbody td.right{text-align:right;font-family:'Montserrat',sans-serif;font-weight:
               <option value="entrada">Só Entradas</option>
               <option value="saida">Só Saídas</option>
             </select>
-            <select class="filtro-select" id="filtroTxMes" onchange="renderTransacoes()">
-              <option value="">Todos os meses</option>
-            </select>
+            <div class="periodo" id="periodoTx">
+              <input type="hidden" id="filtroTxMes">
+              <button type="button" class="filtro-select" id="periodoTxBtn" aria-haspopup="true" aria-expanded="false" onclick="abrirPeriodoTx()">Todos os períodos ▾</button>
+              <div class="periodo-menu" id="periodoTxMenu" hidden></div>
+            </div>
             <select class="filtro-select" id="filtroTxStatus" onchange="renderTransacoes()">
               <option value="">Todos os status</option>
               <option value="pendente">Pendente</option>
@@ -2807,6 +2819,7 @@ function renderPainel() {
 let pgTx=1;
 function renderTransacoes() {
   atualizaStatusTodos();
+  pintaPeriodoTx();
   const tf  = document.getElementById('filtroTxTipo').value;
   const mf  = document.getElementById('filtroTxMes').value;
   const sf  = document.getElementById('filtroTxStatus').value;
@@ -2826,7 +2839,7 @@ function renderTransacoes() {
     const mes=getMesAno(r.data);
     if (tf==='entrada'&&r.valor<0) return false;
     if (tf==='saida'&&r.valor>=0) return false;
-    if (mf&&mes!==mf) return false;
+    if (mf&&!(mf.length===4?mes.endsWith('/'+mf):mes===mf)) return false;
     if (sf&&r.status!==sf) return false;
     if (cf&&r.cat!==cf) return false;
     if (cof&&r.conta!==cof) return false;
@@ -2939,7 +2952,48 @@ async function confirmarPago(id) {
   l.pagoEm=l.dataPagamento; l.valorPago=parseFloat(document.getElementById('mValorPago').value)||Math.abs(l.valor);
   fecharModal(); await salvarLancamento(l); renderTransacoes(); renderPainel();
 }
-async function excluirLanc(id) { lancamentos=lancamentos.filter(x=>x.id!==id); await deletarLancamento(id); renderTransacoes(); renderPainel(); }
+// Parcela é reconhecida pelo "(2/12)" no fim da descrição
+function parcelaDe(l) { const m=(l.desc||'').match(/^(.*) \((\d+)\/(\d+)\)$/); return m?{base:m[1],n:+m[2],total:+m[3]}:null; }
+// Outras pendentes da mesma série, desta para frente. null = lançamento avulso
+function proximasDaSerie(l) {
+  const p=parcelaDe(l);
+  if (!p && !l.recorrente) return null;
+  const data=d=>d.includes('-')?new Date(d+'T00:00:00'):parseBR(d);
+  return lancamentos.filter(x=>{
+    if (x.id===l.id || x.cat!==l.cat || statusLanc(x)!=='pendente') return false;
+    if (p) { const q=parcelaDe(x); return !!q && q.base===p.base && q.total===p.total && q.n>p.n; }
+    return !!x.recorrente && x.desc===l.desc && data(x.vencimento)>=data(l.vencimento);
+  }).sort((a,b)=>data(a.vencimento)-data(b.vencimento));
+}
+function excluirLanc(id) {
+  const l=lancamentos.find(x=>x.id===id); if(!l) return;
+  const prox=proximasDaSerie(l);
+  if (!prox) return removerLancamentos([id]);
+  const tipo=parcelaDe(l)?'parcelada':'mensal';
+  const paga=statusLanc(l)!=='pendente', n=prox.length;
+  const quais=n===1?`1 pendente (${prox[0].vencimento})`:n?`${n} pendentes (de ${prox[0].vencimento} a ${prox[n-1].vencimento})`:'';
+  const emSerie=!n?'':paga?`Excluir só ${n===1?'a próxima pendente':'as '+n+' próximas pendentes'}`:`Excluir esta e ${n===1?'a próxima pendente':'as '+n+' próximas pendentes'}`;
+  document.getElementById('modalTitulo').textContent='Excluir transação '+tipo;
+  document.getElementById('modalConteudo').innerHTML=`
+    <p style="font-size:13px;color:var(--musgo);margin-bottom:4px"><strong>${l.desc}</strong></p>
+    <p style="font-size:12px;color:var(--cinza);margin-bottom:16px">Vencimento ${l.vencimento} · ${fmtSgn(l.valor)}${paga?' · já '+statusLanc(l):''}</p>
+    <p style="font-size:13px;color:var(--musgo);margin-bottom:16px">${n?`Há mais ${quais} desta série daqui para frente. O que já foi pago ou recebido não é apagado junto.`:'Não há outras pendentes desta série daqui para frente.'}</p>
+    <div class="form-actions" style="flex-wrap:wrap">
+      <button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+      <button class="btn ${n?'btn-outline':'btn-danger'}" id="btnExcluirUma">Excluir só esta</button>
+      ${n?`<button class="btn btn-danger" id="btnExcluirSerie">${emSerie}</button>`:''}
+    </div>`;
+  document.getElementById('btnExcluirUma').onclick=()=>{ fecharModal(); removerLancamentos([id]); };
+  if (n) document.getElementById('btnExcluirSerie').onclick=()=>{ fecharModal(); removerLancamentos([...(paga?[]:[id]),...prox.map(x=>x.id)]); };
+  document.getElementById('modalOverlay').classList.add('open');
+}
+async function removerLancamentos(ids) {
+  lancamentos=lancamentos.filter(x=>!ids.includes(x.id));
+  if (ids.length===1) await deletarLancamento(ids[0]);
+  // em lote, o banco também se recusa a apagar o que outra pessoa já baixou
+  else avisarSeNaoSalvou(await SB.from('karia_lancamentos').delete().in('id', ids).not('status','in','(pago,recebido)'));
+  renderTransacoes(); renderPainel();
+}
 async function excluirHist(idx) { if (!confirm('Remover este lançamento do histórico?')) return; HISTORICO.splice(idx,1); renderTransacoes(); renderPainel(); }
 
 function editarLanc(id, isHist) {
@@ -3318,13 +3372,53 @@ async function salvarMetaReserva() {
 }
 
 // FILTROS DINÂMICOS
-function atualizaFiltroMes() {
-  const todosMeses=[...new Set([...HISTORICO.map(t=>getMesAno(t.data)),...lancamentos.map(l=>getMesAno(l.vencimento))])].filter(Boolean).sort((a,b)=>parseBR('01/'+a)-parseBR('01/'+b)).reverse();
-  const mEl=document.getElementById('filtroTxMes'); const atual=mEl.value;
-  while(mEl.options.length>1) mEl.remove(1);
-  todosMeses.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=getMesLabel(m);mEl.appendChild(o);});
-  if([...mEl.options].some(o=>o.value===atual)) mEl.value=atual;
+// Período de Transações: o valor fica em #filtroTxMes ('' = tudo, 'AAAA' = ano, 'MM/AAAA' = mês)
+const MESES_CURTOS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+let anoAbertoTx='';
+function atualizaFiltroMes() { pintaPeriodoTx(); }
+function pintaPeriodoTx() {
+  const v=document.getElementById('filtroTxMes').value;
+  const rotulo=!v?'Todos os períodos':v.length===4?'Ano '+v:getMesLabel(v);
+  document.getElementById('periodoTxBtn').textContent=rotulo+' ▾';
+  const meses=[...new Set([...HISTORICO.map(t=>getMesAno(t.data)),...lancamentos.map(l=>getMesAno(l.vencimento))])].filter(Boolean);
+  const anos=[...new Set(meses.map(m=>m.slice(3)))].sort().reverse();
+  document.getElementById('periodoTxMenu').innerHTML=
+    `<button type="button" class="periodo-linha${!v?' ativo':''}" onclick="escolherPeriodoTx('')">Todos os períodos</button>`+
+    anos.map(a=>{
+      const aberto=a===anoAbertoTx;
+      const doAno=meses.filter(m=>m.slice(3)===a).sort();
+      return `<button type="button" class="periodo-linha${v===a?' ativo':''}" aria-expanded="${aberto}" onclick="escolherAnoTx('${a}')">${aberto?'▾':'▸'} ${a}</button>`+
+        (aberto?`<div class="periodo-meses">${doAno.map(m=>`<button type="button" class="${v===m?'ativo':''}" onclick="escolherPeriodoTx('${m}')">${MESES_CURTOS[+m.slice(0,2)-1]}</button>`).join('')}</div>`:'');
+    }).join('');
 }
+function mostrarMenuPeriodoTx(abrir) {
+  document.getElementById('periodoTxMenu').hidden=!abrir;
+  document.getElementById('periodoTxBtn').setAttribute('aria-expanded',abrir);
+}
+// Em tela estreita o menu não pode passar da borda direita
+function posicionaMenuPeriodoTx() {
+  const m=document.getElementById('periodoTxMenu'); if (m.hidden) return;
+  m.style.left='0';
+  const sobra=m.getBoundingClientRect().right-document.documentElement.clientWidth+12;
+  if (sobra>0) m.style.left=-sobra+'px';
+}
+function abrirPeriodoTx() {
+  const abrir=document.getElementById('periodoTxMenu').hidden;
+  if (abrir) { const v=document.getElementById('filtroTxMes').value; anoAbertoTx=v?v.slice(-4):''; pintaPeriodoTx(); }
+  mostrarMenuPeriodoTx(abrir);
+  if (abrir) posicionaMenuPeriodoTx();
+}
+function definirPeriodoTx(v) {
+  document.getElementById('filtroTxMes').value=v;
+  pgTx=1; salvarFiltros(); renderTransacoes();
+  posicionaMenuPeriodoTx(); // o botão muda de largura e pode mudar de lugar
+}
+// Clicar no ano filtra o ano inteiro e abre os meses; clicar de novo recolhe
+function escolherAnoTx(a) { anoAbertoTx=anoAbertoTx===a?'':a; definirPeriodoTx(a); }
+function escolherPeriodoTx(v) { mostrarMenuPeriodoTx(false); definirPeriodoTx(v); }
+// composedPath: o menu é redesenhado no clique, então o alvo já saiu da página quando chega aqui
+document.addEventListener('click',e=>{ if(!e.composedPath().includes(document.getElementById('periodoTx'))) mostrarMenuPeriodoTx(false); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') mostrarMenuPeriodoTx(false); });
 function salvarFiltros() {
   try {
     const f={txTipo:document.getElementById('filtroTxTipo').value,txMes:document.getElementById('filtroTxMes').value,txStatus:document.getElementById('filtroTxStatus').value,txCat:document.getElementById('filtroTxCat').value,txConta:document.getElementById('filtroTxConta').value,painelMes:document.getElementById('filtroPainelMes').value,evolAno:document.getElementById('filtroEvolAno').value};
@@ -3343,7 +3437,7 @@ function restaurarFiltros() {
     if(f.evolAno) document.getElementById('filtroEvolAno').value=f.evolAno;
   } catch(e){}
 }
-function limparFiltrosTx() { ['filtroTxTipo','filtroTxMes','filtroTxStatus','filtroTxCat','filtroTxConta'].forEach(id=>document.getElementById(id).value=''); renderTransacoes(); }
+function limparFiltrosTx() { ['filtroTxTipo','filtroTxMes','filtroTxStatus','filtroTxCat','filtroTxConta'].forEach(id=>document.getElementById(id).value=''); salvarFiltros(); renderTransacoes(); }
 
 function initFinanceiro() {
   atualizaFiltroMes();
@@ -3360,7 +3454,7 @@ function initFinanceiro() {
   const abaRestaurada=(() => { try { return localStorage.getItem('kariaTab')||'painel'; } catch(e){ return 'painel'; } })();
   renderPainel();
   if (abaRestaurada !== 'painel') showTab(abaRestaurada);
-  ['filtroTxTipo','filtroTxMes','filtroTxStatus','filtroTxCat','filtroTxConta','filtroPainelMes','filtroEvolAno'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', salvarFiltros); });
+  ['filtroTxTipo','filtroTxStatus','filtroTxCat','filtroTxConta','filtroPainelMes','filtroEvolAno'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', salvarFiltros); });
 }
 
 /* ========= CRM ========= */
