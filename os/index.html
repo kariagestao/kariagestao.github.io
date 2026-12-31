@@ -233,6 +233,10 @@ body.sidebar-collapsed .nav-group-submenu{display:block!important}
 .filtro-select:focus{border-color:var(--cobre)}
 /* o menu de período precisa sair da caixa quando a lista é curta */
 #tab-transacoes .table-wrap{overflow:visible}
+.resumo-mes{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;font-size:12px;color:var(--cinza)}
+.resumo-mes strong{font-family:'Montserrat',sans-serif;font-size:13px;color:var(--azul);min-width:56px}
+tr.linha-resumo td{background:var(--gray-light)}
+.tx-card-list .resumo-mes{background:var(--gray-light);border-radius:8px;padding:10px 12px;margin-bottom:8px}
 .periodo{position:relative}
 .periodo>.filtro-select{width:100%;min-width:160px;text-align:left}
 .periodo-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:50;min-width:210px;max-height:320px;overflow-y:auto;background:var(--white);border:1px solid var(--gray-light);border-radius:8px;box-shadow:0 8px 24px rgba(13,31,45,.16);padding:6px}
@@ -2849,8 +2853,20 @@ function renderTransacoes() {
   const total=list.length, pages=Math.ceil(total/PP)||1;
   if (pgTx>pages) pgTx=pages;
   const slice=list.slice((pgTx-1)*PP,pgTx*PP);
+  // Resumo por mês: soma tudo que passou pelos filtros, não só o que está nesta página
+  const resumos={};
+  list.forEach(r=>{
+    const t=resumos[getMesAno(r.data)]||(resumos[getMesAno(r.data)]={ent:0,sai:0});
+    const v=Math.abs(r.valorPago!=null?r.valorPago:r.valor);
+    if (r.valor>=0) t.ent+=v; else t.sai+=v;
+  });
+  const abreMes=(r,i)=>i===0||getMesAno(slice[i-1].data)!==getMesAno(r.data);
+  const resumoMes=r=>{
+    const ma=getMesAno(r.data), t=resumos[ma], saldo=t.ent-t.sai;
+    return `<div class="resumo-mes"><strong>${getMesLabel(ma)}</strong><span>Entradas <b class="valor-pos">${fmt(t.ent)}</b></span><span>Saídas <b class="valor-neg">${fmt(t.sai)}</b></span><span>Saldo <b class="${saldo>-0.005?'valor-pos':'valor-neg'}">${fmtSgn(saldo)}</b></span></div>`;
+  };
   document.getElementById('tabelaTx').innerHTML=slice.length
-    ? slice.map(r=>`
+    ? slice.map((r,i)=>`${abreMes(r,i)?`<tr class="linha-resumo"><td colspan="7">${resumoMes(r)}</td></tr>`:''}
       <tr class="${r._hist?'hist-row':''}" data-id="${r.id}">
         <td style="white-space:nowrap;font-size:12px">
           <div style="color:var(--cinza)">${r.data}</div>
@@ -2876,7 +2892,7 @@ function renderTransacoes() {
     : `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--cinza)">Nenhuma transação encontrada</td></tr>`;
   const cardWrap=document.getElementById('txCardList');
   cardWrap.innerHTML=slice.length
-    ? slice.map(r=>{
+    ? slice.map((r,i)=>{
         const isEnt=r.valor>=0; const tipoClass=r._hist?'hist':(isEnt?'entrada':'saida');
         const acoes=r._hist?`
           <button class="btn" style="background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE" onclick="editarLanc('${r.id}',true)">✎ Editar</button>
@@ -2886,7 +2902,7 @@ function renderTransacoes() {
           <button class="btn" style="background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE" onclick="editarLanc('${r.id}',false)">✎ Editar</button>
           <button class="btn btn-danger" onclick="excluirLanc('${r.id}')">✕ Excluir</button>`;
         const temValorDif=r.valorPago!=null&&Math.abs(r.valorPago)!==Math.abs(r.valor);
-        return `<div class="tx-card ${tipoClass}" data-id="${r.id}">
+        return `${abreMes(r,i)?resumoMes(r):''}<div class="tx-card ${tipoClass}" data-id="${r.id}">
           <div class="tx-card-top">
             <div class="tx-card-desc">${r.desc}${r.recorrente?' <span class="tag-mensal">↻</span>':''}</div>
             <div class="tx-card-valor ${isEnt?'valor-pos':'valor-neg'}">
